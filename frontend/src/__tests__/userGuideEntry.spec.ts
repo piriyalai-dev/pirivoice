@@ -87,10 +87,10 @@ describe('ทางเข้า "คู่มือการใช้งาน" 
     expect(ICON_CSS).toContain(`.${guide?.icon}::before`)
   })
 
-  it('ลำดับในกลุ่มทั่วไป: กิจกรรมของฉัน · คู่มือการทำงาน · คู่มือการใช้งาน', () => {
+  it('ลำดับในกลุ่มทั่วไป: แปรอักษร · กิจกรรมของฉัน · คู่มือการทำงาน · คู่มือการใช้งาน', () => {
     // แถวที่เห็นจริง = ตัด `hiddenFromMenu` ออก (playbook เล่มย่อยทั้ง 6 ถูกซ่อน)
     const visible = (general?.items ?? []).filter((i) => !i.hiddenFromMenu).map((i) => i.key)
-    expect(visible).toEqual(['my-activity', 'playbooks-all', 'user-guide'])
+    expect(visible).toEqual(['sso-pixel', 'my-activity', 'playbooks-all', 'user-guide'])
   })
 
   it('key ไม่ซ้ำกับทั้ง registry (key ถูกใช้เป็น v-for key และอ้างในเทสต์)', () => {

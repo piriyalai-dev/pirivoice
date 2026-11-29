@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- 🖥️ fullscreen (ฝัง Pixel iframe) — render แค่ RouterView ไม่มี shell -->
-  <div v-if="isFullscreen" class="h-[100dvh] w-full">
+  <div v-if="isFullscreen" class="h-[100dvh] w-full overflow-hidden">
     <RouterView />
   </div>
 

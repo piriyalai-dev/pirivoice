@@ -29,10 +29,59 @@ SCOPE_ALL_ROLES = {"admin", "teacher_council", "council_president"}
 # 🎯 บทบาทที่จำกัดเฉพาะระดับชั้น (เช่น ครู ม.4 ดูแลแค่ ม.4)
 SCOPE_LEVEL_ROLES = {"teacher"}
 
+
+async def get_special_authority(conn: asyncpg.Connection, user_id: int) -> Optional[dict]:
+    """
+    อ่าน authority ของ **บัญชีพิเศษ** (users.account_type = 'special') — ครู/ผู้ดูแล/บุคลากร
+    ที่ไม่ผูกกับตาราง `students` · คืน `None` ถ้าเป็นบัญชีนักเรียน (หรือไม่มีแถว)
+
+    คืน dict: {"account_type","role","status","is_admin","permissions","staff_level","title_position"}
+    โดย:
+      - role        = users.special_role (fallback 'admin')
+      - status      = users.special_status ('active' | 'suspended')
+      - is_admin    = get_role_is_admin(role) จาก config/roles.json
+      - permissions = union(role.permissions, users.special_permissions) — สิทธิ์เสริมรายบุคคล
+
+    ⚠️ ฟังก์ชัน RBAC ทุกตัวเรียกตัวนี้ **ก่อน** ไป query `students` เสมอ — กันบัญชีพิเศษ
+       ไปตกหลุมแถว `students` เดิม (ที่ migration 033 backfill เก็บไว้กัน FK เสียหาย)
+    """
+    row = await conn.fetchrow(
+        """
+        SELECT account_type, special_role, special_status, special_permissions, staff_level, title_position
+        FROM users
+        WHERE id = $1 AND deleted_at IS NULL
+        """,
+        int(user_id),
+    )
+    if not row or row["account_type"] != "special":
+        return None
+
+    role = row["special_role"] or "admin"
+    perms = set(get_role_permissions(role)) | set(_parse_permissions(row["special_permissions"]))
+    return {
+        "account_type": "special",
+        "role": role,
+        "status": row["special_status"],
+        "is_admin": get_role_is_admin(role),
+        "permissions": sorted(perms),
+        "staff_level": row["staff_level"],
+        "title_position": row["title_position"],
+    }
+
+
 async def require_member(conn: asyncpg.Connection, room_id: int, user_id: int):
     """เช็คว่า user เป็นสมาชิก active ของห้อง/ระดับนี้หรือไม่ (กัน cross-level data leak)."""
     if settings.SUPER_ADMIN_ID and int(user_id) == int(settings.SUPER_ADMIN_ID):
         return True
+
+    # 🌟 บัญชีพิเศษ (account_type='special') — school-wide admin เข้าได้ทุกห้อง
+    special = await get_special_authority(conn, user_id)
+    if special is not None:
+        if special["status"] != "active":
+            raise ForbiddenError("Access Denied: บัญชีของคุณถูกระงับ")
+        if special["is_admin"]:
+            return True
+        raise ForbiddenError("คุณไม่ได้เป็นสมาชิกที่ใช้งานอยู่ในระดับนี้")
 
     row = await conn.fetchval(
         "SELECT 1 FROM students WHERE room_id = $1 AND user_id = $2 AND status = 'active' AND deleted_at IS NULL",
@@ -51,6 +100,17 @@ async def require_permission(conn: asyncpg.Connection, room_id: int, user_id: in
     # 1. Super Admin (God Mode ระดับ Server)
     if settings.SUPER_ADMIN_ID and int(user_id) == int(settings.SUPER_ADMIN_ID):
         return True
+
+    # 🌟 บัญชีพิเศษ (account_type='special') — school-wide ไม่ผูกห้อง
+    special = await get_special_authority(conn, user_id)
+    if special is not None:
+        if special["status"] != "active":
+            raise ForbiddenError("Access Denied: บัญชีของคุณถูกระงับ")
+        if special["is_admin"]:
+            return True
+        if required_permission in special["permissions"]:
+            return True
+        raise ForbiddenError(f"Access Denied: คุณไม่มีสิทธิ์ '{required_permission}'")
 
     # 2. Query ค่า is_admin + permissions จากตาราง students
     #
@@ -105,6 +165,17 @@ async def require_permission_anywhere(conn: asyncpg.Connection, user_id: int, re
     if settings.SUPER_ADMIN_ID and int(user_id) == int(settings.SUPER_ADMIN_ID):
         return True
 
+    # 🌟 บัญชีพิเศษ (account_type='special') — school-wide ไม่ผูกห้อง
+    special = await get_special_authority(conn, user_id)
+    if special is not None:
+        if special["status"] != "active":
+            raise ForbiddenError("Access Denied: บัญชีของคุณถูกระงับ")
+        if special["is_admin"]:
+            return True
+        if required_permission in special["permissions"]:
+            return True
+        raise ForbiddenError(f"Access Denied: คุณไม่มีสิทธิ์ '{required_permission}'")
+
     # 2. ดึงทุก membership ที่ active ของ user
     rows = await conn.fetch(
         """
@@ -147,6 +218,21 @@ async def get_access_scope(conn: asyncpg.Connection, user_id: int) -> dict:
     # 1. Super Admin
     if settings.SUPER_ADMIN_ID and int(user_id) == int(settings.SUPER_ADMIN_ID):
         return {"scope": "super", "level": None, "is_admin": True}
+
+    # 🌟 บัญชีพิเศษ (account_type='special') — คำนวณ scope จาก users.* ตรง ๆ
+    special = await get_special_authority(conn, user_id)
+    if special is not None:
+        if special["status"] != "active":
+            return {"scope": "none", "level": None, "is_admin": False}
+        if special["is_admin"] or special["role"] in SCOPE_ALL_ROLES:
+            return {"scope": "all", "level": None, "is_admin": special["is_admin"]}
+        if special["role"] == "council_member":
+            return {"scope": "all", "level": None, "is_admin": False}
+        if special["role"] in SCOPE_LEVEL_ROLES:
+            if special["staff_level"]:
+                return {"scope": "level", "level": special["staff_level"], "is_admin": False}
+            return {"scope": "none", "level": None, "is_admin": False}
+        return {"scope": "all", "level": None, "is_admin": special["is_admin"]}
 
     # 2. ดึงทุก membership ที่ active
     rows = await conn.fetch(
@@ -229,6 +315,13 @@ async def get_user_grade_scope(conn: asyncpg.Connection, user_id: int) -> Option
     - admin / ครูสภา / ประธานสภา / สภานักเรียน / นักเรียน → None (school-wide หรือไม่ผูก grade)
     """
     if settings.SUPER_ADMIN_ID and int(user_id) == int(settings.SUPER_ADMIN_ID):
+        return None
+
+    # 🌟 บัญชีพิเศษ (account_type='special') — ครูพิเศษคืน staff_level ตรง ๆ ส่วนบทบาทอื่นไม่ถูกจำกัดระดับ
+    special = await get_special_authority(conn, user_id)
+    if special is not None:
+        if special["role"] == "teacher" and special["staff_level"]:
+            return special["staff_level"]
         return None
 
     # 1. ครูทั่วไป — staff_level ระบุระดับชั้นที่รับผิดชอบไว้แล้ว
@@ -351,3 +444,20 @@ def get_role_permissions(role: str) -> list:
 def get_role_is_admin(role: str) -> bool:
     """คืนว่า role เป็น admin (is_admin) หรือไม่ — ใช้ตอน register/import ตั้งค่า students.is_admin"""
     return get_role_info(role)["is_admin"]
+
+
+def get_special_account_roles() -> list:
+    """
+    รายชื่อ role ที่ใช้เป็น **บัญชีพิเศษ** ได้ (ทุก role ใน config/roles.json ยกเว้น 'student')
+    คืน list ของ {"role", "label", "is_admin"} — ใช้กับ meta endpoint + validate special_role
+    """
+    roles = []
+    for role, data in _load_roles().items():
+        if role == "student":
+            continue
+        roles.append({
+            "role": role,
+            "label": data.get("label", role),
+            "is_admin": bool(data.get("is_admin", False)),
+        })
+    return roles

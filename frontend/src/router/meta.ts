@@ -31,6 +31,10 @@ export interface AppRouteMeta {
   requiresAuth?: boolean
   requiresPermission?: string
   requiresCouncil?: boolean
+  /** หน้าเฉพาะ admin (is_admin) — guard redirect ไปหน้าแรกถ้าไม่ใช่ */
+  requiresAdmin?: boolean
+  /** เต็มจอ — shell ไม่วาด Sidebar/Header/BottomNav/FAB (เช่น /app/sso/pixel) */
+  fullscreen?: boolean
 
   // ── chrome ใหม่ (shell อ่านที่เดียว) ────────────────────────────────
   /** แท็บที่ต้องไฮไลต์ — ไม่ระบุ = ไม่มีแท็บไหน active */

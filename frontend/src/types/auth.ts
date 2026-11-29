@@ -22,6 +22,10 @@ export interface AuthUser {
   is_admin: boolean
   permissions: string[]
   must_change_password: boolean // บัญชี seed: บังคับเปลี่ยนรหัสครั้งแรก
+  /** 'student' | 'special' (บัญชีพิเศษ — ครู/ผู้ดูแล/บุคลากร) */
+  account_type?: 'student' | 'special' | null
+  /** ตำแหน่งของบัญชีพิเศษ เช่น 'ครูที่ปรึกษาสภา' */
+  title_position?: string | null
   /** 🖼️ รูปโปรไฟล์ (signed URL ผูกกับตัวเอง, อายุ 15 นาที) — ไม่มี = ใช้ตัวอักษรย่อ */
   avatar?: MediaImage | null
   roles: UserRoleInfo[]

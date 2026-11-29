@@ -31,6 +31,7 @@ from routers import home_router
 from routers import public_router
 from routers import version_router
 from routers import sso_router
+from routers import special_account_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -181,6 +182,8 @@ app.include_router(version_router.router, prefix="/api")
 # 🔗 SSO ไป Pixel Stand — /api/sso/* (ออก ticket) + /api/internal/sso/* (แลก identity)
 app.include_router(sso_router.router, prefix="/api")
 app.include_router(sso_router.internal_router, prefix="/api")
+# 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — /api/special-accounts/*
+app.include_router(special_account_router.router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])

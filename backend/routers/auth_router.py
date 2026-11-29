@@ -24,7 +24,10 @@ async def login(req: LoginRequest, pool: asyncpg.Pool = Depends(get_db_pool)):
     if not user:
         raise HTTPException(status_code=404, detail="ไม่พบผู้ใช้")
 
-    roles = await auth_service.get_user_roles(pool, user_id)
+    try:
+        roles = await auth_service.get_user_roles(pool, user_id)
+    except ForbiddenError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     token = auth_service.create_access_token(user_id)
     # 🖼️ avatar: ผู้ดู = เจ้าของ (login ตอบเฉพาะตัวผู้ใช้เอง) — ไม่มีรูป = None
     avatar = await media_service.get_avatar_for_viewer(pool, user_id, user_id)
@@ -48,7 +51,10 @@ async def get_me(
     if not user:
         raise HTTPException(status_code=404, detail="ไม่พบผู้ใช้")
 
-    roles = await auth_service.get_user_roles(pool, user_ctx["user_id"])
+    try:
+        roles = await auth_service.get_user_roles(pool, user_ctx["user_id"])
+    except ForbiddenError as e:
+        raise HTTPException(status_code=403, detail=str(e))
     # 🖼️ avatar: ผู้ดู = เจ้าของ — URL ใหม่ทุกครั้งที่ refresh (ลายเซ็นอายุ 15 นาที)
     avatar = await media_service.get_avatar_for_viewer(
         pool, user_ctx["user_id"], user_ctx["user_id"]

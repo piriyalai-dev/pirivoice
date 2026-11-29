@@ -29,6 +29,8 @@ async def init_db(pool: asyncpg.Pool):
             async with conn.transaction():
 
                 # --- 1. ตาราง Users (ศูนย์รวมตัวตน) ---
+                # 🌟 บัญชีพิเศษ (migration 033) — ครู/ผู้ดูแล/บุคลากร ยืนได้เองโดยไม่ต้องมีแถว students
+                #    ⚠️ ห้ามแก้ที่เดียว — mirror กับ migrations/033_special_accounts.py
                 await conn.execute("""
                 CREATE TABLE IF NOT EXISTS users (
                     id SERIAL PRIMARY KEY,
@@ -39,6 +41,14 @@ async def init_db(pool: asyncpg.Pool):
                     phone_number TEXT,
                     email TEXT UNIQUE,
                     must_change_password BOOLEAN NOT NULL DEFAULT FALSE,  -- บัญชี seed: บังคับเปลี่ยนรหัสครั้งแรก
+                    account_type TEXT NOT NULL DEFAULT 'student'
+                        CHECK (account_type IN ('student', 'special')),
+                    special_role TEXT,
+                    special_permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
+                    special_status TEXT NOT NULL DEFAULT 'active'
+                        CHECK (special_status IN ('active', 'suspended')),
+                    staff_level TEXT,
+                    title_position TEXT,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                     deleted_at TIMESTAMP DEFAULT NULL
@@ -1034,6 +1044,12 @@ async def init_db(pool: asyncpg.Pool):
                 --    ⇒ ปิดช่องนี้พร้อมกันในรอบเดียว ต้นทุนคือ index เล็ก ๆ บนคอลัมน์เดียว
                 CREATE INDEX IF NOT EXISTS idx_piri_votes_user ON piri_votes(user_id);
                 CREATE INDEX IF NOT EXISTS idx_issue_comments_user ON issue_comments(user_id);
+
+                -- 🌟 บัญชีพิเศษ (migration 033) — mirror ของ migrations/033_special_accounts.py
+                -- ⚠️ `run_migrations` รัน **ก่อน** บล็อกนี้ ⇒ migration สร้าง index นี้ไปแล้ว
+                --    บรรทัดนี้จึงเป็น no-op บน DB จริง แต่จำเป็นสำหรับ fresh DB จาก init_db ล้วน ๆ
+                CREATE INDEX IF NOT EXISTS idx_users_account_type_active
+                    ON users(account_type) WHERE deleted_at IS NULL;
 
                 CREATE INDEX IF NOT EXISTS idx_students_room_no_active
                     ON students(room_id, student_no)

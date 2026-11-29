@@ -17,7 +17,7 @@ import string
 import asyncpg
 
 from core.config import settings
-from core.rbac import get_role_permissions, get_role_is_admin
+from core.rbac import get_role_permissions
 from services.auth_service import hash_password
 
 logger = logging.getLogger("API_SEED_USERS")
@@ -28,6 +28,13 @@ SEED_ROLES = [
     ("teacher_council", "ครูสภา", "ครู", "ที่ปรึกษาสภา", "TCH"),   # ดูแลทั้งโรงเรียน
     ("council_president", "ประธานสภา", "ประธาน", "สภานักเรียน", "PRS"),
 ]
+
+# ตำแหน่ง (title_position) ของบัญชีพิเศษแต่ละ role — เก็บบน users.title_position (migration 033)
+SEED_TITLE_POSITIONS = {
+    "admin": "ผู้ดูแลระบบ",
+    "teacher_council": "ครูที่ปรึกษาสภา",
+    "council_president": "ประธานสภานักเรียน",
+}
 
 
 def _random_username(prefix: str) -> str:
@@ -48,9 +55,10 @@ async def _has_privileged_users(pool: asyncpg.Pool) -> bool:
     async with pool.acquire() as conn:
         return await conn.fetchval(
             """
-            SELECT 1 FROM students
-            WHERE class_role = ANY($1::text[])
-              AND status = 'active'
+            SELECT 1 FROM users
+            WHERE account_type = 'special'
+              AND special_role = ANY($1::text[])
+              AND special_status = 'active'
               AND deleted_at IS NULL
             LIMIT 1
             """,
@@ -92,35 +100,27 @@ async def seed_default_users(pool: asyncpg.Pool) -> dict:
     creds = {}
     async with pool.acquire() as conn:
         async with conn.transaction():
-            for role, _label, first, last, code in SEED_ROLES:
+            for role, _label, first, last, _code in SEED_ROLES:
                 username = _random_username(role.replace("_", ""))
                 password = _random_password()
                 full_name = f"{first} {last}"
-                student_id = f"{code}{secrets.token_hex(2).upper()}"  # ≤ 10 chars (VARCHAR(10))
 
                 role_perms = get_role_permissions(role)
-                role_is_admin = get_role_is_admin(role)
+                title_position = SEED_TITLE_POSITIONS.get(role)
 
-                # 1. users — login ด้วย username ยาว (เดายาก)
-                user_id = await conn.fetchval(
-                    """
-                    INSERT INTO users (username, password_hash, full_name, must_change_password)
-                    VALUES ($1, $2, $3, TRUE)
-                    RETURNING id
-                    """,
-                    username, hash_password(password), full_name,
-                )
-
-                # 2. students — school-wide (room_id NULL) ตาม pattern admin/ครูสภา
+                # 🌟 บัญชีพิเศษ (migration 033) — อยู่บน `users` ตรง ๆ ไม่ต้องยัดเข้า `students`
+                #    (สิทธิ์ไม่ผูกปีการศึกษา ⇒ เลื่อนชั้นไม่ทำให้สิทธิ์หาย)
                 await conn.execute(
                     """
-                    INSERT INTO students
-                        (room_id, user_id, student_id, student_no, prefix,
-                         first_name, last_name, class_role, staff_level, is_admin, permissions, status)
-                    VALUES (NULL, $1, $2, 0, '', $3, $4, $5, NULL, $6, $7, 'active')
+                    INSERT INTO users
+                        (username, password_hash, full_name, must_change_password,
+                         account_type, special_role, special_permissions, special_status,
+                         staff_level, title_position)
+                    VALUES ($1, $2, $3, TRUE,
+                            'special', $4, $5, 'active', NULL, $6)
                     """,
-                    user_id, student_id, first, last, role,
-                    role_is_admin, json.dumps(role_perms),
+                    username, hash_password(password), full_name,
+                    role, json.dumps(role_perms), title_position,
                 )
 
                 creds[role] = {
