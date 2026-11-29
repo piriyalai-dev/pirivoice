@@ -195,6 +195,7 @@ else
     # VITE_API_BASE_URL เป็น build-arg → เปลี่ยนค่าแล้ว layer cache หักเอง ไม่ต้อง --no-cache
     docker build \
         --build-arg VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
+        --build-arg VITE_APP_ENV="${VITE_APP_ENV:-production}" \
         -t "${FRONTEND_IMG}:${IMAGE_TAG}" ./frontend
     green "   ✔ Build เสร็จทั้ง 2 image"
 fi
