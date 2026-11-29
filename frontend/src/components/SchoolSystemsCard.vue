@@ -67,10 +67,12 @@ function tileClass(key: string): string {
       </div>
 
       <!-- การ์ดเด่น (ess) เต็มความกว้าง · ไทล์รองเรียงสองครึ่งล่าง
-           ⚠️ `max-w-sm mx-auto` **จำเป็น ไม่ใช่ของประดับ** — คอลัมน์เนื้อหาจริงกว้างถึง
+           ⚠️ `max-w-sm` **จำเป็น ไม่ใช่ของประดับ** — คอลัมน์เนื้อหาจริงกว้างถึง
               `max-w-7xl` ลบ sidebar 264px = ~952px ⇒ ถ้าปล่อยให้กริดเต็มความกว้าง
-              ไทล์จะแบนเกินไป · ที่ 360dp ค่านี้ไม่มีผล (พื้นที่จริงแคบกว่า max-w-sm) -->
-      <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2.5">
+              ไทล์จะแบนเกินไป · ที่ 360dp ค่านี้ไม่มีผล (พื้นที่จริงแคบกว่า max-w-sm)
+           ⚠️ **ไม่ `mx-auto`** — หัวข้อชิดซ้าย ถ้ากรีดจัดกึ่งกลางบนเดสก์ท็อปจะเยื้องกัน
+              จนเหมือนหลุดกริด (เห็นจริงบน staging 29 พ.ย. 2026) -->
+      <div class="mt-3 grid max-w-sm grid-cols-2 gap-2.5">
         <template v-for="s in SCHOOL_SYSTEMS" :key="s.key">
           <RouterLink v-if="s.kind === 'internal'" :to="s.to" :class="tileClass(s.key)">
             <span

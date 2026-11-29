@@ -150,9 +150,19 @@ onBeforeUnmount(() => {
            `overflow-x: hidden` บนบรรพบุรุษจะทำให้ `position: sticky` ของลูกหยุดทำงาน
            *เงียบ ๆ* (`skills.md` #11) ⇒ `AppGroupHeader` และ `PlaybookReader.vue` พึ่ง `sticky` อยู่
       -->
+      <!--
+        ⚠️ หน้าที่มี FAB ต้องมีระยะล่างเพิ่ม — เดิม pb = ความสูงแถบล่าง + 1rem ซึ่งเท่ากับ
+           *ขอบล่างของ FAB พอดี* ⇒ การ์ดสุดท้ายถูกปุ่มทับ 56px (เห็นจริงที่การ์ด
+           "เมนูลัดของโรงเรียน" 29 พ.ย. 2026) ⇒ +4.5rem ทำให้เลื่อนสุดแล้วเนื้อหาพ้นปุ่ม
+      -->
       <main
         ref="scrollEl"
-        class="flex-1 overflow-y-auto overscroll-contain pb-[calc(var(--app-nav-h)+env(safe-area-inset-bottom,0px)+1rem)] lg:pb-8"
+        class="flex-1 overflow-y-auto overscroll-contain lg:pb-8"
+        :class="
+          fab
+            ? 'pb-[calc(var(--app-nav-h)+env(safe-area-inset-bottom,0px)+5.5rem)]'
+            : 'pb-[calc(var(--app-nav-h)+env(safe-area-inset-bottom,0px)+1rem)]'
+        "
         @scroll.passive="onScroll"
       >
         <div class="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
