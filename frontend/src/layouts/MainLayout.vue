@@ -37,6 +37,9 @@ const route = useRoute()
 
 const scrollEl = ref<HTMLElement | null>(null)
 
+// 🖥️ หน้า fullscreen (เช่น /app/sso/pixel ฝัง Pixel iframe) — ไม่แสดง shell chrome
+const isFullscreen = computed(() => route.meta.fullscreen === true)
+
 // ปรับ scroll ขึ้นบนสุดทุกครั้งที่เปลี่ยนหน้า (iOS-like push)
 watch(
   () => route.path,
@@ -122,7 +125,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- 🖥️ fullscreen (ฝัง Pixel iframe) — render แค่ RouterView ไม่มี shell -->
+  <div v-if="isFullscreen" class="h-[100dvh] w-full">
+    <RouterView />
+  </div>
+
   <div
+    v-else
     class="relative flex h-[100dvh] overflow-hidden bg-canvas font-sans text-ink-1 selection:bg-brand/15 selection:text-brand"
     :style="{ '--app-nav-h': chrome.navVisible.value ? '3.5rem' : '0rem' }"
   >
