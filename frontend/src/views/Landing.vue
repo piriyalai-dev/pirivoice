@@ -10,6 +10,10 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '@/services/api';
+import StagingBanner from '@/components/StagingBanner.vue';
+
+// ⚠️ แถบเตือน Staging — แสดงเฉพาะหน้าแรก + Login (ไม่ทั่วทั้งระบบ)
+const isStaging = import.meta.env.VITE_APP_ENV === 'staging';
 
 /* ============================================================
  * 📐 TypeScript Interfaces (Public API Contract)
@@ -348,6 +352,7 @@ watch([ledgerStats, isLoadingStats], () => {
       class="fixed left-0 right-0 top-0 z-50 transition-all duration-400"
       :class="isScrolled ? 'border-b border-stone-200 bg-white' : 'border-transparent bg-transparent'"
     >
+      <StagingBanner />
       <nav class="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
         
         <!-- Brand (Fix Logos rendering smoothly) -->
@@ -387,7 +392,7 @@ watch([ledgerStats, isLoadingStats], () => {
       </nav>
     </header>
 
-    <main class="pt-[76px]">
+    <main :class="isStaging ? 'pt-[116px]' : 'pt-[76px]'">
 
       <!-- ============================================= -->
       <!-- 📢 2. Hero Section (Editorial Layout) -->

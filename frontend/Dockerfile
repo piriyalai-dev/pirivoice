@@ -17,6 +17,9 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 # ⚠️ แถบเตือน Staging — staging build ผ่าน --build-arg VITE_APP_ENV=staging
 ARG VITE_APP_ENV=production
 ENV VITE_APP_ENV=$VITE_APP_ENV
+# 🔗 ปลายทาง Pixel (iframe embed) — แยก staging/production
+ARG VITE_PIXEL_ORIGIN=https://pixel.pirivoice.com
+ENV VITE_PIXEL_ORIGIN=$VITE_PIXEL_ORIGIN
 # คัดลอก Source Code ทั้งหมดเข้าสู่ Container
 COPY . .
 
