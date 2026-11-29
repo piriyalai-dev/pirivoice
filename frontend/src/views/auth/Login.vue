@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Swal from 'sweetalert2';
 import { useAuthStore } from '@/stores/auth';
 import { REDIRECT_QUERY, safeRedirect } from '@/router/redirect';
+import StagingBanner from '@/components/StagingBanner.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -79,6 +80,7 @@ async function handleLogin() {
 
 <template>
   <div class="relative flex min-h-screen flex-col overflow-x-clip bg-[#FAFAF9] font-sans text-stone-900 selection:bg-brand/15 selection:text-brand">
+    <StagingBanner />
     <!-- เส้นกริดจุด "กระดาษ" (เดียวกับ Landing hero) -->
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(#e7e5e4_1px,transparent_1px)] [background-size:16px_16px] opacity-50"></div>
 
