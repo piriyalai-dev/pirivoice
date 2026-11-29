@@ -14,12 +14,16 @@ services:
       - IMPORT_STORAGE_DIR=/data/imports
       # 🖼️ รูปภาพของเรื่อง — shared ระหว่าง backend 3 replica (worker ไม่ต้องใช้)
       - MEDIA_STORAGE_DIR=/data/media
+      # 🔗 SSO (IdP) — ออก ticket ให้ Pixel · ว่าง = ปิด SSO · ตั้งผ่าน secret ใน .env
+      - SSO_INTERNAL_SECRET=${SSO_INTERNAL_SECRET:-}
+      - SSO_PIXEL_ORIGIN=${SSO_PIXEL_ORIGIN:-https://pixel.pirivoice.com}
     volumes:
       - imports_data:/data/imports
       - media_data:/data/media
     networks:
       - shared_network
       - traefik-public
+      - piri-sso-internal
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 10s
@@ -130,4 +134,6 @@ networks:
     external: true
   shared_network:
     name: app-internal-${ENV_NAME}
+    external: true
+  piri-sso-internal:
     external: true

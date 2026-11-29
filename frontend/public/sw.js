@@ -191,6 +191,10 @@ self.addEventListener('fetch', (event) => {
   //    การไม่เรียก respondWith เลย = browser จัดการเองตามปกติ (การันตีดีที่สุด)
   if (url.origin === self.location.origin && url.pathname.startsWith('/api/')) return;
 
+  // ①ⓑ 🔗 `/app/sso/*` — หน้า handoff/logout ของ SSO ปล่อยผ่าน network ล้วน
+  //    (ห้าม cache และห้ามกลายเป็น app shell — เหตุผลเดียวกับ `/api/*`)
+  if (url.origin === self.location.origin && url.pathname.startsWith('/app/sso/')) return;
+
   // ② cross-origin — ไม่แตะ (opaque response เก็บไปก็ไร้ค่า)
   if (url.origin !== self.location.origin) return;
 

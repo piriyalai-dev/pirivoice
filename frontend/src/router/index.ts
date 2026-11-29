@@ -513,6 +513,23 @@ const router = createRouter({
           component: () => import('@/views/audit/AuditLogs.vue'),
           meta: { requiresAuth: true, requiresPermission: 'VIEW_AUDIT_LOG', navTab: 'more' },
         },
+        {
+          // 🔗 SSO ไป Pixel Stand — หน้า handoff (ออก ticket แล้ว redirect ไป pixel)
+          //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
+          path: 'sso/pixel',
+          name: 'sso-pixel',
+          component: () => import('@/views/sso/PixelHandoff.vue'),
+          meta: { requiresAuth: true, navHidden: true },
+        },
+        {
+          // 🔒 ปลายทาง logout ของ Pixel — ล้าง session PIRIvoice ด้วยแล้วกลับ /login
+          //    ⚠️ `requiresAuth: false` จำเป็น — override parent `/app` เพื่อให้หน้า
+          //       mount แล้ว clear token ได้ แม้ผู้ใช้ยัง "มี token" อยู่ตอนเข้ามา
+          path: 'sso/logout',
+          name: 'sso-logout',
+          component: () => import('@/views/sso/SsoLogout.vue'),
+          meta: { requiresAuth: false, navHidden: true },
+        },
       ],
     },
 
