@@ -86,6 +86,7 @@ docker build \
 docker build --no-cache \
   --build-arg VITE_API_BASE_URL=${VITE_API_BASE_URL} \
   --build-arg VITE_APP_ENV="${VITE_APP_ENV:-production}" \
+  --build-arg VITE_PIXEL_ORIGIN="${VITE_PIXEL_ORIGIN:-https://pixel.pirivoice.com}" \
   -t pirivoice-${ENV_NAME}-frontend:${IMAGE_TAG} ./frontend
 
 # 5. Deploy อัปเดตระบบแบบ Zero Downtime

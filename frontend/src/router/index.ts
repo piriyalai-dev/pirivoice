@@ -514,12 +514,12 @@ const router = createRouter({
           meta: { requiresAuth: true, requiresPermission: 'VIEW_AUDIT_LOG', navTab: 'more' },
         },
         {
-          // 🔗 SSO ไป Pixel Stand — หน้า handoff (ออก ticket แล้ว redirect ไป pixel)
+          // 🔗 SSO ไป Pixel Stand — ฝัง Pixel ใน fullscreen iframe (top-level ยังเป็น www ⇒ PWA standalone)
           //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
           path: 'sso/pixel',
           name: 'sso-pixel',
-          component: () => import('@/views/sso/PixelHandoff.vue'),
-          meta: { requiresAuth: true, navHidden: true },
+          component: () => import('@/components/PixelEmbed.vue'),
+          meta: { requiresAuth: true, fullscreen: true },
         },
         {
           // 🔒 ปลายทาง logout ของ Pixel — ล้าง session PIRIvoice ด้วยแล้วกลับ /login
