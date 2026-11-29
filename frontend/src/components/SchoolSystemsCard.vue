@@ -42,8 +42,8 @@ import { EXTERNAL_NOTICE, SCHOOL_SYSTEMS } from '@/constants/schoolSystems'
 const LINK_BASE =
   'rounded-control border border-line bg-canvas transition-colors hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
 
-/** การ์ดเด่น (ระบบดูแล) — เต็มความกว้าง แนวนอน */
-const FEATURED_CLASS = `${LINK_BASE} col-span-2 flex items-center gap-3 p-3`
+/** การ์ดเด่น (ระบบดูแล) — เต็มความกว้างบนมือถือ · 1 ใน 3 คอลัมน์บนจอกว้าง */
+const FEATURED_CLASS = `${LINK_BASE} col-span-2 flex items-center gap-3 p-3 md:col-span-1`
 
 /** ไทล์รอง (Pixel / เว็บโรงเรียน) — ครึ่งความกว้าง · `relative` ให้ลูกศรมุมขวาบนวางได้ */
 const TILE_CLASS = `${LINK_BASE} relative flex flex-col gap-2 p-3`
@@ -66,13 +66,10 @@ function tileClass(key: string): string {
         </div>
       </div>
 
-      <!-- การ์ดเด่น (ess) เต็มความกว้าง · ไทล์รองเรียงสองครึ่งล่าง
-           ⚠️ `max-w-sm` **จำเป็น ไม่ใช่ของประดับ** — คอลัมน์เนื้อหาจริงกว้างถึง
-              `max-w-7xl` ลบ sidebar 264px = ~952px ⇒ ถ้าปล่อยให้กริดเต็มความกว้าง
-              ไทล์จะแบนเกินไป · ที่ 360dp ค่านี้ไม่มีผล (พื้นที่จริงแคบกว่า max-w-sm)
-           ⚠️ **ไม่ `mx-auto`** — หัวข้อชิดซ้าย ถ้ากรีดจัดกึ่งกลางบนเดสก์ท็อปจะเยื้องกัน
-              จนเหมือนหลุดกริด (เห็นจริงบน staging 29 พ.ย. 2026) -->
-      <div class="mt-3 grid max-w-sm grid-cols-2 gap-2.5">
+      <!-- มือถือ: การ์ดเด่นเต็มแถว + ไทล์รองครึ่งคู่ · จอกว้าง (md+): 3 คอลัมน์เท่ากัน
+           เต็มความกว้างการ์ด — เดิมจำกัด `max-w-sm` แล้วเหลือที่ว่างทึบ ๆ ครึ่งการ์ด
+           บนเดสก์ท็อป (เห็นจริงบน staging 29 พ.ย. 2026) -->
+      <div class="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-3">
         <template v-for="s in SCHOOL_SYSTEMS" :key="s.key">
           <RouterLink v-if="s.kind === 'internal'" :to="s.to" :class="tileClass(s.key)">
             <span
