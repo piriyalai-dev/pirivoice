@@ -42,15 +42,19 @@ async def test_seed_users_created_and_login(db_pool, test_db_url):
             data = login.json()
             assert data["user"]["must_change_password"] is True, f"{role} ต้องตั้ง flag"
             assert data["user"]["roles"][0]["role"] == role
-            # ตรวจใน DB ว่า user ฝาก flag ที่ users + is_admin ที่ students
+            # ตรวจใน DB ว่า user เป็นบัญชีพิเศษ (account_type='special') + ตั้ง must_change_password
             async with db_pool.acquire() as conn:
                 user_id = data["user"]["id"]
-                assert await conn.fetchval(
-                    "SELECT must_change_password FROM users WHERE id=$1", user_id
-                ) is True
-                assert await conn.fetchval(
-                    "SELECT is_admin FROM students WHERE user_id=$1", user_id
-                ) is True
+                row = await conn.fetchrow(
+                    "SELECT must_change_password, account_type, special_role, special_status FROM users WHERE id=$1",
+                    user_id,
+                )
+                assert row["must_change_password"] is True
+                assert row["account_type"] == "special"
+                assert row["special_role"] == role
+                assert row["special_status"] == "active"
+                # บัญชีพิเศษไม่ผูกตาราง students (migration 033)
+                assert await conn.fetchval("SELECT 1 FROM students WHERE user_id=$1", user_id) is None
 
 
 @pytest.mark.asyncio
@@ -63,8 +67,9 @@ async def test_seed_users_idempotent(db_pool):
         async with db_pool.acquire() as conn:
             return await conn.fetchval(
                 """
-                SELECT count(*) FROM students
-                WHERE class_role IN ('admin','teacher_council','council_president')
+                SELECT count(*) FROM users
+                WHERE account_type = 'special'
+                  AND special_role IN ('admin','teacher_council','council_president')
                   AND deleted_at IS NULL
                 """
             )

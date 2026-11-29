@@ -111,6 +111,11 @@ const GATES: Record<string, [boolean | undefined, string | undefined, boolean | 
   'academic-year-new': [true, 'MANAGE_SETTINGS', undefined],
   'academic-year-edit': [true, 'MANAGE_SETTINGS', undefined],
   'audit-logs': [true, 'VIEW_AUDIT_LOG', undefined],
+  // 🔗 SSO → Pixel Stand (fullscreen iframe + ปลายทาง logout)
+  'sso-pixel': [true, undefined, undefined],
+  'sso-logout': [false, undefined, undefined],
+  // 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — gate ด้วย `requiresAdmin` (is_admin) ไม่ใช่ permission
+  'special-accounts': [true, undefined, undefined],
 }
 
 /** หน้าที่ซ่อนแถบล่าง — **ฟอร์ม / สแกนเนอร์ / นำเข้า เท่านั้น** (ไม่ใช่หน้ารายละเอียด) */
@@ -130,15 +135,17 @@ const NAV_HIDDEN = [
   //    ⇒ ไม่มีแถบล่างไฮไลต์ ⇒ ต้อง `navHidden` (หน้ารายการ `academic-years` ยังเห็นแถบปกติ)
   'academic-year-new',
   'academic-year-edit',
+  // 🔒 ปลายทาง logout ของ Pixel — หน้า transient ไม่มีแถบล่าง
+  'sso-logout',
 ]
 
 /** แท็บราก — ต้องมี `headerBack: false` ไม่งั้นได้ลูกศร ← ที่กดแล้วกลับหน้าเดิม */
 const TAB_ROOTS = ['home', 'more', 'my-issues', 'boards', 'events']
 
 describe('ประตูสิทธิ์ (snapshot)', () => {
-  it('ครบทั้ง 40 route และตรงกับที่ประกาศไว้ทุกตัว', () => {
+  it('ครบทั้ง 43 route และตรงกับที่ประกาศไว้ทุกตัว', () => {
     const children = appChildren()
-    expect(children).toHaveLength(40)
+    expect(children).toHaveLength(43)
 
     const actual: Record<string, [boolean | undefined, string | undefined, boolean | undefined]> =
       {}

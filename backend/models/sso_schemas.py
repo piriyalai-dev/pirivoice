@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, Field
 
 
@@ -19,7 +19,27 @@ class SsoIdentity(BaseModel):
     username: str
     student_id: Optional[str] = None
     full_name: Optional[str] = None
+    nickname: Optional[str] = None
     classroom: Optional[str] = None
+    account_type: str = "student"          # 'student' | 'special'
     class_role: str = "student"
+    title_position: Optional[str] = None
     is_admin: bool = False
     is_super_admin: bool = False
+
+
+class InternalUserSearchItem(BaseModel):
+    """ผลการค้นผู้ใช้ขั้นต่ำ (Anti-Dump — ไม่คืน password_hash/email/phone/permissions)"""
+    pirivoice_user_id: int
+    username: str
+    student_id: Optional[str] = None
+    full_name: Optional[str] = None
+    nickname: Optional[str] = None
+    classroom: Optional[str] = None
+    account_type: str = "student"
+    class_role: Optional[str] = None
+    title_position: Optional[str] = None
+
+
+class InternalUserSearchOut(BaseModel):
+    items: List[InternalUserSearchItem]

@@ -150,6 +150,9 @@ async def list_students(pool: asyncpg.Pool, room_id: Optional[int] = None, searc
     """
     async with pool.acquire() as conn:
         where = ["s.deleted_at IS NULL"]
+        # 🌟 หน้า "สมาชิก" แสดงเฉพาะบัญชีนักเรียน (migration 033) — กันครู/ผู้ดูแลโผล่ปน
+        #    (u.account_type IS NULL ครอบแถว orphan ที่ user_id ยังไม่ได้ผูก)
+        where.append("(u.account_type = 'student' OR u.account_type IS NULL)")
         params = []
 
         # 🌟 ค้นข้ามปี (P6 · ข้อตัดสินใจ #8 "เด็กจบต้องค้นชื่อเจอ")
@@ -197,6 +200,7 @@ async def list_students(pool: asyncpg.Pool, room_id: Optional[int] = None, searc
                 r.room_code, r.room_name, r.level
             FROM students s
             LEFT JOIN rooms r ON r.id = s.room_id
+            LEFT JOIN users u ON u.id = s.user_id
             WHERE {' AND '.join(where)}
             ORDER BY r.room_code, s.student_no
             {limit_clause}

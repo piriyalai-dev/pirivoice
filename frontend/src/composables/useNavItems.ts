@@ -28,6 +28,7 @@ export function useNavItems() {
 
   /** แถวนี้ควรแสดงกับผู้ใช้คนนี้ไหม */
   function isVisible(item: NavItem): boolean {
+    if (item.adminOnly && !authStore.isAdmin) return false
     if (item.councilOnly && !authStore.isCouncilAuthority) return false
     if (item.permission && !authStore.hasPermission(item.permission)) return false
     if (item.anyPermission?.length && !item.anyPermission.some((p) => authStore.hasPermission(p))) {

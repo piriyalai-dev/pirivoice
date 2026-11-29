@@ -514,12 +514,20 @@ const router = createRouter({
           meta: { requiresAuth: true, requiresPermission: 'VIEW_AUDIT_LOG', navTab: 'more' },
         },
         {
+          // 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — หน้า admin จัดการบัญชีนอกระบบนักเรียน
+          //    ⚠️ gate ด้วย `requiresAdmin` (is_admin) ไม่ใช่ permission — ตรงกับ backend
+          path: 'admin/special-accounts',
+          name: 'special-accounts',
+          component: () => import('@/views/admin/SpecialAccounts.vue'),
+          meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more', headerBack: { name: 'home' } },
+        },
+        {
           // 🔗 SSO ไป Pixel Stand — ฝัง Pixel ใน fullscreen iframe (top-level ยังเป็น www ⇒ PWA standalone)
           //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
           path: 'sso/pixel',
           name: 'sso-pixel',
-          component: () => import('@/components/PixelEmbed.vue'),
-          meta: { requiresAuth: true, fullscreen: true },
+          component: () => import('@/views/sso/PixelEmbed.vue'),
+          meta: { requiresAuth: true, fullscreen: true, navTab: 'more' },
         },
         {
           // 🔒 ปลายทาง logout ของ Pixel — ล้าง session PIRIvoice ด้วยแล้วกลับ /login
@@ -528,7 +536,7 @@ const router = createRouter({
           path: 'sso/logout',
           name: 'sso-logout',
           component: () => import('@/views/sso/SsoLogout.vue'),
-          meta: { requiresAuth: false, navHidden: true },
+          meta: { requiresAuth: false, navHidden: true, navTab: 'more' },
         },
       ],
     },
@@ -618,6 +626,12 @@ router.beforeEach(async (to) => {
   // หน้าเฉพาะสภานักเรียน/แอดมิน (อำนาจระดับสภา — เช่น คิวรายงาน)
   const requiresCouncil = to.meta.requiresCouncil as boolean | undefined
   if (requiresCouncil && isAuthenticated && !authStore.isCouncilAuthority) {
+    return getHomeRoute()
+  }
+
+  // 👥 หน้าเฉพาะ admin (is_admin) — ไม่มี permission admin-only ⇒ gate ด้วย flag ตรง ๆ
+  const requiresAdmin = to.meta.requiresAdmin as boolean | undefined
+  if (requiresAdmin && isAuthenticated && !authStore.isAdmin) {
     return getHomeRoute()
   }
 

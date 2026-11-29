@@ -121,7 +121,7 @@ async def get_user_by_id(pool: asyncpg.Pool, user_id: int) -> asyncpg.Record | N
     async with pool.acquire() as conn:
         return await conn.fetchrow(
             """
-            SELECT id, username, full_name, must_change_password
+            SELECT id, username, full_name, must_change_password, account_type, title_position
             FROM users
             WHERE id = $1 AND deleted_at IS NULL
             """,
@@ -131,10 +131,51 @@ async def get_user_by_id(pool: asyncpg.Pool, user_id: int) -> asyncpg.Record | N
 
 async def get_user_roles(pool: asyncpg.Pool, user_id: int) -> list:
     """
-    ดึงบทบาท/ตำแหน่งของ user จากตาราง students
-    (user เป็นนักเรียนในห้องไหน ตำแหน่งอะไร)
+    ดึงบทบาท/ตำแหน่งของ user
+    - บัญชีพิเศษ (account_type='special'): สังเคราะห์จาก users.special_* — ไม่ผูก students/ปีการศึกษา
+    - บัญชีนักเรียน: จากตาราง students (user เป็นนักเรียนในห้องไหน ตำแหน่งอะไร)
     """
+    def _parse_json_list(raw) -> list:
+        if not raw:
+            return []
+        if isinstance(raw, list):
+            return raw
+        try:
+            return json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            return []
+
     async with pool.acquire() as conn:
+        # 🌟 บัญชีพิเศษ — role/status/permissions อยู่บน users โดยตรง (migration 033)
+        user = await conn.fetchrow(
+            """
+            SELECT account_type, special_role, special_status, special_permissions, staff_level
+            FROM users
+            WHERE id = $1 AND deleted_at IS NULL
+            """,
+            user_id,
+        )
+        if user and user["account_type"] == "special":
+            if user["special_status"] != "active":
+                raise ForbiddenError("บัญชีของคุณถูกระงับ")
+            role = user["special_role"] or "admin"
+            perms = sorted(
+                set(get_role_permissions(role))
+                | set(_parse_json_list(user["special_permissions"]))
+            )
+            return [{
+                "role": role,
+                "room_id": None,
+                "room_name": None,
+                "student_no": None,
+                "first_name": None,
+                "level": None,
+                "staff_level": user["staff_level"],
+                "is_admin": get_role_is_admin(role),
+                "permissions": perms,
+                "responsibilities": [],
+            }]
+
         rows = await conn.fetch(
             """
             SELECT
@@ -158,16 +199,6 @@ async def get_user_roles(pool: asyncpg.Pool, user_id: int) -> list:
             """,
             user_id
         )
-
-    def _parse_json_list(raw) -> list:
-        if not raw:
-            return []
-        if isinstance(raw, list):
-            return raw
-        try:
-            return json.loads(raw)
-        except (json.JSONDecodeError, TypeError):
-            return []
 
     roles = []
     for row in rows:
@@ -333,6 +364,8 @@ def make_user_out(user_record, roles: list, avatar: Optional[dict] = None) -> di
         "is_admin": is_admin,
         "permissions": permissions,
         "must_change_password": bool(user_record.get("must_change_password")),
+        "account_type": user_record.get("account_type") or "student",
+        "title_position": user_record.get("title_position"),
         "avatar": avatar,
         "roles": [
             {

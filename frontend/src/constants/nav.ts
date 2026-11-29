@@ -28,6 +28,8 @@ interface NavItemBase {
   anyPermission?: string[]
   /** แสดงเฉพาะผู้มีอำนาจระดับสภา */
   councilOnly?: boolean
+  /** แสดงเฉพาะ admin (is_admin) — ไม่มี permission ไหนเป็น admin-only */
+  adminOnly?: boolean
   /** ซ่อนจากเมนู แต่ยังใช้ resolve ชื่อ/ไอคอนได้ */
   hiddenFromMenu?: boolean
 }
@@ -189,6 +191,16 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: 'bi-people',
         to: { name: 'students' },
         permission: 'MANAGE_STUDENTS',
+      },
+      {
+        // 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — แยกจาก "สมาชิก" ที่เป็นนักเรียนโดยเจตนา
+        //    ⚠️ gate ด้วย `adminOnly` (is_admin) ไม่ใช่ permission — backend ใช้ is_admin
+        //       เป็นด่าน (ไม่มี permission ไหนใน AVAILABLE_PERMISSIONS เป็น admin-only)
+        key: 'special-accounts',
+        label: 'บุคลากรและผู้ดูแล',
+        icon: 'bi-person-badge',
+        to: { name: 'special-accounts' },
+        adminOnly: true,
       },
       {
         // 🔀 ย้ายห้องนักเรียน — งานเดียวกับ "แก้ข้อมูลรายคน" (P5)
@@ -376,6 +388,7 @@ export const routeTitles: Record<string, string> = {
   'academic-year-new': 'เพิ่มปีการศึกษา',
   'academic-year-edit': 'แก้ไขปีการศึกษา',
   'audit-logs': 'บันทึกการใช้งาน',
+  'special-accounts': 'บุคลากรและผู้ดูแล',
   'sso-pixel': 'แปรอักษร',
   'sso-logout': 'ออกจากระบบ',
 }
