@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/multi-word-component-names -- 'SchoolSystemsCard' = ชื่อที่อ่านออกตรงตัว -->
 <script setup lang="ts">
 /**
- * 🏫 เมนูลัดไประบบอื่นของโรงเรียน (หน้าแรก)
+ * 🏫 เมนูลัดของโรงเรียน (หน้าแรก)
  *
  * **ทำไมต้องมี:** โรงเรียนมีระบบอื่นที่นักเรียนต้องใช้ทุกวันอยู่หลายตัว แต่เดิมไม่มี
  * ทางไปจากในแอปเลย ⇒ ต้องจำ URL เอง หรือไปหาจากเว็บโรงเรียน
@@ -21,9 +21,15 @@
  *    ⇒ มือถือจะรู้สึกเหมือนถูกเตะออก และผู้ใช้กดย้อนกลับไม่ได้ตามที่คาด
  *    (มีเทสต์ล็อกไว้ว่าต้องไม่มี `target` — `__tests__/schoolSystems.spec.ts`)
  *
- * 🌟 **เลย์เอาต์ 2×2 (Grid):** "ระบบดูแล" กินเต็ม 2 แถวฝั่งซ้าย (`row-span-2`) ·
- *    "Pixel แปรอักษร" (ปลายทางในแอป = RouterLink) ฝั่งขวาบน · "เว็บโรงเรียน" ฝั่งขวาล่าง
- *    ⇒ สองการ์ดขวาแบ่งความสูงครึ่งหนึ่งอย่างสมมาตร (grid `grid-rows-2` + stretch)
+ * 🌟 **เลย์เอาต์ "การ์ดเด่น + ไทล์คู่"** (เจ้าของระบบขอให้ออกแบบใหม่ 29 พ.ย. 2026
+ *    หลังเห็นของเดิม 2×2 บน staging):
+ *    - หัวข้อชิดซ้าย พร้อมไอคอนกริด 1 ตัว — เดิมจัดกึ่งกลางแล้วดูลอย ไม่เหมือนการ์ดอื่นในหน้าหนึ่ง
+ *    - **ระบบดูแลช่วยเหลือนักเรียน** = การ์ดเด่นเต็มความกว้าง แนวนอน (ไอคอนซ้าย ·
+ *      ชื่อ+คำอธิบายกลาง · ลูกศรท้าย) ⇒ สื่อว่าเป็นระบบที่เด็กเข้าเป็นอันดับแรกจริง
+ *    - Pixel + เว็บโรงเรียน = ไทล์ครึ่งความกว้างสองใบ สูงเท่ากัน (grid stretch)
+ *    - **คำอธิบายสั้น (`hint`) แสดงจริงใต้ชื่อ** ไม่ใช่ `sr-only` — ของเดิมเก็บซ่อน
+ *      ทำให้ไทล์ดูโล่งและผู้ใช้ไม่รู้ว่าแต่ละอันพาไปไหน (บนการ์ดการ์ดเด่นมีที่พอ)
+ *    - แถบท้ายการ์ดบอกว่าไอคอน ↗ = เปิดเว็บไซต์ภายนอก (คำเตือนยังอยู่ แต่ไม่กินพื้นที่หัวข้อ)
  *
  * ⚠️ **ห้ามใส่ `justify-center` ที่ตัวไทล์** — ไทล์มีจำนวนบรรทัดชื่อไม่เท่ากัน
  *    ⇒ ตัวเตี้ยกว่าจะถูกจัดกึ่งกลางแล้วไอคอนเยื้องกัน ซึ่งเห็นได้ชัด (บทเรียน `docs/skills.md`)
@@ -32,51 +38,104 @@ import { RouterLink } from 'vue-router'
 import AppCard from '@/components/ui/AppCard.vue'
 import { EXTERNAL_NOTICE, SCHOOL_SYSTEMS } from '@/constants/schoolSystems'
 
-const TILE_CLASS =
-  'flex min-h-[104px] flex-col items-center justify-start gap-2 rounded-control border border-line bg-canvas px-2.5 py-3 text-center transition-colors hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+/** ชั้นร่วมของทั้งการ์ดเด่นและไทล์รอง — hover/focus เหมือนกันเพื่อให้รู้ว่ากดได้ */
+const LINK_BASE =
+  'rounded-control border border-line bg-canvas transition-colors hover:border-brand/40 hover:bg-brand-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+
+/** การ์ดเด่น (ระบบดูแล) — เต็มความกว้าง แนวนอน */
+const FEATURED_CLASS = `${LINK_BASE} col-span-2 flex items-center gap-3 p-3`
+
+/** ไทล์รอง (Pixel / เว็บโรงเรียน) — ครึ่งความกว้าง · `relative` ให้ลูกศรมุมขวาบนวางได้ */
+const TILE_CLASS = `${LINK_BASE} relative flex flex-col gap-2 p-3`
+
+function tileClass(key: string): string {
+  return key === 'ess' ? FEATURED_CLASS : TILE_CLASS
+}
 </script>
 
 <template>
   <AppCard :padded="false">
     <div class="px-4 py-4">
-      <p class="text-center text-xs font-bold text-ink-2">ระบบอื่นของโรงเรียน</p>
-      <p class="mt-0.5 text-center text-[12px] font-medium text-ink-3">{{ EXTERNAL_NOTICE }}</p>
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-brand-tint text-brand">
+          <i class="bi bi-grid-3x3-gap-fill text-sm" aria-hidden="true"></i>
+        </span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold leading-tight text-ink-1">เมนูลัดของโรงเรียน</p>
+          <p class="mt-0.5 text-[11px] font-medium text-ink-3">ระบบที่นักเรียนใช้บ่อย</p>
+        </div>
+      </div>
 
-      <!-- ไทล์ 2×2 — "ระบบดูแล" row-span-2 ฝั่งซ้าย · Pixel + เว็บโรงเรียน เรียงฝั่งขวา
-           ความสูงของสองแถวถูก grid แบ่งเท่า ๆ กัน ⇒ สองการ์ดขวาสมมาตรกันอัตโนมัติ
-
+      <!-- การ์ดเด่น (ess) เต็มความกว้าง · ไทล์รองเรียงสองครึ่งล่าง
            ⚠️ `max-w-sm mx-auto` **จำเป็น ไม่ใช่ของประดับ** — คอลัมน์เนื้อหาจริงกว้างถึง
               `max-w-7xl` ลบ sidebar 264px = ~952px ⇒ ถ้าปล่อยให้กริดเต็มความกว้าง
               ไทล์จะแบนเกินไป · ที่ 360dp ค่านี้ไม่มีผล (พื้นที่จริงแคบกว่า max-w-sm) -->
-      <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 grid-rows-2 gap-3">
+      <div class="mx-auto mt-3 grid max-w-sm grid-cols-2 gap-2.5">
         <template v-for="s in SCHOOL_SYSTEMS" :key="s.key">
-          <RouterLink
-            v-if="s.kind === 'internal'"
-            :to="s.to"
-            :class="[TILE_CLASS, { 'row-span-2': s.key === 'ess' }]"
-          >
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface text-brand">
-              <i class="bi text-xl" :class="s.icon" aria-hidden="true"></i>
+          <RouterLink v-if="s.kind === 'internal'" :to="s.to" :class="tileClass(s.key)">
+            <span
+              class="flex shrink-0 items-center justify-center bg-surface text-brand"
+              :class="s.key === 'ess' ? 'h-11 w-11 rounded-control' : 'h-9 w-9 rounded-full'"
+            >
+              <i
+                class="bi"
+                :class="[s.icon, s.key === 'ess' ? 'text-xl' : 'text-lg']"
+                aria-hidden="true"
+              ></i>
             </span>
-            <span class="text-[13px] font-bold leading-snug text-ink-1">{{ s.label }}</span>
-            <span class="sr-only"> — {{ s.hint }}</span>
+            <span class="min-w-0 flex-1">
+              <span
+                class="block font-bold leading-snug text-ink-1"
+                :class="s.key === 'ess' ? 'text-[13px]' : 'text-[12.5px]'"
+                >{{ s.label }}</span
+              >
+              <span class="mt-0.5 block text-[11px] font-medium leading-snug text-ink-3">{{
+                s.hint
+              }}</span>
+            </span>
+            <i
+              class="bi bi-chevron-right text-ink-3"
+              :class="s.key === 'ess' ? 'text-sm' : 'absolute right-2.5 top-2.5 text-[11px]'"
+              aria-hidden="true"
+            ></i>
           </RouterLink>
 
-          <a
-            v-else
-            :href="s.url"
-            :class="[TILE_CLASS, { 'row-span-2': s.key === 'ess' }]"
-          >
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-surface text-brand">
-              <i class="bi text-xl" :class="s.icon" aria-hidden="true"></i>
+          <a v-else :href="s.url" :class="tileClass(s.key)">
+            <span
+              class="flex shrink-0 items-center justify-center bg-surface text-brand"
+              :class="s.key === 'ess' ? 'h-11 w-11 rounded-control' : 'h-9 w-9 rounded-full'"
+            >
+              <i
+                class="bi"
+                :class="[s.icon, s.key === 'ess' ? 'text-xl' : 'text-lg']"
+                aria-hidden="true"
+              ></i>
             </span>
-            <span class="text-[13px] font-bold leading-snug text-ink-1">{{ s.label }}</span>
-            <!-- ความหมายของลิงก์ต้องครบโดยไม่พึ่งสี/ไอคอน: บอกด้วยข้อความจริง
-                 (ทั้ง `hint` ที่อธิบายว่าไประบบไหน และการออกไปเว็บภายนอก) -->
-            <span class="sr-only"> — {{ s.hint }} ({{ EXTERNAL_NOTICE }})</span>
+            <span class="min-w-0 flex-1">
+              <span
+                class="block font-bold leading-snug text-ink-1"
+                :class="s.key === 'ess' ? 'text-[13px]' : 'text-[12.5px]'"
+                >{{ s.label }}</span
+              >
+              <!-- ความหมายของลิงก์ต้องครบโดยไม่พึ่งสี/ไอคอน: บอกด้วยข้อความจริง
+                   (ทั้ง `hint` ที่อธิบายว่าไประบบไหน และแถบท้ายการ์ดที่บอกว่าออกนอกระบบ) -->
+              <span class="mt-0.5 block text-[11px] font-medium leading-snug text-ink-3">{{
+                s.hint
+              }}</span>
+            </span>
+            <i
+              class="bi bi-box-arrow-up-right text-ink-3"
+              :class="s.key === 'ess' ? 'text-sm' : 'absolute right-2.5 top-2.5 text-[11px]'"
+              aria-hidden="true"
+            ></i>
           </a>
         </template>
       </div>
+
+      <p class="mt-3 flex items-center justify-center gap-1 text-[11px] font-medium text-ink-3">
+        <i class="bi bi-box-arrow-up-right text-[10px]" aria-hidden="true"></i>
+        {{ EXTERNAL_NOTICE }}
+      </p>
     </div>
   </AppCard>
 </template>

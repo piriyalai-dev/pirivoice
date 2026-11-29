@@ -1,5 +1,5 @@
 /**
- * 🧪 เมนูลัด "ระบบอื่นของโรงเรียน" (หน้าแรก)
+ * 🧪 เมนูลัดของโรงเรียน (หน้าแรก)
  *
  * **ทำไมต้องมีเทสนี้:** การ์ดนี้เป็น **ทางออกจากแอป** ⇒ พังแล้วพังเงียบที่สุดในบรรดา
  * ฟีเจอร์ทั้งหมด — ไม่มี API ให้ 500 ไม่มี state ให้ undefined ไม่มี error ให้เห็น
@@ -71,9 +71,9 @@ describe('SCHOOL_SYSTEMS — ข้อมูลปลายทาง', () => {
 
   it('⭐ Pixel เป็นปลายทางภายในแอป (RouterLink → sso-pixel) ไม่ใช่เว็บภายนอก', () => {
     expect(pixel.kind).toBe('internal')
-    if (pixel.kind === 'internal') {
-      expect(pixel.to).toEqual({ name: 'sso-pixel' })
-    }
+    // narrow ด้วยตัวแปร ไม่ใช่ `if` ครอบ `expect` (oxlint: no-conditional-expect)
+    const to = pixel.kind === 'internal' ? pixel.to : null
+    expect(to).toEqual({ name: 'sso-pixel' })
   })
 
   it('โดเมน/พาธตรงกับระบบจริงที่ตรวจแล้วว่าตอบ 200', () => {
@@ -136,12 +136,25 @@ describe('SchoolSystemsCard — DOM ที่เรนเดอร์จริ�
     expect(links.some((a) => a.attributes('target') === '_blank')).toBe(false)
   })
 
-  it('⭐ "ระบบดูแล" กินเต็ม 2 แถว (row-span-2) ฝั่งซ้าย', () => {
+  it('⭐ หัวข้อคือ "เมนูลัดของโรงเรียน" (ไม่ใช่คำอธิบายระบบแบบเดิม)', () => {
+    expect(wrapper.text()).toContain('เมนูลัดของโรงเรียน')
+  })
+
+  it('⭐ "ระบบดูแล" เป็นการ์ดเด่นเต็มความกว้าง (col-span-2) ไม่ใช่ไทล์ครึ่งเดียว', () => {
     const first = links[0]!
-    expect(first.classes()).toContain('row-span-2')
-    // การ์ดขวาสองใบ (Pixel + เว็บโรงเรียน) ไม่ได้ span
-    expect(links[1]!.classes()).not.toContain('row-span-2')
-    expect(links[2]!.classes()).not.toContain('row-span-2')
+    expect(first.classes()).toContain('col-span-2')
+    // การ์ดรองสองใบ (Pixel + เว็บโรงเรียน) ไม่ได้ span เต็มแถว
+    expect(links[1]!.classes()).not.toContain('col-span-2')
+    expect(links[2]!.classes()).not.toContain('col-span-2')
+  })
+
+  it('การ์ดเด่นแสดงชื่อ+คำอธิบายเป็นข้อความที่มองเห็น (ไม่ใช่ sr-only)', () => {
+    // เดิม `hint` ถูกซ่อนด้วย `sr-only` ⇒ ไทล์ดูโล่งและผู้ใช้เดาไม่ออกว่าพาไปไหน
+    // ⇒ ตอนนี้ `hint` ต้องเป็นข้อความจริงในลิงก์ (screen reader อ่านได้เหมือนเดิม)
+    const first = links[0]!
+    expect(first.text()).toContain(ess.label)
+    expect(first.text()).toContain(ess.hint)
+    expect(first.find('.sr-only').exists()).toBe(false)
   })
 
   it('ผู้ใช้รู้ล่วงหน้าว่าจะออกไปเว็บภายนอก และรู้ว่าไทล์นั้นพาไปไหน', () => {
