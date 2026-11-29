@@ -162,6 +162,18 @@ class Settings(BaseSettings):
     # ⚠️ นี่คือเพดาน "ต่อ replica" และ backend รัน 3 replica ⇒ เพดานจริง = 3 เท่า
     STREAM_MAX_SUBSCRIBERS: int = 2000
 
+    # ============================================================
+    # 🔗 SSO (Single Sign-On) ไปยัง Pixel Stand (ระบบแปรอักษร)
+    # ------------------------------------------------------------
+    # PIRIvoice เป็น IdP — ออก ticket แบบใช้ครั้งเดียวให้ผู้ใช้ที่ล็อกอินแล้ว
+    # แล้ว Pixel (RP) เอา ticket มาแลก identity ผ่าน /api/internal/sso/exchange
+    # ⚠️ `SSO_INTERNAL_SECRET` ว่าง = ปิดฟีเจอร์ SSO ทั้งระบบ (endpoint ตอบ 404)
+    SSO_INTERNAL_SECRET: str = ""
+    # ปลายทางที่ client จะถูก redirect ไปหลังได้ ticket (Allowlist ฝั่ง server)
+    SSO_PIXEL_ORIGIN: str = "https://pixel.pirivoice.com"
+    # อายุของ ticket (วินาที) — สั้นพอที่คนดัก URL ไปใช้ต่อไม่ได้
+    SSO_TICKET_TTL_SECONDS: int = 30
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

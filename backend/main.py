@@ -30,6 +30,7 @@ from routers import event_router
 from routers import home_router
 from routers import public_router
 from routers import version_router
+from routers import sso_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -177,6 +178,9 @@ app.include_router(event_router.router, prefix="/api")
 app.include_router(home_router.router, prefix="/api")
 app.include_router(public_router.router, prefix="/api/v1")
 app.include_router(version_router.router, prefix="/api")
+# 🔗 SSO ไป Pixel Stand — /api/sso/* (ออก ticket) + /api/internal/sso/* (แลก identity)
+app.include_router(sso_router.router, prefix="/api")
+app.include_router(sso_router.internal_router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])

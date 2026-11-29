@@ -265,6 +265,14 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'ทั่วไป',
     icon: 'bi-compass',
     items: [
+      {
+        // 🔗 แปรอักษร (Pixel Stand) — Zero-Click SSO ข้ามไประบบแปรอักษรกีฬาสี
+        //    ไม่มี permission/councilOnly — นักเรียน/บุคลากรทุกคนที่ล็อกอินกดได้
+        key: 'sso-pixel',
+        label: 'แปรอักษร (Pixel)',
+        icon: 'bi-palette',
+        to: { name: 'sso-pixel' },
+      },
       { key: 'my-activity', label: 'กิจกรรมของฉัน', icon: 'bi-activity', to: { name: 'my-activity' } },
       { key: 'notifications', label: 'การแจ้งเตือน', icon: 'bi-bell', to: { name: 'notifications' }, hiddenFromMenu: true },
       ...playbookItems,
@@ -368,4 +376,6 @@ export const routeTitles: Record<string, string> = {
   'academic-year-new': 'เพิ่มปีการศึกษา',
   'academic-year-edit': 'แก้ไขปีการศึกษา',
   'audit-logs': 'บันทึกการใช้งาน',
+  'sso-pixel': 'แปรอักษร',
+  'sso-logout': 'ออกจากระบบ',
 }
