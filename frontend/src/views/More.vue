@@ -141,11 +141,11 @@ function onDanger(item: NavItem): void {
     </div>
 
     <!--
-      เครดิตท้ายหน้า — แบบย่อของ footer หน้า Landing
-      ⚠️ `-mx-4 sm:mx-0` ให้ขอบตรงกับการ์ดเมนูด้านบน · ห้ามใส่ `overflow-hidden`
-         ที่ footer นี้ (ไม่เกี่ยวกับ sticky ของหัวกลุ่มซึ่งอยู่การ์ดคนละใบ)
+      เครดิตท้ายหน้า — โปร่งใส ไม่มีเส้นคั่น/โลโก้ · อยู่ใต้ปุ่มออกจากระบบ
+      ⚠️ ระยะบนจริงคือ `space-y-5` (20px) ของ root — specificity สูงกว่า `mt-4`
+      ⚠️ ไม่ใส่ `pb-6` — shell ต้อง ≤72px · ระยะพ้น bottom nav เป็นหน้าที่ของ MainLayout
     -->
-    <footer class="-mx-4 mt-2 border-t border-line pt-6 sm:mx-0">
+    <footer class="mt-4">
       <AppCredits :show-stats="canViewStats" />
     </footer>
   </div>
