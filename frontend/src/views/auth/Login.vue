@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { useAuthStore } from '@/stores/auth';
 import { REDIRECT_QUERY, safeRedirect } from '@/router/redirect';
 import StagingBanner from '@/components/StagingBanner.vue';
+import AppCredits from '@/components/layout/AppCredits.vue';
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -181,28 +182,9 @@ async function handleLogin() {
       </div>
     </main>
 
-    <!-- Footer -->
+    <!-- Footer — เนื้อหาเดียวกับท้ายหน้า "เพิ่มเติม" (ไม่มีลิงก์รายงานสถิติ: ยังไม่ล็อกอิน) -->
     <footer class="relative z-10 border-t border-stone-200 bg-white py-8 text-center">
-      <div class="flex flex-col items-center justify-center gap-2">
-        <p class="text-sm font-medium text-stone-500">
-          คณะกรรมการสภานักเรียน · <span class="font-bold text-stone-700">โรงเรียนพิริยาลัยจังหวัดแพร่</span>
-        </p>
-        <div class="flex flex-col items-center gap-2 text-xs font-medium text-ink-3 sm:flex-row">
-          <span>© 2026 PIRIvoice. สงวนลิขสิทธิ์</span>
-          <span class="hidden text-stone-300 sm:inline-block">•</span>
-          <div class="flex items-center gap-1.5">
-            <span>พัฒนาโดย</span>
-            <a
-              href="https://www.singto1597.xyz/"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="inline-flex items-center rounded-md border border-stone-200 bg-stone-100 px-2.5 min-h-11 py-1 font-semibold text-stone-600 transition-colors hover:border-brand/40 hover:bg-brand/5 hover:text-brand"
-            >
-              นายพัฒนพล สุธรรม
-            </a>
-          </div>
-        </div>
-      </div>
+      <AppCredits />
     </footer>
   </div>
 </template>
