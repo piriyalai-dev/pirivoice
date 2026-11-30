@@ -132,7 +132,10 @@ class StudentHistoryOut(BaseModel):
 class StudentCreateRequest(BaseModel):
     """เพิ่มผู้ใช้งานแบบ Manual (สำหรับกรณี import Excel ไม่ครบ)"""
     username: str = Field(..., description="รหัสนักเรียน/username")
-    password: Optional[str] = Field(None, min_length=4, description="รหัสผ่าน (ถ้าไม่ระบุ = เปลี่ยนครั้งแรก)")
+    password: Optional[str] = Field(
+        None, min_length=4,
+        description="รหัสชั่วคราว (ถ้าไม่ระบุ = สุ่มให้) — ผู้ใช้ต้องเปลี่ยนตอนล็อกอินครั้งแรกเสมอ",
+    )
     prefix: Optional[str] = None
     first_name: Optional[str] = None
     last_name: Optional[str] = None
@@ -140,6 +143,12 @@ class StudentCreateRequest(BaseModel):
     room_code: Optional[str] = Field(None, description="รหัสห้อง เช่น ม.4/1 — สร้างห้องให้ถ้าไม่มี")
     class_role: str = Field(..., description="ตำแหน่ง เช่น council_member / level_vice_president / class_president")
     responsibilities: Optional[List[str]] = None   # หน้าที่รับผิดชอบ (เฉพาะ role ที่มีหน้าที่)
+
+
+class ResetPasswordOut(BaseModel):
+    """ผลลัพธ์การรีเซ็ตรหัสผ่านนักเรียน — รหัสชั่วคราวแสดงครั้งเดียว"""
+    student_id: int
+    temporary_password: str
 
 
 # ===================== My Profile =====================

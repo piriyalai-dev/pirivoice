@@ -16,7 +16,7 @@ from core.exceptions import NotFoundError, ForbiddenError, ValidationError, Conf
 from models.student_schemas import (
     StudentOut, StudentUpdateRequest, StudentCreateRequest, RoomOut,
     MyProfileOut, UpdateProfileRequest,
-    BulkMoveRequest, UnassignRoomsRequest, StudentHistoryOut,
+    BulkMoveRequest, UnassignRoomsRequest, StudentHistoryOut, ResetPasswordOut,
 )
 from services import student_service
 from services import audit_service
@@ -241,6 +241,61 @@ async def update_student(
         raise HTTPException(status_code=400, detail=str(e))
 
     return {"status": "ok"}
+
+
+@router.post("/students/{student_id}/reset-password", response_model=ResetPasswordOut)
+async def reset_student_password(
+    student_id: int,
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """รีเซ็ตรหัสผ่านนักเรียน — สุ่มรหัสชั่วคราว + บังคับเปลี่ยนครั้งถัดไป
+
+    สิทธิ์: `MANAGE_STUDENTS` + ขอบเขตเดิมของหน้า "สมาชิก" (ทั้งโรงเรียน/เฉพาะระดับชั้น)
+    """
+    if not user_ctx.get("user_id"):
+        raise HTTPException(status_code=401, detail="ต้องเข้าสู่ระบบ")
+
+    async with pool.acquire() as conn:
+        try:
+            await require_permission_anywhere(conn, user_ctx["user_id"], "MANAGE_STUDENTS")
+        except ForbiddenError as e:
+            raise HTTPException(status_code=403, detail=str(e))
+
+        target = await conn.fetchrow(
+            """
+            SELECT s.class_role AS cur_role, r.level AS grade
+            FROM students s
+            LEFT JOIN rooms r ON r.id = s.room_id
+            WHERE s.id = $1 AND s.deleted_at IS NULL
+            """,
+            student_id,
+        )
+        if not target:
+            raise HTTPException(status_code=404, detail="ไม่พบนักเรียน")
+
+        # ขอบเขตเดียวกับ PATCH /students/{id} — ห้ามรีเซ็ตคนนอกระดับชั้นของตัวเอง
+        try:
+            await _assert_manage_target(
+                conn, user_ctx["user_id"],
+                target_role=target["cur_role"],
+                current_role=target["cur_role"],
+                target_grade=target["grade"],
+            )
+        except ForbiddenError as e:
+            raise HTTPException(status_code=403, detail=str(e))
+
+    try:
+        result = await student_service.reset_password(
+            pool, student_id,
+            actor_user_id=user_ctx["user_id"], client_source="web",
+        )
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ForbiddenError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+
+    return ResetPasswordOut(**result)
 
 
 @router.post("/students/bulk-move", response_model=dict)

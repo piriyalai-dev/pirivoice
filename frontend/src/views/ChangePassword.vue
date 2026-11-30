@@ -15,7 +15,7 @@ const newPass = ref('');
 const confirmPass = ref('');
 const isSaving = ref(false);
 
-// โดนบังคับเปลี่ยนรหัส (บัญชีที่ระบบสร้างให้ ตอนเปิดระบบครั้งแรก)
+// โดนบังคับเปลี่ยนรหัส — บัญชีใหม่ / บัญชีที่ถูกรีเซ็ต / บัญชีเดิมที่ยังใช้รหัสเริ่มต้น
 const isForced = authStore.mustChangePassword;
 
 // หน้าแรกตามบทบาท (เหมือน Login)
@@ -78,12 +78,14 @@ const inputCls = 'w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-s
       <!-- 🔴 ไม่มี <h1>/eyebrow/ปุ่มย้อนที่นี่ — `AppHeader` วาดชื่อหน้า (routeTitles) เป็น <h1>
            และปุ่ม ← (จาก `meta.headerBack` = `settings`) ให้แล้ว (R0.3) -->
 
-      <!-- บังคับเปลี่ยนครั้งแรก -->
+      <!-- บังคับตั้งรหัสของตัวเองก่อนใช้งาน -->
       <div v-if="isForced" class="flex gap-3 rounded-2xl border border-brand/20 bg-brand/10 p-4 text-sm text-brand">
         <i class="bi bi-shield-exclamation text-xl shrink-0"></i>
         <div>
-          <p class="font-bold">บัญชีนี้เป็นบัญชีเริ่มต้นของระบบ</p>
-          <p class="text-brand/70 mt-0.5">กรุณาเปลี่ยนรหัสผ่านก่อนใช้งาน เพื่อป้องกันผู้อื่นเข้าถึง</p>
+          <p class="font-bold">กรุณาตั้งรหัสผ่านของตัวเอง</p>
+          <p class="text-brand/70 mt-0.5">
+            ทุกบัญชีต้องมีรหัสส่วนตัวก่อนใช้งานครั้งแรก — ป้องกันผู้อื่นเข้าถึงบัญชีของคุณ
+          </p>
         </div>
       </div>
 

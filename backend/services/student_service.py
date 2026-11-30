@@ -2,7 +2,7 @@ import json
 import asyncpg
 from typing import Optional
 
-from core.exceptions import NotFoundError, ValidationError, ConflictError
+from core.exceptions import NotFoundError, ValidationError, ConflictError, ForbiddenError
 from core.rbac import get_role_permissions, get_role_is_admin
 from services import auth_service
 from services import media_service
@@ -387,7 +387,8 @@ async def create_student(
     - username ไม่ซ้ำ (ถ้าซ้ำ → ConflictError) — manual add ไม่ใช่ re-import
     - room_code ต้องมีอยู่แล้วในระบบ (เลือกจาก dropdown หน้า UI) — ครู/ประธานระดับ/ผู้ช่วยต้องระบุห้อง
     - responsibilities: เฉพาะ council_member / level_vice_president
-    - ถ้าไม่ระบุ password → สุ่มรหัสชั่วคราว + บังคับเปลี่ยนครั้งแรก (must_change_password)
+    - ถ้าไม่ระบุ password → สุ่มรหัสชั่วคราว; **ทุกกรณี** บังคับเปลี่ยนรหัสครั้งแรก
+      (แม้แอดมินพิมพ์รหัสเอง — ผู้ใช้ต้องตั้งรหัสของตัวเองก่อนใช้งาน)
     - permissions/is_admin ตาม config/roles.json; บันทึก audit CREATE_STUDENT
     """
     from core.logger import AuditLogger
@@ -410,7 +411,9 @@ async def create_student(
     new_resp = _validate_responsibilities(responsibilities, class_role)
 
     hashed = auth_service.hash_password(password) if password else auth_service.hash_password(secrets.token_urlsafe(12))
-    must_change = bool(not password)
+    # 🔐 บังคับเปลี่ยนรหัสทุกกรณี — รหัสที่แอดมินตั้งให้ถือเป็น "รหัสชั่วคราว" เสมอ
+    #    ⇒ ผู้ใช้แต่ละคนได้รหัสของตัวเองจริง ๆ (ไม่ค้างรหัสที่ผู้ดูแลรู้)
+    must_change = True
 
     async with pool.acquire() as conn:
         async with conn.transaction():
@@ -518,6 +521,69 @@ async def create_student(
             )
 
             return student_row_id
+
+
+async def reset_password(
+    pool: asyncpg.Pool,
+    student_id: int,
+    *,
+    actor_user_id: Optional[int] = None,
+    client_source: str = "web",
+) -> dict:
+    """
+    รีเซ็ตรหัสผ่านให้นักเรียน (กรณีลืมรหัส — ปุ่มในเมนู "สมาชิก")
+    - สุ่มรหัสชั่วคราว 12 ตัว → hash เก็บ DB · คืน plain ให้ router แสดงครั้งเดียว
+    - ตั้ง `must_change_password = TRUE` ⇒ นักเรียนต้องตั้งรหัสของตัวเองตอนล็อกอินครั้งถัดไป
+    - เฉพาะบัญชีนักเรียน (`account_type = 'student'`) — บัญชีบุคลากรจัดการที่ special-accounts
+    - ห้ามรีเซ็ต SUPER_ADMIN (เหมือน `special_account_service.reset_password`)
+    """
+    from core.config import settings
+    from core.logger import AuditLogger
+    from core.seed_users import _random_password
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            row = await conn.fetchrow(
+                """
+                SELECT s.user_id, u.username, u.account_type, u.deleted_at
+                FROM students s
+                LEFT JOIN users u ON u.id = s.user_id
+                WHERE s.id = $1 AND s.deleted_at IS NULL
+                """,
+                student_id,
+            )
+            if not row or row["user_id"] is None or row["deleted_at"] is not None:
+                raise NotFoundError("ไม่พบนักเรียนหรือบัญชีผู้ใช้ของนักเรียนคนนี้")
+            if row["account_type"] != "student":
+                raise ForbiddenError("บัญชีบุคลากร — จัดการรหัสผ่านได้ที่หน้ากู้คืนบุคลากร")
+            if settings.SUPER_ADMIN_ID and int(row["user_id"]) == int(settings.SUPER_ADMIN_ID):
+                raise ForbiddenError("ไม่สามารถรีเซ็ตรหัสผ่านของบัญชี SUPER_ADMIN ได้")
+
+            temporary_password = _random_password(12)
+            await conn.execute(
+                """
+                UPDATE users
+                SET password_hash = $1, must_change_password = TRUE, updated_at = NOW()
+                WHERE id = $2
+                """,
+                auth_service.hash_password(temporary_password),
+                row["user_id"],
+            )
+
+            # 🛡️ Audit: รีเซ็ตรหัส — ไม่เก็บ hash/temp ลง log (แค่บอกว่าเกิด action นี้)
+            await AuditLogger("student_service").log(
+                conn=conn,
+                action="RESET_STUDENT_PASSWORD",
+                actor_identifier=str(actor_user_id) if actor_user_id else "system",
+                client_source=client_source,
+                user_id=actor_user_id,
+                entity_type="student",
+                entity_id=student_id,
+                new_values={"username": row["username"], "must_change_password": True},
+                endpoint_or_command="POST /students/{student_id}/reset-password",
+            )
+
+    return {"student_id": student_id, "temporary_password": temporary_password}
 
 
 # ============================================================

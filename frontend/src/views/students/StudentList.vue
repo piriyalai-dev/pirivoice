@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import Swal from 'sweetalert2';
-import { listStudents, listRooms, updateStudent } from '@/services/student'
+import { listStudents, listRooms, updateStudent, resetStudentPassword } from '@/services/student'
 import { listYears } from '@/services/year'
 import { roleLabel, STUDENT_ROLE_OPTIONS } from '@/constants/roles';
+import { WARN } from '@/constants/brand';
+import { showTemporaryPassword } from '@/utils/temporaryPassword';
 import type { Student, Room } from '@/types/student';
 import type { AcademicYear } from '@/types/academicYear';
 import AppCard from '@/components/ui/AppCard.vue';
@@ -90,6 +92,30 @@ async function changeRole(student: Student) {
     Swal.fire({ icon: 'error', title: 'ไม่สำเร็จ', text: msg });
   }
 }
+
+/** 🔑 รีเซ็ตรหัสผ่านนักเรียน (กรณีลืม) — สุ่มรหัสชั่วคราว + บังคับเปลี่ยนครั้งถัดไป */
+async function resetPassword(student: Student) {
+  const res = await Swal.fire({
+    icon: 'question',
+    title:
+      'รีเซ็ตรหัสผ่านของ ' +
+      [student.prefix, student.first_name, student.last_name].filter(Boolean).join(' ') +
+      '?',
+    text: 'ระบบจะสุ่มรหัสชั่วคราวให้ (แสดงครั้งเดียว) และบังคับให้ตั้งรหัสใหม่เมื่อเข้าสู่ระบบครั้งถัดไป',
+    showCancelButton: true,
+    confirmButtonText: 'รีเซ็ตรหัสผ่าน',
+    confirmButtonColor: WARN,
+    cancelButtonText: 'ยกเลิก',
+  });
+  if (!res.isConfirmed) return;
+  try {
+    const result = await resetStudentPassword(student.id);
+    await showTemporaryPassword(result.temporary_password);
+  } catch (e) {
+    const msg = typeof e === 'string' ? e : e instanceof Error ? e.message : 'รีเซ็ตไม่สำเร็จ';
+    Swal.fire({ icon: 'error', title: 'รีเซ็ตไม่สำเร็จ', text: msg });
+  }
+}
 </script>
 
 <template>
@@ -171,6 +197,10 @@ async function changeRole(student: Student) {
             :class="s.class_role === 'student' ? 'bg-stone-100 text-stone-600' : 'bg-brand/10 text-brand'">
             {{ roleLabel(s.class_role) }} <i class="bi bi-pencil-square text-[10px]"></i>
           </button>
+          <button @click="resetPassword(s)" title="รีเซ็ตรหัสผ่าน" aria-label="รีเซ็ตรหัสผ่าน"
+            class="inline-flex min-w-11 min-h-11 shrink-0 items-center justify-center rounded-full text-stone-400 transition-colors hover:bg-stone-100 hover:text-brand">
+            <i class="bi bi-key text-base"></i>
+          </button>
         </div>
         <div v-if="!students.length" class="rounded-2xl border border-line bg-white">
           <AppEmptyState icon="bi-people" title="ไม่พบนักเรียน" description="ลองเปลี่ยนห้องหรือคำค้นหา" compact />
@@ -186,7 +216,7 @@ async function changeRole(student: Student) {
               <th class="px-4 py-3 text-left font-semibold text-[11px]">รหัสนักเรียน</th>
               <th class="px-4 py-3 text-left font-semibold text-[11px]">ชื่อ-นามสกุล</th>
               <th class="px-4 py-3 text-left font-semibold text-[11px]">ห้อง</th>
-              <th class="px-4 py-3 text-left font-semibold text-[11px]">ตำแหน่ง</th>
+              <th class="px-4 py-3 text-left font-semibold text-[11px]">ตำแหน่ง / จัดการ</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-stone-100">
@@ -198,10 +228,16 @@ async function changeRole(student: Student) {
               </td>
               <td class="px-4 py-2.5 text-stone-600">{{ s.room_code }}</td>
               <td class="px-4 py-2.5">
-                <button @click="changeRole(s)" class="inline-flex min-w-11 items-center justify-center rounded-full px-2.5 min-h-11 py-1 text-xs font-medium"
-                  :class="s.class_role === 'student' ? 'bg-stone-100 text-stone-600' : 'bg-brand/10 text-brand'">
-                  {{ roleLabel(s.class_role) }} <i class="bi bi-pencil-square text-[10px]"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button @click="changeRole(s)" class="inline-flex min-w-11 items-center justify-center rounded-full px-2.5 min-h-11 py-1 text-xs font-medium"
+                    :class="s.class_role === 'student' ? 'bg-stone-100 text-stone-600' : 'bg-brand/10 text-brand'">
+                    {{ roleLabel(s.class_role) }} <i class="bi bi-pencil-square text-[10px]"></i>
+                  </button>
+                  <button @click="resetPassword(s)" title="รีเซ็ตรหัสผ่าน"
+                    class="inline-flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-500 transition-colors hover:bg-stone-100 hover:text-brand">
+                    <i class="bi bi-key mr-1"></i> รีเซ็ตรหัส
+                  </button>
+                </div>
               </td>
             </tr>
             <tr v-if="!students.length">
