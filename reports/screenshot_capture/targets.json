@@ -189,38 +189,140 @@
   "path": "/app/boards",
   "marks": [
    {
-    "selAll": "main .chip-row > a",
+    "selAll": ".chip-row > *",
     "n": 1,
     "box": true,
-    "radius": 12
+    "radius": 14
    },
    {
     "sel": "main input",
     "n": 2,
     "box": true,
     "radius": 10
-   },
+   }
+  ],
+  "replace": [
+   [
+    "E2E e2estu",
+    "นักเรียน ม.4/1"
+   ]
+  ]
+ },
+ {
+  "file": "user/new-suggestion.webp",
+  "user": "e2estu",
+  "path": "/app/boards/new",
+  "wait": 3000,
+  "type": [
+   [
+    "[data-testid=\"suggestion-title\"]",
+    "อยากให้มีน้ำดื่มฟรีที่โรงอาหาร"
+   ],
+   [
+    "[data-testid=\"suggestion-description\"]",
+    "ในช่วงพักเที่ยงมีนักเรียนต่อแถวซื้อน้ำเป็นจำนวนมาก อยากให้สภานักเรียนจัดหาน้ำดื่มฟรีไว้บริการเพื่อลดค่าใช้จ่ายและอำนวยความสะดวก"
+   ]
+  ],
+  "marks": [
    {
-    "sel": "main a img",
-    "n": 3,
+    "sel": "[data-testid=\"suggestion-title\"]",
+    "n": 1,
     "box": true,
     "radius": 10
+   },
+   {
+    "sel": "[data-testid=\"suggestion-description\"]",
+    "n": 2,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "sel": "[data-testid=\"suggestion-anonymous\"]",
+    "n": 3,
+    "at": "outside-left"
+   },
+   {
+    "sel": "div.rounded-card.border.border-line.bg-canvas.p-3",
+    "n": 4,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "sel": "[data-testid=\"suggestion-submit\"]",
+    "n": 5
+   }
+  ],
+  "height": 1000
+ },
+ {
+  "file": "user/board-vote.webp",
+  "user": "e2estu",
+  "path": "/app/boards/2",
+  "wait": 3200,
+  "click": [
+   "[data-testid=\"vote-choice-1\"]"
+  ],
+  "marks": [
+   {
+    "sel": "[data-testid=\"vote-choice-1\"]",
+    "n": 1,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "sel": "[data-testid=\"vote-choice-2\"]",
+    "n": 2,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "sel": "[data-testid=\"vote-submit\"]",
+    "n": 3,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "sel": "button[aria-label*=\"บันทึก\"]",
+    "n": 4
    }
   ]
  },
  {
   "file": "user/board-comment.webp",
   "user": "e2estu",
-  "path": "/app/boards/3",
+  "path": "/app/boards/7",
   "marks": [
    {
-    "text": "ส่ง",
-    "n": 1
+    "sel": "[data-testid=\"comment-input\"]",
+    "n": 1,
+    "box": true,
+    "radius": 10
    },
    {
-    "text": "ถ่ายรูป",
+    "sel": "[data-testid=\"comment-submit\"]",
     "n": 2
+   },
+   {
+    "sel": "div.rounded-card.border.border-line.bg-canvas.p-3",
+    "n": 3,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "sel": "[data-testid=\"reply-btn\"]",
+    "n": 4,
+    "at": "left"
    }
+  ],
+  "replace": [
+   [
+    "E2E e2ecou",
+    "นักเรียน ม.4/1"
+   ],
+   [
+    "E2E e2estu",
+    "นักเรียน ม.5/2"
+   ]
   ]
  },
  {
@@ -233,7 +335,25 @@
   "file": "user/events-list.webp",
   "user": "e2estu",
   "path": "/app/events",
-  "wait": 3000
+  "wait": 3000,
+  "marks": [
+   {
+    "selText": [
+     "span",
+     "เปิดรับสมัคร"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10,
+    "at": "outside-left"
+   },
+   {
+    "sel": "main img",
+    "n": 2,
+    "box": true,
+    "radius": 12
+   }
+  ]
  },
  {
   "file": "user/profile.webp",
@@ -721,10 +841,16 @@
     "radius": 8
    },
    {
-    "sel": "input[placeholder*='ค้นหา']",
+    "sel": "input[placeholder*=\"ค้นหา\"]",
     "n": 3,
     "box": true,
     "radius": 8
+   },
+   {
+    "text": "ไม่มีรายงานค้าง",
+    "n": 4,
+    "box": true,
+    "radius": 12
    }
   ]
  },
@@ -879,22 +1005,43 @@
   "path": "/app/dashboard",
   "marks": [
    {
-    "text": "ภาพรวมทั้งโรงเรียน",
-    "n": 1
+    "sel": "div:has(> i.bi-globe2)",
+    "n": 1,
+    "box": true,
+    "radius": 12
    },
    {
-    "text": "เรื่องทั้งหมด",
-    "n": 2
+    "sel": "a.block.p-4",
+    "n": 2,
+    "box": true,
+    "radius": 12
    },
    {
-    "text": "รอรับเรื่อง",
-    "n": 3
+    "selN": [
+     "a.block.p-4",
+     1
+    ],
+    "n": 3,
+    "box": true,
+    "radius": 12
    },
    {
-    "text": "งานเกินเวลา",
-    "n": 4
+    "selN": [
+     "div.block.p-4",
+     0
+    ],
+    "n": 4,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "sel": "div.px-4.py-4",
+    "n": 5,
+    "box": true,
+    "radius": 12
    }
-  ]
+  ],
+  "scrollToText": null
  },
  {
   "file": "admin/users-list.webp",
@@ -902,13 +1049,51 @@
   "path": "/app/users",
   "marks": [
    {
-    "text": "เจ้าหน้าที่",
-    "n": 1
+    "selText": [
+     "button",
+     "เจ้าหน้าที่"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 12
    },
    {
-    "text": "เพิ่มผู้ใช้งาน",
-    "n": 2
+    "selText": [
+     "button",
+     "เพิ่มผู้ใช้งาน"
+    ],
+    "n": 2,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selAll": "button.rounded-full",
+    "n": 3,
+    "box": true,
+    "radius": 18
+   },
+   {
+    "sel": "main button[title^=\"แก้ไข\"]",
+    "n": 4
    }
+  ],
+  "replace": [
+   [
+    "e2ecou",
+    "48902"
+   ],
+   [
+    "e2eadm",
+    "48904"
+   ],
+   [
+    "e2estu",
+    "48901"
+   ],
+   [
+    "e2ehead",
+    "48903"
+   ]
   ]
  },
  {
@@ -1075,20 +1260,41 @@
   "path": "/app/settings/terms",
   "marks": [
    {
-    "text": "เพิ่มภาคเรียน",
-    "n": 1
+    "selText": [
+     "button",
+     "เพิ่มภาคเรียน"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 12
    },
    {
-    "text": "ถูกลบ",
+    "selText": [
+     "button",
+     "ถูกลบ"
+    ],
     "n": 2
    },
    {
-    "text": "กำลังใช้อยู่",
-    "n": 3
+    "sel": "main select",
+    "n": 3,
+    "box": true,
+    "radius": 10
    },
    {
-    "text": "ใช้เป็นภาคปัจจุบัน",
-    "n": 4
+    "selText": [
+     "span",
+     "กำลังใช้อยู่"
+    ],
+    "n": 4,
+    "at": "outside-right"
+   },
+   {
+    "selText": [
+     "button",
+     "ใช้เป็นภาคปัจจุบัน"
+    ],
+    "n": 5
    }
   ]
  },
@@ -1143,21 +1349,86 @@
  },
  {
   "file": "staff/issue-pending.webp",
-  "user": "e2ehead",
-  "path": "/app/issues/38",
-  "wait": 3200
+  "user": "e2eadm",
+  "path": "/app/issues/34",
+  "wait": 9000,
+  "marks": [
+   {
+    "selText": [
+     "span",
+     "พูดคุยสาธารณะ"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10,
+    "at": "outside-right"
+   },
+   {
+    "sel": "[data-testid=\"approve-public-btn\"]",
+    "n": 2,
+    "box": true,
+    "radius": 12
+   }
+  ]
  },
  {
   "file": "staff/issue-in-progress.webp",
   "user": "e2ehead",
-  "path": "/app/issues/39",
-  "wait": 3200
+  "path": "/app/issues/36",
+  "wait": 5000,
+  "marks": [
+   {
+    "sel": "div.border-l-4",
+    "n": 1,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "selText": [
+     "span",
+     "1/2"
+    ],
+    "n": 2,
+    "at": "outside-right"
+   },
+   {
+    "selText": [
+     "button",
+     "เพิ่มความคืบหน้า"
+    ],
+    "n": 3
+   }
+  ],
+  "height": 1000
  },
  {
   "file": "staff/issue-escalated.webp",
   "user": "e2ehead",
-  "path": "/app/issues/40",
-  "wait": 3200
+  "path": "/app/issues/15",
+  "wait": 3200,
+  "marks": [
+   {
+    "sel": "div.border-l-4",
+    "n": 1,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "selText": [
+     "p",
+     "เกินเวลา!"
+    ],
+    "n": 2,
+    "at": "outside-right"
+   },
+   {
+    "selText": [
+     "button",
+     "รับเรื่อง + ตั้งเวลา"
+    ],
+    "n": 3
+   }
+  ]
  },
  {
   "file": "staff/issue-menu.webp",
@@ -1253,11 +1524,31 @@
  },
  {
   "file": "staff/issue-approve.webp",
-  "user": "e2ehead",
+  "user": "e2eadm",
   "path": "/app/issues/34",
-  "wait": 3200,
+  "wait": 6000,
   "click": [
-   "text=อนุมัติเผยแพร่สาธารณะ"
+   "[data-testid=\"approve-public-btn\"]"
+  ],
+  "marks": [
+   {
+    "selText": [
+     "div",
+     "พูดคุย"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "sel": "input[type=\"checkbox\"]",
+    "n": 2,
+    "at": "outside-left"
+   },
+   {
+    "sel": "[data-testid=\"approve-confirm\"]",
+    "n": 3
+   }
   ]
  },
  {
@@ -1337,16 +1628,61 @@
   "path": "/app/dashboard",
   "wait": 3500,
   "scrollToText": "หมวดย่อยที่แจ้งมากที่สุด",
-  "scrollAdjust": -120,
-  "width": 760
+  "scrollAdjust": -260,
+  "width": 760,
+  "marks": [
+   {
+    "sel": "a[href*=\"main_category\"]",
+    "n": 1,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selText": [
+     "span",
+     "ดูทั้งหมด"
+    ],
+    "n": 2
+   },
+   {
+    "selText": [
+     "h3",
+     "หมวดย่อยที่แจ้งมากที่สุด"
+    ],
+    "n": 3
+   },
+   {
+    "sel": "a[href*=\"&category=\"]",
+    "n": 4,
+    "box": true,
+    "radius": 12
+   }
+  ]
  },
  {
   "file": "admin/dashboard-issue-trend.webp",
   "user": "e2eadm",
   "path": "/app/dashboard",
   "wait": 3500,
-  "scrollToText": "สถิติระบบ",
-  "scrollAdjust": -430
+  "scrollToText": "แนวโน้มเรื่องที่แจ้ง (7 วัน)",
+  "scrollAdjust": 30,
+  "marks": [
+   {
+    "selText": [
+     "h3",
+     "แนวโน้มเรื่องที่แจ้ง"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10
+   }
+  ],
+  "replace": [
+   [
+    "e2eadm",
+    "ผู้ใช้ที่ปิดชื่อ"
+   ]
+  ]
  },
  {
   "file": "admin/dashboard-system.webp",
@@ -1354,7 +1690,41 @@
   "path": "/app/dashboard",
   "wait": 3500,
   "scrollToText": "สถิติระบบ",
-  "scrollAdjust": -140
+  "scrollAdjust": 60,
+  "marks": [
+   {
+    "selN": [
+     "div.bg-stone-50.rounded-xl.p-3",
+     0
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selN": [
+     "div.bg-stone-50.rounded-xl.p-3",
+     1
+    ],
+    "n": 2,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selText": [
+     "p",
+     "การเข้าใช้งานล่าสุด"
+    ],
+    "n": 3,
+    "at": "left"
+   }
+  ],
+  "replace": [
+   [
+    "e2eadm",
+    "ผู้ใช้ที่ปิดชื่อ"
+   ]
+  ]
  },
  {
   "file": "admin/dashboard-traffic.webp",
@@ -1362,26 +1732,96 @@
   "path": "/app/dashboard",
   "wait": 3500,
   "scrollToText": "การเข้าใช้งาน (30 วัน)",
-  "scrollAdjust": -120,
-  "width": 760
+  "scrollAdjust": -70,
+  "width": 760,
+  "marks": [
+   {
+    "selText": [
+     "h3",
+     "การเข้าใช้งาน (30 วัน)"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10,
+    "at": "outside-right"
+   },
+   {
+    "selN": [
+     "div.bg-stone-50.rounded-xl.p-4",
+     0
+    ],
+    "n": 2,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selN": [
+     "div.bg-stone-50.rounded-xl.p-4",
+     1
+    ],
+    "n": 3,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selN": [
+     "div.bg-stone-50.rounded-xl.p-4",
+     2
+    ],
+    "n": 4,
+    "box": true,
+    "radius": 12
+   }
+  ]
  },
  {
   "file": "admin/dashboard-login-chart.webp",
   "user": "e2eadm",
   "path": "/app/dashboard",
   "wait": 3500,
-  "scrollToText": "การเข้าใช้งาน (30 วัน)",
-  "scrollAdjust": -40,
-  "width": 760
+  "scrollToText": "ผู้เข้าใช้ต่อวัน",
+  "scrollAdjust": -60,
+  "width": 760,
+  "marks": [
+   {
+    "selText": [
+     "h4",
+     "ผู้เข้าใช้ต่อวัน"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10
+   }
+  ]
  },
  {
   "file": "admin/dashboard-activity-chart.webp",
   "user": "e2eadm",
   "path": "/app/dashboard",
   "wait": 3500,
-  "scrollToText": "เรื่องล่าสุด",
-  "scrollAdjust": -120,
-  "width": 760
+  "scrollToText": "กิจกรรมทั้งระบบต่อวัน",
+  "scrollAdjust": -80,
+  "width": 760,
+  "marks": [
+   {
+    "selText": [
+     "h4",
+     "กิจกรรมทั้งระบบต่อวัน"
+    ],
+    "n": 1,
+    "box": true,
+    "radius": 10
+   },
+   {
+    "selText": [
+     "h4",
+     "สัดส่วนการใช้งาน"
+    ],
+    "n": 2,
+    "box": true,
+    "radius": 10
+   }
+  ]
  },
  {
   "file": "admin/term-new.webp",
@@ -1390,6 +1830,57 @@
   "wait": 3200,
   "click": [
    "text=เพิ่มภาคเรียน"
+  ],
+  "type": [
+   [
+    "#term-name",
+    "ภาคเรียนที่ 2/2569"
+   ],
+   [
+    "#term-start",
+    "2027-01-01"
+   ],
+   [
+    "#term-end",
+    "2027-03-03"
+   ]
+  ],
+  "marks": [
+   {
+    "sel": "#term-name",
+    "n": 1,
+    "box": true,
+    "radius": 10,
+    "within": ".fixed.inset-0.z-50"
+   },
+   {
+    "sel": "#term-year",
+    "n": 2,
+    "box": true,
+    "radius": 10,
+    "within": ".fixed.inset-0.z-50"
+   },
+   {
+    "selAll": "input[type=\"date\"]",
+    "n": 3,
+    "box": true,
+    "radius": 10,
+    "within": ".fixed.inset-0.z-50"
+   },
+   {
+    "sel": "input[type=\"checkbox\"]",
+    "n": 4,
+    "at": "outside-left",
+    "within": ".fixed.inset-0.z-50"
+   },
+   {
+    "sel": "button.bg-brand",
+    "n": 5,
+    "within": ".fixed.inset-0.z-50"
+   }
+  ],
+  "clickAfter": [
+   "text=กำหนดช่วงวันที่ของภาค"
   ]
  },
  {
@@ -1405,7 +1896,29 @@
   "file": "user/event-detail.webp",
   "user": "e2estu",
   "path": "/app/events/4",
-  "wait": 3200
+  "wait": 3200,
+  "marks": [
+   {
+    "sel": "img.max-h-64",
+    "n": 1,
+    "box": true,
+    "radius": 12
+   },
+   {
+    "selText": [
+     "span",
+     "เปิดรับสมัคร"
+    ],
+    "n": 2,
+    "at": "outside-left"
+   },
+   {
+    "sel": "div:has(> div > i.bi-clock)",
+    "n": 3,
+    "box": true,
+    "radius": 10
+   }
+  ]
  },
  {
   "file": "staff/announcement-new.webp",
