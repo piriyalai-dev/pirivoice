@@ -70,6 +70,19 @@ ACTION_LABELS = {
     "READ_DASHBOARD": "ดูแดชบอร์ด",
     "READ_DASHBOARD_TRAFFIC": "ดูสถิติการใช้งาน",
     "READ_AUDIT_LOGS": "ดูบันทึกการใช้งาน",
+    # PIRI Boards — action ของบอร์ด/ความคิดเห็น/การกลั่นกรอง
+    # ⚠️ กฎ "audit action ใหม่ = 2 ที่" — ต้องมีป้ายที่นี่ **และ** ที่
+    #    frontend/src/views/audit/AuditLogs.vue (ACTION_LABELS) เสมอ
+    "READ_BOARD": "ดูบอร์ด",
+    "READ_PUBLIC_BOARDS": "อ่านบอร์ดสาธารณะ",
+    "SUBMIT_VOTE": "ลงคะแนนโหวต",
+    "ADD_COMMENT": "แสดงความคิดเห็น",
+    "REPORT_COMMENT": "รายงานความคิดเห็น",
+    "HIDE_COMMENT": "ซ่อนความคิดเห็น",
+    "UNHIDE_COMMENT": "เลิกซ่อนความคิดเห็น",
+    "HIDE_BOARD": "ซ่อนบอร์ด",
+    "UNHIDE_BOARD": "เลิกซ่อนบอร์ด",
+    "APPROVE_TO_PUBLIC": "อนุมัติเผยแพร่สาธารณะ",
     "CREATE_ANNOUNCEMENT": "สร้างประกาศ",
     "UPDATE_ANNOUNCEMENT": "แก้ไขประกาศ",
     "DELETE_ANNOUNCEMENT": "ลบประกาศ",

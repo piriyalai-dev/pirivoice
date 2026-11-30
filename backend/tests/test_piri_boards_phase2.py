@@ -23,7 +23,7 @@ import uuid
 import pytest
 import pytest_asyncio
 
-from services import auth_service
+from services import auth_service, dashboard_service
 
 
 @pytest_asyncio.fixture
@@ -371,3 +371,26 @@ async def test_approve_to_public_missing_issue_404(client, board_world):
         headers={"Authorization": f"Bearer {board_world['admin']['token']}"},
     )
     assert res.status_code == 404, res.text
+
+
+# ============================================================
+# 10) Audit labels — กฎ "audit action ใหม่ = 2 ที่" (ฝั่ง PIRI Boards)
+# ============================================================
+
+BOARD_ACTIONS = (
+    "READ_BOARD", "READ_PUBLIC_BOARDS", "SUBMIT_VOTE", "ADD_COMMENT",
+    "REPORT_COMMENT", "HIDE_COMMENT", "UNHIDE_COMMENT",
+    "HIDE_BOARD", "UNHIDE_BOARD", "APPROVE_TO_PUBLIC",
+)
+
+
+@pytest.mark.parametrize("action", BOARD_ACTIONS)
+def test_board_audit_actions_have_thai_labels(action):
+    """★ action ของบอร์ดที่ไม่มีป้าย → แดชบอร์ด/หน้าบันทึกจะโชว์ชื่อดิบอังกฤษ
+
+    ต้องมีป้ายทั้ง `services.dashboard_service.ACTION_LABELS` และ
+    `frontend/src/views/audit/AuditLogs.vue` (ACTION_LABELS) — map คู่กัน
+    """
+    label = dashboard_service.ACTION_LABELS.get(action)
+    assert label, f"{action} ไม่มีป้ายใน ACTION_LABELS"
+    assert label != action, "ป้ายต้องเป็นภาษาไทย ไม่ใช่ชื่อ action"
