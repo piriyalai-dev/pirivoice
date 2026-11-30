@@ -21,7 +21,7 @@ const year = computed(() => new Date().getFullYear())
 
 <template>
   <div class="w-full select-none bg-transparent px-4 py-4 text-center">
-    <!-- ลิงก์เสริม — Login ไม่ส่ง `showStats` จึงเหลือเฉพาะ "ติดต่อสภานักเรียน" -->
+    <!-- ลิงก์เสริม — Login ไม่ส่ง `showStats` จึงเหลือเฉพาะ "ติดต่อผู้ดูแลระบบ" -->
     <div
       class="mb-1.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-ink-3"
     >
@@ -34,10 +34,10 @@ const year = computed(() => new Date().getFullYear())
       </RouterLink>
       <span v-if="showStats" class="text-line" aria-hidden="true">·</span>
       <a
-        href="mailto:contact@piriyalai.ac.th"
+        href="mailto:singto1597@gmail.com"
         class="rounded transition-colors hover:text-ink-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
-        ติดต่อสภานักเรียน
+        ติดต่อผู้ดูแลระบบ
       </a>
     </div>
 
@@ -47,7 +47,7 @@ const year = computed(() => new Date().getFullYear())
     >
       <span>© {{ year }} PIRIvoice</span>
       <span class="text-line" aria-hidden="true">·</span>
-      <span>พัฒนาโดย <span class="font-medium text-ink-2">นายพัฒนพล สุธรรม</span></span>
+      <span>พัฒนาโดย <a href="https://www.singto1597.xyz/" target="_blank" rel="noopener noreferrer" class="rounded font-medium text-ink-2 transition-colors hover:text-ink-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">นายพัฒนพล สุธรรม</a></span>
     </div>
   </div>
 </template>
