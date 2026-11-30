@@ -895,17 +895,29 @@ def text_styles() -> str:
 
 
 def list_styles() -> str:
-    align = ('<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">'
-             '<style:list-level-label-alignment text:label-followed-by="listtab" '
-             'fo:text-indent="-0.6cm" fo:margin-left="1.9cm"/>'
-             '</style:list-level-properties>')
+    # ⚠️ ต้องมี `text:list-tab-stop-position` ชัดเจน (= margin-left) เสมอ
+    #    ถ้าไม่มี LibreOffice จะเลื่อน label ไปยัง tab stop ถัดไปของเอกสาร
+    #    (ค่าตั้งต้นขึ้นกับ settings.xml) ⇒ เลขข้อ 10.+ หรือฟอนต์ที่กว้างขึ้น
+    #    จะดันข้อความไปคนละแนวกับบรรทัดที่ตัดขึ้นบรรทัดใหม่
+    #    และยังทำให้เวลาแก้ใน LibreOffice แล้วเปลี่ยนฟอนต์ หน้าตาเพี้ยนทันที
+    #    ช่องหมายเลขกว้าง 0.9cm รองรับ "100." ที่ 16pt ได้สบาย
+    num_align = ('<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">'
+                 '<style:list-level-label-alignment text:label-followed-by="listtab" '
+                 'text:list-tab-stop-position="2.2cm" '
+                 'fo:text-indent="-0.9cm" fo:margin-left="2.2cm"/>'
+                 '</style:list-level-properties>')
+    bullet_align = ('<style:list-level-properties text:list-level-position-and-space-mode="label-alignment">'
+                    '<style:list-level-label-alignment text:label-followed-by="listtab" '
+                    'text:list-tab-stop-position="1.9cm" '
+                    'fo:text-indent="-0.6cm" fo:margin-left="1.9cm"/>'
+                    '</style:list-level-properties>')
     return (
         '<text:list-style style:name="LNumber">'
         '<text:list-level-style-number text:level="1" style:num-format="1" style:num-suffix=".">'
-        + align + '</text:list-level-style-number></text:list-style>'
+        + num_align + '</text:list-level-style-number></text:list-style>'
         '<text:list-style style:name="LBullet">'
         '<text:list-level-style-bullet text:level="1" text:bullet-char="•">'
-        + align + '</text:list-level-style-bullet></text:list-style>'
+        + bullet_align + '</text:list-level-style-bullet></text:list-style>'
     )
 
 
