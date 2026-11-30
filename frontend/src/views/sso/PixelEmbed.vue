@@ -6,9 +6,6 @@ import { useAuthStore } from '@/stores/auth'
 import { requestPixelTicket } from '@/services/sso'
 import AppButton from '@/components/ui/AppButton.vue'
 
-// ปลายทาง Pixel — มาจาก build arg (แยก staging/production) · ใช้ตอน offline fallback
-const PIXEL_ORIGIN = import.meta.env.VITE_PIXEL_ORIGIN || 'https://pixel.pirivoice.com'
-
 const READY_TIMEOUT_MS = 8000
 const TICKET_TIMEOUT_MS = 5000
 const REAUTH_MAX = 2

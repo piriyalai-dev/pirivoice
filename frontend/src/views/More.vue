@@ -3,8 +3,10 @@
 import { computed, ref, watch } from 'vue'
 import AppGroupHeader from '@/components/layout/AppGroupHeader.vue'
 import AppNavRow from '@/components/layout/AppNavRow.vue'
+import AppCredits from '@/components/layout/AppCredits.vue'
 import { useNavItems } from '@/composables/useNavItems'
 import { useIdentity } from '@/composables/useIdentity'
+import { useAuthStore } from '@/stores/auth'
 import type { NavItem } from '@/constants/nav'
 
 /**
@@ -23,6 +25,10 @@ import type { NavItem } from '@/constants/nav'
  */
 const nav = useNavItems()
 const identity = useIdentity()
+const auth = useAuthStore()
+
+/** ลิงก์ "รายงานสถิติ" ท้ายหน้า — เฉพาะผู้มีสิทธิ์ดู dashboard (นักเรียนจะไม่เห็น) */
+const canViewStats = computed(() => auth.hasPermission('VIEW_DASHBOARD'))
 
 // 🖼️ รูปโปรไฟล์ — signed URL อายุ 15 นาที ⇒ โหลดไม่ขึ้นให้ถอยไปใช้ตัวอักษรย่อ (ไม่ปล่อยรูปแตก)
 const avatarBroken = ref(false)
@@ -133,5 +139,14 @@ function onDanger(item: NavItem): void {
         {{ item.label }}
       </button>
     </div>
+
+    <!--
+      เครดิตท้ายหน้า — แบบย่อของ footer หน้า Landing
+      ⚠️ `-mx-4 sm:mx-0` ให้ขอบตรงกับการ์ดเมนูด้านบน · ห้ามใส่ `overflow-hidden`
+         ที่ footer นี้ (ไม่เกี่ยวกับ sticky ของหัวกลุ่มซึ่งอยู่การ์ดคนละใบ)
+    -->
+    <footer class="-mx-4 mt-2 border-t border-line pt-6 sm:mx-0">
+      <AppCredits :show-stats="canViewStats" />
+    </footer>
   </div>
 </template>
