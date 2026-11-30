@@ -13,7 +13,7 @@
 | สารบัญ / ภาพ / ตาราง | 313 / 98 / 66 รายการ (อัปเดตอัตโนมัติ) |
 | กล่องหมายเหตุ | ย่อหน้าพื้นขาว + ตัวหนา (ไม่มีแถบสี) |
 | ข้อความใน `` `...` `` | แสดงเป็น **ตัวหนา** (ไม่ใช้ monospace) |
-| วงกลมครบตามบท | **63 / 64 ภาพที่มีรายการหมายเลข** (เหลือ `dashboard-activity-chart` — รอ deploy) |
+| วงกลมครบตามบท | **ครบ 64 / 64 ภาพที่มีรายการหมายเลข** (30 พ.ย. 2026) |
 | ไฟล์ส่งมอบ | `reports/คู่มือการใช้งานระบบ_PIRIvoice.odt` + `.pdf` · สำเนาใน `~/reports/` |
 
 ## 2. เครื่องมือแคป (ใช้ต่อ)
@@ -48,12 +48,12 @@ CHROME_PATH=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome | ta
 | staff เรื่อง | `issue-in-progress` (3) · `issue-escalated` (3) · `issue-pending` (2) · `issue-approve` (3) |
 | staff บอร์ด | `moderation-queue` (4) |
 
-**เหลือ 1 ภาพ: `admin/dashboard-activity-chart`**
-- สาเหตุ: Legend แผนภูมิวงกลมแสดง `READ_PUBLIC_BOARDS` เป็นชื่อดิบอังกฤษ
-- แก้แล้วใน PR #169 (merge เข้า main แล้ว: `bd41e30`) — เติมป้ายทั้ง backend/frontend
-- **ยังไม่ deploy staging** เพราะต้องมีคำอนุญาตจากเจ้าของเครื่อง (`ssh pirivoice-prod`)
-- หลัง deploy: `node reports/screenshot_capture/capture.mjs admin/dashboard-activity-chart.webp`
-  → ตรวจภาพ → แปลง WebP → rebuild เล่ม
+**ปิดครบแล้ว: `admin/dashboard-activity-chart`** (30 พ.ย. 2026)
+- deploy staging บน `pirivoice-prod` → `318ac70` (รวม PR #169 ป้าย action ภาษาไทย + #170)
+- legend แผนภูมิวงกลมแสดง **“อ่านบอร์ดสาธารณะ”** แทน `READ_PUBLIC_BOARDS` แล้ว
+- แคป + แปลง WebP + rebuild เล่มเรียบร้อย (263 หน้า)
+
+**⇒ ภาพที่มีรายการหมายเลขครบทั้ง 64 ภาพ · ไม่มีงานแคปค้าง**
 
 > หมายเหตุ: บท 7.1 ปรับให้เหลือ 2 หมายเลข (ถอด "รูปปกบนการ์ด" ออกเพราะข้อมูลตัวอย่างไม่มีรูปปก)
 > และบท 15.1 ปรับข้อความสถานะว่างให้ตรง UI ("ไม่มีรายงานค้าง")
