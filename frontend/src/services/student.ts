@@ -6,6 +6,7 @@ import type {
   Student,
   StudentCreatePayload,
   StudentHistory,
+  TemporaryPassword,
   StudentStatus,
   UnassignResult,
 } from '@/types/student'
@@ -79,6 +80,14 @@ export async function listImportJobs(): Promise<ImportJob[]> {
 export async function downloadImportTemplate(): Promise<Blob> {
   // responseType:'blob' สำคัญ — ไฟล์ .xlsx เป็น binary ถ้าไม่ตั้งจะกลายเป็น text ที่เสียหาย
   return (await api.get('/api/import-student-template', { responseType: 'blob' })) as Blob
+}
+
+/**
+ * รีเซ็ตรหัสผ่านนักเรียน — backend สุ่มรหัสชั่วคราว + บังคับเปลี่ยนครั้งถัดไป
+ * สิทธิ์: `MANAGE_STUDENTS` + ขอบเขตระดับชั้นเดียวกับหน้ารายชื่อ
+ */
+export async function resetStudentPassword(studentId: number): Promise<TemporaryPassword> {
+  return (await api.post(`/api/students/${studentId}/reset-password`)) as TemporaryPassword
 }
 
 export async function updateStudent(

@@ -8,6 +8,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppChip from '@/components/ui/AppChip.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
+import { showTemporaryPassword } from '@/utils/temporaryPassword'
 import {
   listSpecialAccounts,
   getSpecialAccountMeta,
@@ -184,7 +185,7 @@ async function submitForm() {
       }
       const res = await createSpecialAccount(payload)
       modalOpen.value = false
-      await showTemporaryPassword(res.temporary_password)
+      await showTemporaryPassword(res.temporary_password, 'สร้างบัญชีแล้ว')
     } else if (editingId.value !== null) {
       const payload: SpecialAccountUpdatePayload = {
         full_name: form.full_name.trim() || null,
@@ -205,32 +206,6 @@ async function submitForm() {
   } finally {
     saving.value = false
   }
-}
-
-async function showTemporaryPassword(pwd: string | null) {
-  if (!pwd) {
-    await Swal.fire({ icon: 'success', title: 'สร้างบัญชีแล้ว', text: 'ระบุรหัสผ่านเองแล้ว', timer: 1500, showConfirmButton: false })
-    return
-  }
-  // แสดงรหัสชั่วคราวครั้งเดียว + ปุ่มคัดลอก
-  await Swal.fire({
-    icon: 'success',
-    title: 'สร้างบัญชีแล้ว',
-    html:
-      '<p class="mb-2 text-ink-2">รหัสผ่านชั่วคราว (แสดงครั้งเดียว)</p>' +
-      `<code style="font-size:1.25rem;letter-spacing:.05em;background:#F7F7F8;padding:.25rem .75rem;border-radius:.5rem">${pwd}</code>`,
-    confirmButtonText: 'คัดลอก',
-    confirmButtonColor: BRAND,
-    showCancelButton: true,
-    cancelButtonText: 'ปิด',
-    preConfirm: async () => {
-      try {
-        await navigator.clipboard.writeText(pwd)
-      } catch {
-        /* บางบริบทไม่มี clipboard API — ผู้ใช้คัดลอกเองได้ */
-      }
-    },
-  })
 }
 
 // ===== Actions =====

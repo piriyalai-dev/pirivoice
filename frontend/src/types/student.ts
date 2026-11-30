@@ -32,6 +32,12 @@ export interface StudentCreatePayload {
   responsibilities?: string[]
 }
 
+/** ผลลัพธ์การรีเซ็ตรหัสผ่านนักเรียน — รหัสชั่วคราวแสดงครั้งเดียว */
+export interface TemporaryPassword {
+  student_id: number
+  temporary_password: string
+}
+
 export interface Room {
   id: number
   room_code: string

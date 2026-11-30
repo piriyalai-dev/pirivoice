@@ -233,6 +233,8 @@ async def register_user(
     Register นักเรียนใหม่ (ใช้ตอน Import Excel หรือสมัครเอง)
     - ถ้า students มีอยู่แล้ว (student_id + room) → ผูก user เข้ากับ student เดิม
     - ถ้ายังไม่มี student → สร้าง student ใหม่ (กับ room)
+    - บัญชีใหม่ตั้ง must_change_password = TRUE เสมอ (ต้องตั้งรหัสของตัวเองก่อนใช้งาน)
+      · บัญชีที่มีอยู่แล้วไม่ถูกแตะ — เจ้าของอาจเปลี่ยนรหัสไปแล้ว
     """
     hashed = hash_password(password)
     # permissions + is_admin ตามตำแหน่ง (จาก config/roles.json)
@@ -264,8 +266,8 @@ async def register_user(
             else:
                 user_id = await conn.fetchval(
                     """
-                    INSERT INTO users (username, password_hash, full_name)
-                    VALUES ($1, $2, $3)
+                    INSERT INTO users (username, password_hash, full_name, must_change_password)
+                    VALUES ($1, $2, $3, TRUE)
                     RETURNING id
                     """,
                     username, hashed, full_name

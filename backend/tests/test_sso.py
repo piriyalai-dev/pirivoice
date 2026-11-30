@@ -76,8 +76,12 @@ async def _make_user(
         f"ID{username}", "ม.4/1", 1, class_role,
     )
     async with db_pool.acquire() as conn:
-        if must_change_password:
-            await conn.execute("UPDATE users SET must_change_password = TRUE WHERE id = $1", uid)
+        # register_user ตั้ง must_change_password = TRUE เสมอ (ต้องตั้งรหัสของตัวเองครั้งแรก)
+        # ⇒ เทสต์นี้ต้องปรับค่าให้ตรงกับที่ต้องการ (default = เปลี่ยนรหัสแล้ว)
+        await conn.execute(
+            "UPDATE users SET must_change_password = $1 WHERE id = $2",
+            must_change_password, uid,
+        )
         if status != "active":
             await conn.execute("UPDATE students SET status = $1 WHERE user_id = $2", status, uid)
     return uid

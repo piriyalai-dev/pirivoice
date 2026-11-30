@@ -3554,3 +3554,26 @@
     (ใครถือก็เปิดได้จนหมดอายุ) — สิ่งที่ลายเซ็นกันคือการสับเปลี่ยน `viewer`
     ⇒ เทสต์ที่ถูกต้องคือ "แก้ `viewer` แล้วต้อง 403" ไม่ใช่ "คนอื่นเปิด URL ต้อง 403"
 - **Date Added:** 2026-11-25
+
+### 🔐 บังคับทุกบัญชีตั้งรหัสของตัวเอง — migration "ตั้ง flag ทั้งตาราง" ต้องคิดเรื่อง e2e/seed
+
+- **Context/Problem:** ต้องการให้ผู้ใช้ทุกคน (นักเรียน/ครู/บัญชีพิเศษ) เปลี่ยนรหัสเริ่มต้น
+  เป็นรหัสของตัวเองตอนเข้าสู่ระบบครั้งแรก — ระบบมี `users.must_change_password` + guard
+  ฝั่ง frontend อยู่แล้ว แต่บัญชีเดิมส่วนใหญ่ flag = FALSE ⇒ ยังใช้รหัสที่เดาได้ต่อไป
+- **Root Cause / กับดัก:**
+  - flag ถูกตั้ง TRUE เฉพาะบัญชีที่สร้างใหม่ผ่าน seed/import/บัญชีพิเศษ — `POST /students`
+    ที่แอดมินพิมพ์รหัสเองเคยตั้ง FALSE และ `register_user` INSERT ไม่ใส่ flag (default FALSE)
+  - migration ที่ `UPDATE users SET must_change_password = TRUE` ทั้งตารางจะโดน **บัญชี e2e**
+    (`e2estu`/`e2eadm` ฯลฯ) ด้วย ⇒ Playwright ติดหน้า change-password แทนที่จะเข้าแอป
+- **Correct Pattern/Solution:**
+  - `migrations/034_force_password_change.py` — UPDATE เฉพาะ `deleted_at IS NULL`, รันครั้งเดียว
+    ผ่าน `schema_migrations`; ตั้ง flag ในทุกเส้นทางสร้างบัญชี (`create_student` = TRUE เสมอ,
+    `register_user` = TRUE) ให้สอดคล้อง
+  - `e2e_seed.py` ต้อง `UPDATE users SET must_change_password = FALSE` หลังสร้าง (มีอยู่แล้ว) —
+    ถ้า deploy migration ใหม่บน staging ให้ seed ซ้ำ/เคลียร์ flag บัญชี e2e ก่อนรัน Playwright
+  - endpoint รีเซ็ตฝั่งแอดมิน (`POST /students/{id}/reset-password`) ใช้ `students.id`
+    (ไม่ใช่ `users.id`) + `_assert_manage_target` เดิม + guard `account_type='student'`
+    และ `SUPER_ADMIN_ID`; คืนรหัสชั่วคราวครั้งเดียว ไม่เก็บ plain
+- **🚩 สัญญาณของคลาสนี้:** e2e/สคริปต์ตรวจหน้าเว็บเข้าแอปไม่ได้หลัง deploy แต่ login API ยัง 200
+  ⇒ ไปดู `must_change_password` ของบัญชีทดสอบก่อน ไม่ใช่ไปหา bug ของ router guard
+- **Date Added:** 2026-11-30
