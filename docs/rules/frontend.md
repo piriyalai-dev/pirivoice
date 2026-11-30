@@ -36,7 +36,8 @@
 - **Composables (`src/composables/`):** `useNavItems` · `useAppChrome` · `useIdentity` · `useMediaQuery`
 - **Constants (`src/constants/`):** `nav` (`NAV_TABS` + `NAV_GROUPS` + `routeTitles`) · `roles` · `status` ·
   `brand` · `chart` · `importStatus`
-- **Utils (`src/utils/`):** `avatar` (`avatarChar` — กันบั๊กสระนำ "แอดมิน" → "แ")
+- **Utils (`src/utils/`):** `avatar` (`avatarCharOf` — กันบั๊กสระนำ "แอดมิน" → "แ" ·
+  ล้างป้าย `[ADMIN]`/`[STAFF]` และคำนำหน้าชื่อไทยก่อนเลือกอักษร)
 - **Layouts (`src/layouts/`):** `MainLayout.vue` ไฟล์เดียว — **ไม่มี `GlobalLayout.vue`**
   (CLAUDE.md เคยเขียนไว้ผิด แก้แล้ว 30 ก.ย. 2026)
 

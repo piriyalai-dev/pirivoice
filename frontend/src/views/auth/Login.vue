@@ -104,7 +104,7 @@ async function handleLogin() {
     </header>
 
     <!-- 🔐 ส่วนกลาง: เฉพาะการเข้าสู่ระบบ -->
-    <main class="relative z-10 flex flex-1 items-center justify-center px-6 py-10">
+    <main class="relative z-10 flex flex-1 items-center justify-center px-6 py-4 sm:py-10">
       <div class="w-full max-w-[420px] animate-slide-up-fade">
         <div class="rounded-3xl border border-stone-200 bg-white p-8 sm:p-10">
           <div class="mb-8 text-center">
@@ -182,8 +182,9 @@ async function handleLogin() {
       </div>
     </main>
 
-    <!-- Footer — เนื้อหาเดียวกับท้ายหน้า "เพิ่มเติม" (ไม่มีลิงก์รายงานสถิติ: ยังไม่ล็อกอิน) -->
-    <footer class="relative z-10 border-t border-stone-200 bg-white py-8 text-center">
+    <!-- เครดิตท้ายหน้า — โปร่งใส ไม่มีโลโก้/wordmark/เส้นคั่น
+         ⚠️ ไม่ใส่ `pb-6` ที่ footer — ความสูง shell ต้อง ≤72px (credit มี py-4 ของตัวเองแล้ว) -->
+    <footer class="relative z-10 mt-6">
       <AppCredits />
     </footer>
   </div>
