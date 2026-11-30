@@ -99,9 +99,17 @@ const ACTION_LABELS: Record<string, string> = {
   RESTORE_EVENT: 'กู้คืนกิจกรรม',
   REGISTER_EVENT: 'ลงทะเบียนกิจกรรม',
   UNREGISTER_EVENT: 'ถอนการลงทะเบียนกิจกรรม',
-  // ⚠️ หนี้ที่มีอยู่ก่อนรอบนี้: action ของ PIRI Boards ตัวอื่น (SUBMIT_VOTE · ADD_COMMENT ·
-  //    APPROVE_TO_PUBLIC · HIDE_BOARD · …) ยังไม่มีป้ายทั้งสอง map ⇒ หน้าจอจะโชว์ชื่อดิบ
-  //    ไม่ใช่บั๊กที่รอบนี้ก่อ และไม่แก้ในรอบนี้ (นอกขอบเขต E1 — บันทึกไว้ใน PR)
+  // PIRI Boards — action ของบอร์ด/ความคิดเห็น/การกลั่นกรอง (เติมครบทั้งสอง map แล้ว)
+  READ_BOARD: 'ดูบอร์ด',
+  READ_PUBLIC_BOARDS: 'อ่านบอร์ดสาธารณะ',
+  SUBMIT_VOTE: 'ลงคะแนนโหวต',
+  ADD_COMMENT: 'แสดงความคิดเห็น',
+  REPORT_COMMENT: 'รายงานความคิดเห็น',
+  HIDE_COMMENT: 'ซ่อนความคิดเห็น',
+  UNHIDE_COMMENT: 'เลิกซ่อนความคิดเห็น',
+  HIDE_BOARD: 'ซ่อนบอร์ด',
+  UNHIDE_BOARD: 'เลิกซ่อนบอร์ด',
+  APPROVE_TO_PUBLIC: 'อนุมัติเผยแพร่สาธารณะ',
 };
 
 const STATUS_LABELS: Record<string, string> = {
