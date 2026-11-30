@@ -895,7 +895,7 @@ watch([ledgerStats, isLoadingStats], () => {
           <div class="flex items-center gap-6 text-[13.5px] font-semibold text-stone-500">
             <button type="button" class="hover:text-stone-900 transition-colors" @click="goLogin">เข้าสู่ระบบ</button>
             <button type="button" class="hover:text-stone-900 transition-colors" @click="goStats">รายงานสถิติ</button>
-            <a href="mailto:contact@piriyalai.ac.th" class="hover:text-stone-900 transition-colors">ติดต่อสภานักเรียน</a>
+            <a href="mailto:singto1597@gmail.com" class="hover:text-stone-900 transition-colors">ติดต่อผู้ดูแลระบบ</a>
           </div>
         </div>
         
