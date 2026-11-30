@@ -1,6 +1,6 @@
 # HANDOFF — งานคู่มือ PIRIvoice (.odt) + แคปหน้าจอ
 
-> อัปเดต: 27 พ.ย. 2026 · ใช้ต่อในแชทใหม่ได้ทันที
+> อัปเดต: 30 พ.ย. 2026 · ใช้ต่อในแชทใหม่ได้ทันที
 
 ## 1. สถานะปัจจุบัน
 
@@ -13,7 +13,7 @@
 | สารบัญ / ภาพ / ตาราง | 313 / 98 / 66 รายการ (อัปเดตอัตโนมัติ) |
 | กล่องหมายเหตุ | ย่อหน้าพื้นขาว + ตัวหนา (ไม่มีแถบสี) |
 | ข้อความใน `` `...` `` | แสดงเป็น **ตัวหนา** (ไม่ใช้ monospace) |
-| วงกลมครบตามบท | **ตรวจภาพจริงแล้ว: 43 / 64 ภาพที่มีรายการหมายเลข** (28 พ.ย. 2026) |
+| วงกลมครบตามบท | **63 / 64 ภาพที่มีรายการหมายเลข** (เหลือ `dashboard-activity-chart` — รอ deploy) |
 | ไฟล์ส่งมอบ | `reports/คู่มือการใช้งานระบบ_PIRIvoice.odt` + `.pdf` · สำเนาใน `~/reports/` |
 
 ## 2. เครื่องมือแคป (ใช้ต่อ)
@@ -31,32 +31,32 @@ CHROME_PATH=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome | ta
 ความสามารถของ target:
 `user` · `anon` · `path` · `width` (760 สำหรับแอดมิน) · `height` · `wait`
 `click` (`text=`, `button:has-text()`, `js:ข้อความ`, ลงท้าย `|last`) ·
-`type` · `setFiles` · `scrollFirst` · `scrollToText` + `scrollAdjust` · `replace` · `setToken`
+`type` · `setFiles` · `scrollFirst` · `scrollToText` + `scrollAdjust` · `replace` · `setToken` · `afterWait`
 `marks`: `{text|sel|selText|selN|selAll, n, box, radius, at, within}`
 (`at`: `left` · `outside-left` · `outside-right` — ใช้กับข้อความล้วนไม่ให้วงทับตัวอักษร)
 
-## 3. สถานะจริงหลังตรวจภาพทุกใบ (28 พ.ย. 2026)
+## 3. สถานะหลังปิดรอบแคป (30 พ.ย. 2026)
 
-> ⚠️ ตัวเลข "84/86" เดิมนับเฉพาะรูปที่ยังไม่เคยแคป **ไม่ได้ตรวจว่าวงครบตามบท**
-> ตรวจใหม่ด้วยสคริปต์นับวงกลมแดงในภาพ (`/tmp` — ดูวิธีใน log) เทียบกับรายการในแต่ละบท
-> ⇒ จาก 64 ภาพที่มีรายการหมายเลข มี **21 ภาพ** ที่วงไม่ครบ/ไม่มีวง
+**แคปใหม่ + วงครบรอบนี้ 20 ภาพ** (ตรวจ contact sheet + DEBUG_MARKS ทุกใบ):
 
-**แก้แล้วรอบนี้ (16 รูป · ตรวจด้วย DEBUG_MARKS + contact sheet):**
-`received-issues` · `issue-accept-dialog` · `issue-close` · `issue-reject` · `issue-change-destination`
-· `issue-menu` (ย้ายไปเรื่อง 36 เพราะเรื่อง 39 ไม่มีนับถอยหลัง ⇒ เมนูไม่มี "ยืดเวลา") ·
-`event-create` · `event-registrations` · `student-records` · `student-role-menu` · `student-moves`
-· `student-import` · `student-promote` · `user/more` · `user/profile-edit` · `user/issue-detail-actions`
+| กลุ่ม | รูป (จำนวนหมายเลข) |
+|---|---|
+| admin แดชบอร์ด | `dashboard-overview` (5) · `dashboard-categories` (4) · `dashboard-issue-trend` (1) · `dashboard-system` (3) · `dashboard-traffic` (4) · `dashboard-login-chart` (1) |
+| admin อื่น | `users-list` (4) · `terms-list` (5) · `term-new` (5) |
+| user บอร์ด | `boards` (2) · `board-vote` (4) · `board-comment` (4) · `new-suggestion` (5) |
+| user กิจกรรม | `events-list` (2) · `event-detail` (3) |
+| staff เรื่อง | `issue-in-progress` (3) · `issue-escalated` (3) · `issue-pending` (2) · `issue-approve` (3) |
+| staff บอร์ด | `moderation-queue` (4) |
 
-**เหลือ 21 ภาพ:**
+**เหลือ 1 ภาพ: `admin/dashboard-activity-chart`**
+- สาเหตุ: Legend แผนภูมิวงกลมแสดง `READ_PUBLIC_BOARDS` เป็นชื่อดิบอังกฤษ
+- แก้แล้วใน PR #169 (merge เข้า main แล้ว: `bd41e30`) — เติมป้ายทั้ง backend/frontend
+- **ยังไม่ deploy staging** เพราะต้องมีคำอนุญาตจากเจ้าของเครื่อง (`ssh pirivoice-prod`)
+- หลัง deploy: `node reports/screenshot_capture/capture.mjs admin/dashboard-activity-chart.webp`
+  → ตรวจภาพ → แปลง WebP → rebuild เล่ม
 
-| กลุ่ม | รูป | ต้องทำ |
-|---|---|---|
-| user บอร์ด | `boards` · `board-vote` · `board-comment` · `new-suggestion` | เพิ่ม mark/ทำ target ใหม่ (board-vote กับ new-suggestion ยังไม่มี target) |
-| user กิจกรรม | `events-list` · `event-detail` | ภาพปกเป็น `background-image` ไม่ใช่ `<img>` — ต้องหา selector |
-| staff เรื่อง (ต้องแก้ข้อมูล staging) | `issue-in-progress` · `issue-escalated` · `issue-pending` · `issue-approve` | 39 ต้องมี countdown+steps · 40 ต้องมี countdown overdue · 38 ต้อง `requested_destination='talk'` (บท 12.4/12.6/12.11/12.12) |
-| staff/บอร์ด | `moderation-queue` | บทมีข้อ 4 "สถานะว่าง" แต่หน้ามีรายการ — ต้องปรับบทหรือใช้ภาพสถานะว่าง |
-| admin แดชบอร์ด | `dashboard-overview` (ขาดข้อ 5) · `dashboard-categories` · `dashboard-issue-trend` · `dashboard-system` · `dashboard-traffic` · `dashboard-login-chart` · `dashboard-activity-chart` | 6 รูปยังไม่มี mark เลย |
-| admin อื่น | `user-add` · `users-list` · `term-new` · `terms-list` | users-list บทอ้าง "แท็บเจ้าหน้าที่" ซึ่ง UI เปลี่ยนเป็นชิปบทบาท — ต้องปรับบท |
+> หมายเหตุ: บท 7.1 ปรับให้เหลือ 2 หมายเลข (ถอด "รูปปกบนการ์ด" ออกเพราะข้อมูลตัวอย่างไม่มีรูปปก)
+> และบท 15.1 ปรับข้อความสถานะว่างให้ตรง UI ("ไม่มีรายงานค้าง")
 
 ## 4. ข้อมูล staging ที่แก้ไว้แล้ว (ตามที่เจ้าของเครื่องอนุญาต)
 
@@ -71,6 +71,14 @@ CHROME_PATH=$(ls -d ~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome | ta
   `issue-accept-dialog` · `issue-close` · `my-issues-filter` ใหม่ให้ไม่มีอักขระค้าง
 - สร้างรายงานความคิดเห็น 4 รายการ (2 open · 1 resolved · 1 dismissed)
 - สร้างกิจกรรม 4 (กีฬาสี 2569) + ผู้ลงทะเบียน (ยังอยู่บน staging — ลบได้เมื่อไม่ใช้)
+- **30 พ.ย. 2026:** เปลี่ยนชื่อบัญชี e2e เป็นชื่อจริง → `นาย ภาคิน ใจดี` (e2estu) ·
+  `นางสาว พิมพ์ชนก แสงทอง` (e2ecou) · `นาย ธนกฤต ศรีสุข` (e2ehead) · `นาง วราภรณ์ บุญมี` (e2eadm)
+  (avatar/คำนำหน้าถูกต้อง ไม่ต้อง `replace` ชื่อ E2E อีก)
+- issue 34 → `requested_destination='talk'` (ใช้ทั้งภาพ 12.11 และ 12.12)
+- issue 36 → เพิ่ม 2 ขั้นตอน (ทำเสร็จ 1) + แก้คำอธิบายเป็นเรื่องจริง + **ลบรูปทดสอบ 4 รูป**
+  (ลายตารางหมากรุก) ที่ทำให้ภาพ 12.4 รก
+- ปิดรายงานค้าง 2 รายการ (dismiss) ⇒ คิว "รอจัดการ" ว่างจริง ใช้ภาพสถานะว่างของ 15.1
+- อัปโหลดภาพปก: บอร์ด 7 (แยกขยะ) + กิจกรรม 4 (กีฬาสี) · คอมเมนต์บอร์ด 7 สองรายการ
 
 ## 5. ข้อควรระวัง
 

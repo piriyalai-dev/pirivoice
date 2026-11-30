@@ -187,6 +187,9 @@ async function capture(browser, t) {
     }
   }
 
+  // `afterWait` — รอเพิ่มหลังกรอก/คลิก (เช่น ค้นหาฝั่งเซิร์ฟเวอร์ที่ยังขึ้น skeleton อยู่)
+  if (t.afterWait) await page.waitForTimeout(t.afterWait)
+
   if (!t.scrollFirst && t.scrollToText) scroll_found = await doScroll()
 
   let missing_marks = []
