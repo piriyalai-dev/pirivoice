@@ -271,3 +271,27 @@ async def test_storage_and_events(client, db_pool, collector):
     ev = client.get("/api/monitor/events?window=24h", headers=_headers(token))
     assert ev.status_code == 200
     assert ev.json()["items"][0]["kind"] == "oom_kill"
+
+
+@pytest.mark.asyncio
+async def test_health_unhealthy_running_is_warn_not_critical(client, db_pool, collector):
+    """container ที่รันอยู่แต่ unhealthy = เตือน · exited ที่พก health เก่าต้องไม่ถูกนับ"""
+    _, token = await _make_user(db_pool)
+    snap = {
+        "updated_at": "2026-12-01T10:00:00+00:00",
+        "host": {"cpu_pct": 5.0, "mem_total": 100, "mem_used": 10, "disks": [], "tcp": {"close_wait": 0}},
+        "containers": [
+            {"id": "a" * 12, "full_id": "a" * 64, "name": "legacy", "state": "running", "health": "unhealthy"},
+            {"id": "b" * 12, "full_id": "b" * 64, "name": "old", "state": "exited",
+             "health": "unhealthy", "exit_code": 137, "oom_killed": True},
+        ],
+        "df": None,
+        "host_info": {},
+        "probe": None,
+    }
+    collector(lambda req: httpx.Response(200, json=snap))
+    res = client.get("/api/monitor/health", headers=_headers(token))
+    body = res.json()
+    assert body["status"] == "warn"
+    assert any("สุขภาพไม่ดี" in i for i in body["issues"])
+    assert not any("old" in i for i in body["issues"])
