@@ -52,7 +52,7 @@ Vue /app/system ──poll 5s──► backend /api/monitor/* ──► PostgreS
   file-nr, OOM counter, mount usage/inode, uptime, NTP/reboot-required marker
 - **container ทุก 30 วิ** — ทุก container บนเครื่อง (ไม่กรอง stack): state, health,
   exit code, OOMKilled, restart count, CPU%, RAM/limit, net, blkio, PIDs, image
-- **docker system df ทุก 5 นาที** · **probe backend /health ทุก 10 วิ** (p95 ให้แถบ dashboard)
+- **docker system df ทุก 15 นาที** (คำนวณขนาดสด ใช้ 20–80 วิ ⇒ รันเป็น background task ไม่บล็อก tick) · **probe backend /health ทุก 10 วิ** (p95 ให้แถบ dashboard)
 - **events** — state เปลี่ยน / restart / OOM (เข้า `monitor_events`)
 
 **Retention** (collector ทำเอง ทุก 5 นาที ใต้ `pg_advisory_xact_lock`):

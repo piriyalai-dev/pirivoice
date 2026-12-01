@@ -283,16 +283,22 @@ async def get_health(pool: asyncpg.Pool, client: Optional[httpx.AsyncClient]) ->
         )
 
     host = (live or {}).get("host") or latest or {}
+    unhealthy_running: list[str] = []
+    restarting: list[str] = []
     if live:
         running = sum(1 for c in live.get("containers") or [] if c.get("state") == "running")
         exited = sum(1 for c in live.get("containers") or [] if c.get("state") == "exited")
         total = len(live.get("containers") or [])
         # ⚠️ container ที่ exited ยังพก health ล่าสุด (unhealthy) ติดมา — นับเฉพาะที่กำลังรัน
-        health_bad = [
+        unhealthy_running = [
             c.get("name")
             for c in live.get("containers") or []
-            if (c.get("state") == "running" and c.get("health") == "unhealthy")
-            or c.get("state") == "restarting"
+            if c.get("state") == "running" and c.get("health") == "unhealthy"
+        ]
+        restarting = [
+            c.get("name")
+            for c in live.get("containers") or []
+            if c.get("state") == "restarting"
         ]
     else:
         running = sum(r["n"] for r in counts if r["state"] == "running")
@@ -314,9 +320,13 @@ async def get_health(pool: asyncpg.Pool, client: Optional[httpx.AsyncClient]) ->
     elif disk is not None and disk >= 80:
         severity = max(severity, 1)
         issues.append(f"ดิสก์ใช้งาน {disk:.0f}%")
-    if health_bad:
+    if restarting:
         severity = 2
-        issues.append("Container ผิดปกติ: " + ", ".join(str(x) for x in health_bad[:3]))
+        issues.append("Container กำลังรีสตาร์ท: " + ", ".join(str(x) for x in restarting[:3]))
+    if unhealthy_running:
+        # unhealthy แต่ยังรัน = เตือน (ไม่ใช่ล่ม) — e.g. healthcheck ของ service ภายนอกพัง
+        severity = max(severity, 1)
+        issues.append("Container สุขภาพไม่ดี: " + ", ".join(str(x) for x in unhealthy_running[:3]))
     if oom_recent:
         severity = 2
         issues.append(f"พบ OOM kill {oom_recent} ครั้งใน 1 ชม.")

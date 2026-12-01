@@ -105,7 +105,7 @@ const totalDf = computed(() => {
           <span>Volumes {{ fmtBytes(df.volumes.bytes) }}</span>
           <span>Build cache {{ fmtBytes(df.build_cache.bytes) }}</span>
         </div>
-        <p v-else class="text-[11px] text-ink-3">ยังไม่มีข้อมูล (collector อัปเดตทุก 5 นาที)</p>
+        <p v-else class="text-[11px] text-ink-3">ยังไม่มีข้อมูล (collector อัปเดตทุก 15 นาที)</p>
       </div>
     </div>
 
