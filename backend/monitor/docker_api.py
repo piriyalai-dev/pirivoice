@@ -27,8 +27,8 @@ class DockerAPI:
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def _get(self, path: str, params: Optional[dict] = None):
-        resp = await self._client.get(path, params=params)
+    async def _get(self, path: str, params: Optional[dict] = None, timeout: Optional[float] = None):
+        resp = await self._client.get(path, params=params, timeout=timeout)
         resp.raise_for_status()
         return resp
 
@@ -40,6 +40,13 @@ class DockerAPI:
         try:
             resp = await self._get(f"/containers/{container_id}/json")
             return resp.json()
+        except httpx.HTTPStatusError as e:
+            # 404/409 = container ถูกลบ/หยุดระหว่าง listing → inspect (ปกติในการ rotating)
+            if e.response.status_code in (404, 409):
+                logger.debug("inspect %s: %s", container_id[:12], e.response.status_code)
+            else:
+                logger.warning("inspect %s ล้มเหลว: %s", container_id[:12], e)
+            return None
         except httpx.HTTPError as e:
             logger.warning("inspect %s ล้มเหลว: %s", container_id[:12], e)
             return None
@@ -56,8 +63,11 @@ class DockerAPI:
             return None
 
     async def system_df(self) -> Optional[dict]:
+        # ⚠️ Docker คำนวณขนาดทุก image/volume/build cache สด ๆ — บน host ที่มี 500+ images
+        #    ใช้เวลา ~80 วิ (วัดจริง 2026-12-01) ⇒ ต้องขอ timeout ยาวและเรียกแบบ background
+        #    (ห้าม await ในลูป 5 วิ — จะหยุดเก็บ sample host ทั้ง 80 วิ)
         try:
-            resp = await self._get("/system/df")
+            resp = await self._get("/system/df", timeout=150.0)
             return resp.json()
         except httpx.HTTPError as e:
             logger.warning("system df ล้มเหลว: %s", e)
