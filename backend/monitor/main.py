@@ -23,6 +23,9 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
+# httpx log ทุก request ที่ INFO = log ท่วมทุก 5 วิ (Docker API หลายสิบ call ต่อ tick)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 logger = logging.getLogger("MONITOR_MAIN")
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
