@@ -7,7 +7,7 @@ Endpoints:
 - GET  /api/import-jobs               → list[ImportJobOut]
 """
 import json
-from typing import Optional, List
+from typing import Optional, List, Dict
 from datetime import datetime
 from pydantic import BaseModel, Field
 
@@ -48,6 +48,8 @@ class ImportJobOut(BaseModel):
     created_by: Optional[int] = None
     # 🌟 P6 — ปีที่ job นี้ import เข้า (NULL = ใช้ปีปัจจุบันของโรงเรียน ณ ตอนประมวลผล)
     academic_year_id: Optional[int] = None
+    # 🌟 จำนวนแถวที่ผู้ใช้เลือกจาก dry-run (None = ทั้งไฟล์)
+    selected_count: Optional[int] = None
     created_at: datetime
     started_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
@@ -63,6 +65,16 @@ class ImportJobOut(BaseModel):
                 raw_logs = json.loads(raw_logs)
             except (ValueError, TypeError):
                 raw_logs = []
+
+        # 🌟 selected_rows เป็น JSONB (asyncpg คืน str) — ส่งออกแค่ "จำนวน" ให้ list endpoint
+        raw_selected = data.get("selected_rows")
+        if isinstance(raw_selected, str):
+            try:
+                raw_selected = json.loads(raw_selected)
+            except (ValueError, TypeError):
+                raw_selected = None
+        selected_count = len(raw_selected) if isinstance(raw_selected, list) else None
+
         return cls(
             id=data["id"],
             file_name=data["file_name"],
@@ -76,7 +88,53 @@ class ImportJobOut(BaseModel):
             progress_percent=compute_progress_percent(data["total_rows"], data["processed_rows"]),
             created_by=data.get("created_by"),
             academic_year_id=data.get("academic_year_id"),
+            selected_count=selected_count,
             created_at=data["created_at"],
             started_at=data.get("started_at"),
             completed_at=data.get("completed_at"),
         )
+
+
+# ============================================================
+# 🔍 Dry Run (Preview) — ดูว่าจะเกิดอะไรขึ้นก่อนยืนยัน
+# ============================================================
+class ImportPreviewRowOut(BaseModel):
+    """1 แถวในหน้า dry-run"""
+    row_no: int = Field(description="ลำดับแถวข้อมูล (1-based) — ตรงกับเลขใน error_logs")
+    student_id: Optional[str] = None
+    full_name: str = ""
+    student_no: Optional[int] = None
+    action: str = Field(description="create / update / move / reactivate / unchanged / error")
+    old_room_code: Optional[str] = None
+    new_room_code: Optional[str] = None
+    old_role_label: Optional[str] = None
+    new_role_label: Optional[str] = None
+    changed_fields: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
+    error: Optional[str] = None
+    room_will_be_created: bool = False
+
+
+class ImportPreviewSummaryOut(BaseModel):
+    total: int = 0
+    by_action: Dict[str, int] = Field(default_factory=dict)
+    selectable: int = 0
+
+
+class ImportPreviewOut(BaseModel):
+    job_id: int
+    total_rows: int
+    academic_year_id: Optional[int] = None
+    selected_rows: Optional[List[int]] = None
+    summary: ImportPreviewSummaryOut
+    rows: List[ImportPreviewRowOut]
+    warnings: List[str] = Field(default_factory=list)
+
+
+class StartImportJobRequest(BaseModel):
+    """
+    body ของ POST /api/start-import-job/{id}
+    - ไม่ส่ง body / selected_rows = null → ใช้ทั้งไฟล์ (client เดิม)
+    - ส่ง list → นำเข้าเฉพาะ row_no เหล่านั้น (ตรวจช่วง/ค่าว่างที่ service → 400)
+    """
+    selected_rows: Optional[List[int]] = None

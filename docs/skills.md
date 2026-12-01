@@ -3578,3 +3578,28 @@
 - **🚩 สัญญาณของคลาสนี้:** e2e/สคริปต์ตรวจหน้าเว็บเข้าแอปไม่ได้หลัง deploy แต่ login API ยัง 200
   ⇒ ไปดู `must_change_password` ของบัญชีทดสอบก่อน ไม่ใช่ไปหา bug ของ router guard
 - **Date Added:** 2026-11-30
+
+### 🔍 Dry Run (preview) กับ apply ต้องใช้ planner ตัวเดียวกัน — "ห้องว่าง" ต่างจาก "ห้องใหม่"
+
+- **Context/Problem:** หน้าอัปโหลด Excel ต้องมี preview ว่าจะเพิ่ม/แก้/ย้ายใคร และให้ช่อง
+  "ตำแหน่ง" ที่เว้นว่างใช้ตำแหน่งเดิม — ทางที่ง่ายคือเขียน diff ใน preview แยกจาก worker
+- **กับดัก:**
+  - คำนวณ diff คนละโค้ด ⇒ preview กับ apply เพี้ยนจากกัน · ตัวอย่างจริง: `room_id IS NULL`
+    หมายถึง "ห้องว่าง" ในเส้น SQL เดิม แต่ตอน preview **ห้องใหม่ที่ยังไม่ถูกสร้าง** ก็มี
+    `room_id = NULL` เหมือนกัน ⇒ ถ้าใช้ `room_id is not None` เป็นตัวตัดสิน จะจำแนกแถว
+    "ย้ายเข้าห้องใหม่" เป็น school-wide แล้วไม่ปิดแถวเดิม
+  - ไฟล์เดียวมีรหัสนักเรียนซ้ำได้ — ถ้าจำแนกแต่ละแถวกับ DB ตรง ๆ แถวหลังจะไม่เห็นผลของแถวก่อน
+  - `users.username` / `rooms.room_code` unique **รวมแถว soft-deleted** ⇒ preview บอก
+    "สร้างใหม่" แต่ apply ชน `UniqueViolation` ได้
+- **Correct Pattern/Solution:**
+  - `services/import_planner.py` เป็น pure module (`parse_row` / `classify_row` /
+    `apply_plan_to_state`) — worker กับ preview เรียกตัวเดียวกัน และ preview **simulate
+    แถวตามลำดับ** บน state ในหน่วยความจำ
+  - ใช้ `bool(room_code)` เป็นตัวตัดสิน "มีห้อง" ไม่ใช่ `room_id is not None`
+  - เก็บผลเลือกเป็น `selected_rows JSONB` (row_no) ไม่ใช่ตัวกรอง — ไฟล์นิ่ง ⇒
+    สิ่งที่ผู้ใช้เห็น = สิ่งที่ worker รัน
+  - preview ตรวจ soft-deleted room/user + ความยาว VARCHAR ล่วงหน้า (แต่ **อย่า** ใส่ validation
+    ความยาวใน apply — จะทำให้เทสต์ batch-fallback ที่จงใจใช้ `room_code` ยาวเกินหลุดเจตนา)
+  - `import_planner` ห้าม import `import_service` (circular) — helper แปลงเซลล์
+    (`cell_to_str`/`to_int`) ย้ายมาอยู่ planner แล้วให้ service import กลับ
+- **Date Added:** 2026-12-01

@@ -754,6 +754,10 @@ async def init_db(pool: asyncpg.Pool):
                     --   คอลัมน์ "ปีการศึกษา" จะตกมาอยู่ปีของ job นี้ · nullable โดยเจตนา:
                     --   job เก่าที่ค้างในตารางยังอ่านได้ (fallback = ปีปัจจุบัน) — ไม่ต้อง backfill
                     academic_year_id INTEGER REFERENCES academic_years(id),
+                    -- 🌟 รายการ row_no ที่ผู้ใช้เลือกจะนำเข้าจริง (NULL = ทั้งไฟล์)
+                    --   เก็บ "ผลลัพธ์ที่เลือก" ไม่ใช่ตัวกรอง — ไฟล์นิ่ง/row_no คงที่ ⇒ สิ่งที่
+                    --   ผู้ใช้เห็นตอน dry-run = สิ่งที่ worker รัน (ดู migration 035)
+                    selected_rows JSONB,
                     created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                     started_at TIMESTAMP WITH TIME ZONE,
@@ -1078,6 +1082,12 @@ async def init_db(pool: asyncpg.Pool):
                 --      การ `IF NOT EXISTS` ที่นี่จึงเป็น no-op (ไม่ได้สร้างตัวเก่ากลับมา)
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_students_room_year_student
                     ON students(room_id, academic_year_id, student_id)
+                    WHERE deleted_at IS NULL;
+
+                -- 🌟 migration 035 — ค้นแถวของคนหนึ่งในปีหนึ่ง (preview/import ตรวจ diff
+                --   ทุกแถว) · ไม่มี index ที่ขึ้นต้นด้วย student_id มาก่อน ⇒ seq scan ต่อแถว
+                CREATE INDEX IF NOT EXISTS idx_students_student_id_year
+                    ON students(student_id, academic_year_id)
                     WHERE deleted_at IS NULL;
 
                 -- --- D1 ระบบกิจกรรม (migration 025) ---

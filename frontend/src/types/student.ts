@@ -68,9 +68,54 @@ export interface ImportJob {
   created_by: number | null
   /** 🌟 P6 — ปีที่ import เข้า · null = ใช้ปีปัจจุบันตอนประมวลผล */
   academic_year_id: number | null
+  /** 🌟 จำนวนแถวที่ผู้ใช้เลือกจาก dry-run (null = ทั้งไฟล์) */
+  selected_count?: number | null
   created_at: string
   started_at: string | null
   completed_at: string | null
+}
+
+// ============================================================
+// 🔍 Dry Run (Preview) — ดูจะเกิดอะไรก่อนกดยืนยันนำเข้า
+// ============================================================
+export type ImportPreviewAction =
+  | 'create' // เพิ่มใหม่
+  | 'update' // อัปเดตข้อมูลที่ต่าง
+  | 'move' // ย้ายห้อง
+  | 'reactivate' // เปิดแถวที่ถูกปิด (superseded) คืน
+  | 'unchanged' // เหมือนเดิม (ไม่เขียน)
+  | 'error' // ข้อมูลผิด / ไม่มีสิทธิ์
+
+export interface ImportPreviewRow {
+  row_no: number
+  student_id: string | null
+  full_name: string
+  student_no: number | null
+  action: ImportPreviewAction
+  old_room_code: string | null
+  new_room_code: string | null
+  old_role_label: string | null
+  new_role_label: string | null
+  changed_fields: string[]
+  warnings: string[]
+  error: string | null
+  room_will_be_created: boolean
+}
+
+export interface ImportPreviewSummary {
+  total: number
+  by_action: Record<ImportPreviewAction, number>
+  selectable: number
+}
+
+export interface ImportPreview {
+  job_id: number
+  total_rows: number
+  academic_year_id: number | null
+  selected_rows: number[] | null
+  summary: ImportPreviewSummary
+  rows: ImportPreviewRow[]
+  warnings: string[]
 }
 
 // ============================================================

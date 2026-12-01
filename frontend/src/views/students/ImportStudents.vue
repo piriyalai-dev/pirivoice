@@ -3,11 +3,12 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import Swal from 'sweetalert2';
 import {
   uploadStudentExcel,
+  previewImportJob,
   startImportJob,
   listImportJobs,
   downloadImportTemplate,
 } from '@/services/student';
-import type { ImportJob, ImportJobStatus } from '@/types/student';
+import type { ImportJob, ImportJobStatus, ImportPreview } from '@/types/student';
 import { listYears } from '@/services/year';
 import type { AcademicYear } from '@/types/academicYear';
 import { fmtDateTime } from '@/datetime';
@@ -18,6 +19,7 @@ import {
 import AppCard from '@/components/ui/AppCard.vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import AppEmptyState from '@/components/ui/AppEmptyState.vue';
+import ImportPreviewPanel from '@/components/import/ImportPreviewPanel.vue';
 
 // Short polling — ดึงสถานะงานจาก API ทุกๆ 2.5 วิ (ผู้ใช้ไม่ต้องรอลุ้นหน้าเว็บค้าง)
 const POLL_INTERVAL_MS = 2500;
@@ -53,8 +55,13 @@ function yearLabel(id: number | null): string {
   return y ? y.name || `ปีการศึกษา ${y.year_be}` : `ปี #${id}`
 }
 const isDownloadingTemplate = ref(false);
-const isStartingJobId = ref<number | null>(null);
 const isRefreshing = ref(false);
+
+// 🔍 Dry Run — งานที่กำลังดูตัวอย่าง + ผลที่ได้ (null = ไม่มีแผงเปิดอยู่)
+const preview = ref<ImportPreview | null>(null);
+const previewJobId = ref<number | null>(null);
+const isPreviewLoading = ref(false);
+const isStartingPreview = ref(false);
 
 // รายการงานใน Queue List (ใหม่สุดก่อนจาก backend)
 const jobs = ref<ImportJob[]>([]);
@@ -100,13 +107,6 @@ const runningJobs = computed(() => jobs.value.filter((j) => isImportJobRunning(j
 
 function errorMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'เกิดข้อผิดพลาดจาก API';
-}
-
-// 🛡️ ชื่อไฟล์มาจาก user (backend สะท้อนกลับ verbatim) — ต้อง escape ก่อนใส่ใน html ของ Swal
-// (SweetAlert2 แทรก html ผ่าน innerHTML → ไฟล์ชื่อ <img onerror=...> ที่ถูกกฎหมายใน Linux/Mac กลายเป็น XSS ได้)
-function escapeHtml(value: string): string {
-  const chars: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-  return value.replace(/[&<>"']/g, (c) => chars[c] ?? c);
 }
 
 function onFileChange(e: Event) {
@@ -158,12 +158,8 @@ async function handleUpload() {
     );
     file.value = null;
     await refreshJobs();
-    Swal.fire({
-      icon: 'success',
-      title: 'อัปโหลดเข้า Queue แล้ว!',
-      // escapeHtml ชื่อไฟล์ (มาจาก user) กัน XSS — Swal ใช้ innerHTML
-      html: `ไฟล์ <b>${escapeHtml(job.file_name)}</b> พบข้อมูล <b>${job.total_rows}</b> แถว<br>กดปุ่ม <b>"เริ่มเดี๋ยวนี้"</b> ใน Queue List ด้านล่างเพื่อสั่งให้ระบบทำงาน`,
-    });
+    // 🌟 Dry Run อัตโนมัติ — ยังไม่เขียนข้อมูลลง DB จนกว่าจะกด "ยืนยันนำเข้า"
+    await openPreview(job.id);
   } catch (e) {
     Swal.fire({ icon: 'error', title: 'อัปโหลดไม่สำเร็จ', text: errorMessage(e) });
   } finally {
@@ -171,25 +167,45 @@ async function handleUpload() {
   }
 }
 
-// ===================== กดเริ่มงาน (เริ่มเดี๋ยวนี้ / ลองใหม่) =====================
-async function handleStart(jobId: number) {
-  isStartingJobId.value = jobId;
+// ===================== Dry Run (Preview) + ยืนยันนำเข้า =====================
+async function openPreview(jobId: number) {
+  previewJobId.value = jobId;
+  isPreviewLoading.value = true;
   try {
-    const job = await startImportJob(jobId);
+    preview.value = await previewImportJob(jobId);
+  } catch (e) {
+    preview.value = null;
+    previewJobId.value = null;
+    Swal.fire({ icon: 'error', title: 'ดูตัวอย่างไม่สำเร็จ', text: errorMessage(e) });
+  } finally {
+    isPreviewLoading.value = false;
+  }
+}
+
+function closePreview() {
+  preview.value = null;
+  previewJobId.value = null;
+}
+
+async function handleConfirmPreview(selectedRows: number[]) {
+  const jobId = previewJobId.value;
+  if (jobId === null) return;
+  isStartingPreview.value = true;
+  try {
+    const job = await startImportJob(jobId, selectedRows);
+    closePreview();
     await refreshJobs();
-    if (job.status === 'QUEUED') {
-      Swal.fire({
-        icon: 'success',
-        title: 'เริ่มงานแล้ว!',
-        text: 'ระบบกำลังนำเข้านักเรียนเบื้องหลัง — ดูความคืบหน้า (หลอดเปอร์เซ็นต์) ใน Queue List',
-        timer: 2500,
-        showConfirmButton: false,
-      });
-    }
+    Swal.fire({
+      icon: 'success',
+      title: 'เริ่มนำเข้าแล้ว!',
+      text: `นำเข้า ${selectedRows.length} แถว (จาก ${job.total_rows} แถวในไฟล์) — ระบบกำลังทำงานเบื้องหลัง ดูความคืบหน้าใน Queue List`,
+      timer: 3000,
+      showConfirmButton: false,
+    });
   } catch (e) {
     Swal.fire({ icon: 'error', title: 'เริ่มงานไม่สำเร็จ', text: errorMessage(e) });
   } finally {
-    isStartingJobId.value = null;
+    isStartingPreview.value = false;
   }
 }
 
@@ -391,14 +407,24 @@ onBeforeUnmount(stopPolling);
         class="w-full rounded-lg bg-brand py-3 font-medium text-white transition hover:bg-brand-strong disabled:opacity-50"
       >
         <span v-if="isUploading" class="mr-1 inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent align-[-2px]"></span>
-        {{ isUploading ? 'กำลังตรวจสอบและอัปโหลดเข้า Queue...' : 'อัปโหลดเข้า Queue' }}
+        {{ isUploading ? 'กำลังอ่านไฟล์และเตรียมผลตรวจสอบ...' : 'อัปโหลดและตรวจสอบ (Dry Run)' }}
       </button>
       <p class="text-xs text-ink-3">
-        <i class="bi bi-arrow-clockwise mr-1"></i>
-        อัปโหลดเสร็จ ไฟล์จะถูกส่งเข้า <b class="text-stone-600">Queue</b> ทันที — ไม่ต้องค้างหน้านี้รอ
-        จากนั้นกด <b class="text-stone-600">"เริ่มเดี๋ยวนี้"</b> ใน Queue List เพื่อสั่งให้ระบบทำงานเบื้องหลัง
+        <i class="bi bi-clipboard-check mr-1"></i>
+        อัปโหลดเสร็จ ระบบจะแสดง <b class="text-stone-600">ผลตรวจสอบ (Dry Run)</b> ว่าใครจะถูกเพิ่ม/แก้/ย้าย
+        — ยังไม่เขียนข้อมูลจนกว่าจะกด <b class="text-stone-600">"ยืนยันนำเข้า"</b>
+        (ถ้าตำแหน่งในช่องว่าง ระบบจะใช้ตำแหน่งเดิมของคนนั้น)
       </p>
     </div>
+
+    <!-- 🔍 แผง Dry Run — แสดงหลังอัปโหลด (หรือกด "ดูตัวอย่าง") ยังไม่เขียน DB -->
+    <ImportPreviewPanel
+      v-if="preview"
+      :preview="preview"
+      :is-starting="isStartingPreview"
+      @confirm="handleConfirmPreview"
+      @close="closePreview"
+    />
 
     <!-- ขั้นตอนที่ 2: Queue List + Progress Bar -->
     <div class="mt-5 rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
@@ -540,27 +566,19 @@ onBeforeUnmount(stopPolling);
                   <span class="font-semibold text-stone-500">{{ job.skipped_count }}</span>
                 </td>
                 <td class="px-4 py-3 text-right">
-                  <!-- รอเริ่มงาน → ปุ่มเริ่มเดี๋ยวนี้ -->
+                  <!-- PENDING / FAILED → เปิด Dry Run เพื่อตรวจและเลือกแถวก่อนเริ่ม -->
                   <button
-                    v-if="job.status === 'PENDING'"
-                    @click="handleStart(job.id)"
-                    :disabled="isStartingJobId !== null"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 min-h-11 py-2 text-xs font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
-                  >
-                    <span v-if="isStartingJobId === job.id" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
-                    <i v-else class="bi bi-play-fill"></i>
-                    เริ่มเดี๋ยวนี้
-                  </button>
-                  <!-- ล้มเหลว → ลองใหม่ -->
-                  <button
-                    v-else-if="job.status === 'FAILED'"
-                    @click="handleStart(job.id)"
-                    :disabled="isStartingJobId !== null"
+                    v-if="job.status === 'PENDING' || job.status === 'FAILED'"
+                    @click="openPreview(job.id)"
+                    :disabled="isPreviewLoading"
                     class="inline-flex items-center gap-1.5 rounded-lg border border-brand/30 bg-white px-3.5 min-h-11 py-2 text-xs font-semibold text-brand transition hover:bg-brand/5 disabled:opacity-50"
                   >
-                    <span v-if="isStartingJobId === job.id" class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"></span>
-                    <i v-else class="bi bi-arrow-counterclockwise"></i>
-                    ลองใหม่
+                    <span
+                      v-if="isPreviewLoading && previewJobId === job.id"
+                      class="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent"
+                    ></span>
+                    <i v-else class="bi bi-search"></i>
+                    ดูตัวอย่าง
                   </button>
                   <!-- กำลังทำงาน/รอ worker → spinner -->
                   <span v-else-if="isImportJobRunning(job.status)" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
