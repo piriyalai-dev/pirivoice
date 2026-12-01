@@ -230,12 +230,17 @@ def normalize_container(listing: dict, inspect: Optional[dict], stats: Optional[
 
 
 def parse_system_df(data: Optional[dict]) -> Optional[dict]:
-    """docker system df → 4 ก้อน (รองรับทั้ง API 1.52 <usage> และ legacy lists)"""
+    """docker system df → 4 ก้อน (รองรับ usage block + legacy lists)
+
+    ⚠️ Docker 29 ตอบ key **เอกพจน์** (`ImageUsage`/`ContainerUsage`/`VolumeUsage`/
+       `BuildCacheUsage`) ไม่ใช่พหูพจน์แบบที่เอกสาร 1.52 เขียน — เจอของจริง 1 ธ.ค. 2026
+       (อ่านแค่พหูพจน์ ⇒ ตกไป legacy ที่บวก Size ของทุก image ซ้ำ layer = 290 GB แทน 47 GB)
+    """
     if not data:
         return None
 
     def _usage(key: str, legacy_size, legacy_reclaim, legacy_count):
-        u = data.get(key)
+        u = data.get(key) or data.get(key.replace("Usage", "sUsage"))  # ImageUsage / ImagesUsage
         if isinstance(u, dict) and u:
             return {
                 "bytes": u.get("TotalSize"),
@@ -249,8 +254,12 @@ def parse_system_df(data: Optional[dict]) -> Optional[dict]:
     volumes = data.get("Volumes") or []
     build = data.get("BuildCache") or []
 
-    images_size = sum(i.get("Size") or 0 for i in images)
-    images_reclaim = sum(i.get("Size") or 0 for i in images if (i.get("Containers") in (0, -1)))
+    # legacy: LayersSize คือขนาดรวมหลังหัก layer ที่แชร์กัน (ห้ามบวก Size ทุก image)
+    images_size = data.get("LayersSize") or sum(i.get("Size") or 0 for i in images)
+    images_reclaim = min(
+        sum(i.get("Size") or 0 for i in images if (i.get("Containers") in (0, -1)) or (i.get("Containers") or 0) <= 0),
+        images_size,
+    )
     containers_size = sum(c.get("SizeRw") or 0 for c in containers)
     containers_reclaim = sum(c.get("SizeRw") or 0 for c in containers if c.get("State") != "running")
     volumes_size = sum((v.get("UsageData") or {}).get("Size") or 0 for v in volumes)
@@ -262,8 +271,8 @@ def parse_system_df(data: Optional[dict]) -> Optional[dict]:
     build_reclaim = sum(b.get("Size") or 0 for b in build if not b.get("InUse"))
 
     return {
-        "images": _usage("ImagesUsage", images_size, images_reclaim, len(images)),
-        "containers": _usage("ContainersUsage", containers_size, containers_reclaim, len(containers)),
-        "volumes": _usage("VolumesUsage", volumes_size, volumes_reclaim, len(volumes)),
+        "images": _usage("ImageUsage", images_size, images_reclaim, len(images)),
+        "containers": _usage("ContainerUsage", containers_size, containers_reclaim, len(containers)),
+        "volumes": _usage("VolumeUsage", volumes_size, volumes_reclaim, len(volumes)),
         "build_cache": _usage("BuildCacheUsage", build_size, build_reclaim, len(build)),
     }

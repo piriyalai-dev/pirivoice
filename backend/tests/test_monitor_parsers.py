@@ -239,3 +239,23 @@ def test_exited_container_does_not_report_stale_health():
     assert c["health"] is None
     assert c["exit_code"] == 137
     assert c["oom_killed"] is True
+
+
+def test_system_df_docker29_singular_usage_keys():
+    """ของจริงจาก Docker 29: ImageUsage (เอกพจน์) + LayersSize — ห้ามบวก Size ทุก image เอง"""
+    data = {
+        "LayersSize": 47_029_830_153,
+        "ImageUsage": {"ActiveCount": 66, "Reclaimable": 29_701_966_942,
+                       "TotalCount": 520, "TotalSize": 47_029_830_153},
+        "ContainerUsage": {"ActiveCount": 40, "Reclaimable": 5_357_568,
+                           "TotalCount": 176, "TotalSize": 289_681_408},
+        "VolumeUsage": {"ActiveCount": 16, "Reclaimable": 117_264_099,
+                        "TotalCount": 22, "TotalSize": 570_630_194},
+        "BuildCacheUsage": {"Reclaimable": 34_445_125_918,
+                            "TotalCount": 490, "TotalSize": 36_107_086_240},
+        "Images": [{"Size": 1_010_652_530, "Containers": 6}],
+    }
+    out = parse_system_df(data)
+    assert out["images"] == {"bytes": 47_029_830_153, "reclaimable": 29_701_966_942, "count": 520}
+    assert out["build_cache"]["bytes"] == 36_107_086_240
+    assert out["containers"]["count"] == 176
