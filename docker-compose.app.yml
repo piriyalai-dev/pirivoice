@@ -17,6 +17,11 @@ services:
       # 🔗 SSO (IdP) — ออก ticket ให้ Pixel · ว่าง = ปิด SSO · ตั้งผ่าน secret ใน .env
       - SSO_INTERNAL_SECRET=${SSO_INTERNAL_SECRET:-}
       - SSO_PIXEL_ORIGIN=${SSO_PIXEL_ORIGIN:-https://pixel.pirivoice.com}
+      # 🖥️ server monitoring — backend คุยกับ collector (service `monitor`) เท่านั้น
+      #    ⚠️ ไม่มี secret = อ่านค่าสดไม่ได้ แต่หน้าเว็บยังใช้ข้อมูลย้อนหลังจาก DB ได้
+      - MONITOR_COLLECTOR_URL=${MONITOR_COLLECTOR_URL:-http://monitor:9101}
+      - MONITOR_SECRET=${MONITOR_SECRET:-}
+      - MONITOR_LOGS_SCOPE=${MONITOR_LOGS_SCOPE:-env}
     volumes:
       - imports_data:/data/imports
       - media_data:/data/media
@@ -109,6 +114,103 @@ services:
       # ⚠️ ถ้าจะเพิ่ม replica ในอนาคต ต้องรู้ว่า `FOR UPDATE SKIP LOCKED` รองรับอยู่แล้ว
       #    แต่ `unique=True` ของ ARQ cron จะทำให้มีตัวเดียวได้ cron — ตัวอื่นว่าง
       replicas: 1
+      restart_policy:
+        condition: any
+      update_config:
+        parallelism: 1
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        order: start-first
+
+  # 🐳 Docker socket proxy (read-only) — ให้ collector อ่าน Docker API ได้
+  #    โดยไม่ต้อง mount docker.sock เข้า container ที่รับ input จากผู้ใช้
+  # ⚠️ เปิดเฉพาะ GET ที่จำเป็น — POST/START/STOP/EXEC ปิดหมด (อ่านอย่างเดียว)
+  # ⚠️ อยู่บน shared_network เท่านั้น (ไม่มี traefik label) — backend เข้าถึงผ่าน collector
+  docker_socket_proxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
+    environment:
+      - CONTAINERS=1
+      - IMAGES=1
+      - INFO=1
+      - SYSTEM=1
+      - LOGS=1
+      - VERSION=1
+      # ทุกอย่างที่เหลือ = 0 (proxy default 0 อยู่แล้ว — ระบุให้เห็นเจตนา)
+      - POST=0
+      - EXEC=0
+      - ALLOW_RESTARTS=0
+      - ALLOW_START=0
+      - ALLOW_STOP=0
+      - BUILD=0
+      - COMMIT=0
+      - CONFIGS=0
+      - DISTRIBUTION=0
+      - NETWORKS=0
+      - NODES=0
+      - PLUGINS=0
+      - SECRETS=0
+      - SERVICES=0
+      - SESSION=0
+      - SWARM=0
+      - TASKS=0
+      - VOLUMES=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - shared_network
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: any
+
+  # 🖥️ Monitor collector — อ่าน metric host (/proc) + Docker ทุก container ในเครื่อง
+  #    (ไม่จำกัดเฉพาะ stack ของ env นี้ — หน้าเว็บต้องการเห็นทุกอย่างบนเครื่อง)
+  # ⚠️ image เดียวกับ backend → โค้ด/เวอร์ชันไปพร้อมกัน (pull_all.sh ไม่ต้องแก้)
+  # ⚠️ bind mount /proc, /, /run ของ host แบบ read-only — ห้ามใช้ pid: host / network_mode: host
+  #    (ไม่รองรับใน swarm stack mode)
+  monitor:
+    image: pirivoice-${ENV_NAME}-backend:${IMAGE_TAG:-latest}
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${ENV_NAME}_infra_db:5432/${POSTGRES_DB}
+      - REDIS_URL=redis://${ENV_NAME}_infra_redis:6379/0
+      - MONITOR_SECRET=${MONITOR_SECRET:-}
+      - MONITOR_ENV_NAME=${ENV_NAME}
+      - MONITOR_LOGS_SCOPE=${MONITOR_LOGS_SCOPE:-env}
+      - DOCKER_PROXY_URL=http://docker_socket_proxy:2375
+      - MONITOR_BACKEND_HEALTH_URL=http://backend:8000/health
+      - MONITOR_HOST_PROC=/host/proc
+      - MONITOR_HOST_ROOT=/host/root
+      - MONITOR_HOST_RUN=/host/run
+    volumes:
+      - type: bind
+        source: /proc
+        target: /host/proc
+        read_only: true
+      - type: bind
+        source: /
+        target: /host/root
+        read_only: true
+      - type: bind
+        source: /run
+        target: /host/run
+        read_only: true
+    networks:
+      - shared_network
+    command: ["python", "-m", "monitor.main"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9101/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
       restart_policy:
         condition: any
       update_config:

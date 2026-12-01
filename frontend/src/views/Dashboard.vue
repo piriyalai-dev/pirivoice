@@ -24,6 +24,8 @@ import {
   type DashboardTraffic,
 } from '@/services/dashboard';
 import StatusStackedBar from '@/components/StatusStackedBar.vue';
+import SystemHealthStrip from '@/components/system/SystemHealthStrip.vue';
+import { useAuthStore } from '@/stores/auth';
 import AppCard from '@/components/ui/AppCard.vue';
 import AppButton from '@/components/ui/AppButton.vue';
 import AppEmptyState from '@/components/ui/AppEmptyState.vue';
@@ -36,6 +38,7 @@ import { CHART_BRAND, CHART_BRAND_FILL, CHART_INK, CHART_INK_FILL, NEUTRAL_RAMP 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Tooltip, Legend, Filler);
 
 // ===== ข้อมูล + การโหลด =====
+const authStore = useAuthStore();
 const data = ref<DashboardSummary | null>(null);
 const isLoading = ref(true);
 const error = ref('');
@@ -462,6 +465,9 @@ const hasTrafficData = computed(
           </div>
         </div>
       </div>
+
+      <!-- 🩺 System Health Strip — admin เท่านั้น (ข้อมูลฉากหลัง ไม่แย่งพื้นที่เรื่องร้องเรียน) -->
+      <SystemHealthStrip v-if="authStore.isAdmin" />
 
       <!-- ===== 3 หมวดหลัก — แยกการ์ดชัดเจน ===== -->
       <section

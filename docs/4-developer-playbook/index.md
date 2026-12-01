@@ -27,6 +27,7 @@
 | รู้ว่าตารางใดมีคอลัมน์ใด และ index ใดห้ามลบ | [โครงสร้างฐานข้อมูล](database-schema.md) |
 | เรียก endpoint หรือตรวจว่า endpoint หนึ่งต้องมีสิทธิ์ใด | [API Reference](api-reference.md) |
 | เข้าใจคิว import, push, quiet hours และ SSE | [งานเบื้องหลัง การแจ้งเตือน และ push](background-jobs-and-push.md) |
+| ดูแล collector/หน้า "สถานะเซิร์ฟเวอร์" (ทุก container, retention, rollback) | [การเฝ้าระวังเซิร์ฟเวอร์](server-monitoring.md) |
 | สร้างหน้าจอใหม่ให้เข้ากับระบบเดิม | [มาตรฐาน UI/UX](ui-ux-design-standards.md) |
 | ตรวจว่าการแก้โค้ดผ่านกฎของโปรเจกต์ | [มาตรฐานการเขียนโค้ด](coding-standards-rules.md) |
 | รันเทสต์ สร้าง image และ deploy | [การทดสอบและการนำขึ้นระบบ](testing-and-deployment.md) |

@@ -32,6 +32,7 @@ from routers import public_router
 from routers import version_router
 from routers import sso_router
 from routers import special_account_router
+from routers import monitor_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -184,6 +185,8 @@ app.include_router(sso_router.router, prefix="/api")
 app.include_router(sso_router.internal_router, prefix="/api")
 # 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — /api/special-accounts/*
 app.include_router(special_account_router.router, prefix="/api")
+# 🖥️ สถานะเซิร์ฟเวอร์ (admin-only) — /api/monitor/* ข้อมูลจาก collector + monitor_* tables
+app.include_router(monitor_router.router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])

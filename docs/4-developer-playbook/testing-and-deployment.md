@@ -275,3 +275,15 @@ git log --oneline -3
 และตรวจว่าเครือข่าย `app-internal-${ENV_NAME}` มีอยู่จริง
 
 บทที่เกี่ยวข้อง: [สถาปัตยกรรมภายใน](architecture-internals.md) · [มาตรฐานการเขียนโค้ด](coding-standards-rules.md) · [งานเบื้องหลัง การแจ้งเตือน และ push](background-jobs-and-push.md) · [คู่มือผู้ดูแลระบบ](../3-admin-guide/index.md)
+
+## Rollback หลังมี collector (runtime monitoring)
+
+ภาพเก่าก่อนฟีเจอร์นี้ **ไม่มีโมดูล `monitor`** ⇒ ถ้าถอยด้วย `rollback.sh <tag>` โดยใช้
+compose ปัจจุบัน service `monitor` จะ crashloop (command `python -m monitor.main` ไม่มี)
+
+- ทางที่ปลอดภัย: `docker service rm ${ENV_NAME}_app_monitor ${ENV_NAME}_app_docker_socket_proxy`
+  หลัง rollback (หรือ checkout `docker-compose.app.yml` ของ tag นั้นก่อนรัน `rollback.sh`)
+- **ไม่ต้องถอย DB** — migration 036 เป็น additive (`CREATE TABLE IF NOT EXISTS`)
+  ตารางที่เหลือไม่มีใครใช้ = ไม่มีผลต่อระบบ
+- ตรวจหลังจาก deploy ใหม่: `docker service ls | grep -E 'monitor|socket_proxy'`
+  และดู runbook ใน [การเฝ้าระวังเซิร์ฟเวอร์](server-monitoring.md)

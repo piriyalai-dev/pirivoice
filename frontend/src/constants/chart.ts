@@ -43,3 +43,23 @@ export const NEUTRAL_RAMP = [
   '#D2D4D9',
   '#E7E7EA', // line
 ] as const
+
+/**
+ * 🖥️ หน้าสถานะเซิร์ฟเวอร์ — สีของกราฟ telemetry
+ *
+ * ⚠️ ใช้ "สีเฉพาะความหมายสถานะ" ตามหลัก Calm Observability:
+ *   - เส้นหลัก/CPU รวม = หมึก (`CHART_INK`) · ชั้นรอง = เทา
+ *   - iowait = อำพัน · steal/OOM/5xx = แดง (เฉพาะตอนเป็นปัญหา)
+ *   - เสียวมิเตอร์ที่แสดง "ปกติ" ใช้ `CHART_OK`
+ */
+export const CHART_WARN = '#B45309' // tailwind: warn.DEFAULT
+export const CHART_DANGER = '#DC2626' // tailwind: danger.DEFAULT
+export const CHART_OK = '#15803D' // tailwind: ok.DEFAULT
+export const CHART_OK_BRIGHT = '#10B981' // tailwind: ok.bright
+/** เทากลางสำหรับชั้น system/irq (ไม่ใช่สถานะ) */
+export const CHART_SERIES_SUB = '#8A8F98'
+/** เส้นอ้างอิงเกณฑ์เตือน (85%/vCPU) — แดงจาง 1px dashed */
+export const CHART_THRESHOLD = 'rgba(185, 28, 28, 0.35)'
+/** พื้น terminal ของ log viewer (#18181B = zinc-950) */
+export const CHART_TERMINAL = '#18181B'
+export const CHART_TERMINAL_FG = '#E4E4E7'

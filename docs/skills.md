@@ -3603,3 +3603,60 @@
   - `import_planner` ห้าม import `import_service` (circular) — helper แปลงเซลล์
     (`cell_to_str`/`to_int`) ย้ายมาอยู่ planner แล้วให้ service import กลับ
 - **Date Added:** 2026-12-01
+
+### 🖥️ Server monitoring (036) — Swarm stack ไม่มี `pid: host` ⇒ อ่าน metric host ผ่าน bind mount /proc
+
+- **Context/Problem:** ต้องการ metric ระดับเครื่อง (CPU/RAM/disk/net/TCP/OOM) จากใน container
+  ของ collector ที่รันเป็น Swarm service — ทางที่คุ้นคือ `pid: host` หรือ `network_mode: host`
+  เพื่ออ่าน /proc/stat ของ host ตรง ๆ
+- **Root Cause / กับดัก:**
+  - **`docker stack deploy` ไม่รองรับ `pid: host` และ `network_mode: host`** (เป็น option ของ
+    compose ปกติ) ⇒ compose ที่ใช้ได้ในเครื่อง dev จะถูกเมินเงียบ ๆ ตอนขึ้น stack
+  - container จึงมี /proc ของตัวเอง (PID namespace แยก) และ **psutil อ่าน host ไม่ได้**
+  - `/` ที่ bind แบบ ro ไม่ได้พา submount ของ `/proc`, `/run` มาเสมอ
+- **Correct Pattern/Solution:**
+  - bind 3 จุดแยกกัน: `/proc:/host/proc:ro`, `/:/host/root:ro`, `/run:/host/run:ro`
+    แล้ว parse ไฟล์เอง (pure function ใน `backend/monitor/procs.py` — unit test ได้โดยไม่ต้องมี host)
+  - ตรวจตอน start ว่า `/host/proc/1/comm` เป็น `systemd/init` ไม่ใช่ process ของ collector
+    เอง (`monitor/main.py`) — ถ้าอ่านได้ค่าแปลกให้ log error ชัด ๆ
+  - ค่า rate (CPU%, IO, net) คำนวณจาก delta ของสอง snapshot + `elapsed` จริง **ไม่ใช่ tick คงที่**
+    (tick อาจยืดเมื่อ Docker API ตอบช้า) และตัวนับรีเซ็ต ⇒ คืน `None` ไม่ใช่ค่าติดลบ
+- **Date Added:** 2026-12-01
+
+### 🔒 Docker socket ให้อ่านอย่างเดียว — backend ห้ามถือ socket แม้แต่ใน replica เดียว
+
+- **Context/Problem:** หน้า /app/system ต้องเห็น container ทุกตัวบนเครื่อง (รวม exited/OOM)
+  แต่ backend มีช่องโหว่ PHP/Python ทั่วไปได้ง่ายกว่า service ที่รับข้อมูลจากผู้ใช้
+- **Root Cause / กับดัก:**
+  - mount `/var/run/docker.sock` เข้า container = ให้สิทธิ์ root ของ host ทันที (ใครควบคุม
+    process นั้นยึดเครื่องได้) — แม้ mount แบบ `:ro` ก็ยังสั่ง API ได้
+  - container ที่ exited แล้ว `docker stats` ตอบ 404/409 ⇒ ถ้าไม่ skip จะทำให้ snapshot ล้มทั้งก้อน
+- **Correct Pattern/Solution:**
+  - เพิ่ม `docker_socket_proxy` (tecnativa) บน shared_network เท่านั้น เปิดเฉพาะ
+    `CONTAINERS/IMAGES/INFO/SYSTEM/LOGS/VERSION` และปิด `POST`, `EXEC`, `ALLOW_START/STOP/RESTARTS`
+  - service `monitor` (collector) เป็นผู้เดียวที่คุยกับ proxy · backend คุยกับ collector
+    ผ่าน HTTP + header `X-Monitor-Secret` (ว่าง = 503 fail-closed)
+  - endpoint log/inspect ของ collector บังคับ `MONITOR_LOGS_SCOPE=env` โดยปกติ — แสดง container
+    ทุกตัวได้ แต่ดู log/inspect ข้ามโปรเจกต์บนเครื่องเดียวกันเฉพาะเมื่อตั้ง `all` (กัน admin
+    โรงเรียนอ่าน log ของ pixelstand)
+  - inspect ที่ส่งออก **ตัดค่า env ทิ้ง** เหลือเฉพาะชื่อ key — secret ต้องไม่ผ่านหน้าเว็บ
+- **Date Added:** 2026-12-01
+
+### 📈 หน้าสถานะเซิร์ฟเวอร์ — asyncpg คืน jsonb เป็น str · REAL ปัดเศษ · polling ต้อง `noCache`
+
+- **Context/Problem:** API monitoring อ่านจาก DB แล้วส่งเข้า Pydantic; ช่วงแรกค่า
+  `disks`/`tcp`/`per_core` หาย และ CPU 33.3 กลายเป็น 33.299999
+- **Root Cause / กับดัก:**
+  - asyncpg คืน `json`/`jsonb` เป็น **string** ⇒ ต้อง `json.loads` ก่อนส่งออก (หรือประกาศ codec)
+  - คอลัมน์ `REAL` (float4) ไม่เก็บทศนิยมตรง ⇒ assert ด้วย `== 33.3` จะแดง; ใช้ approx
+  - `api.ts` มี query cache สำหรับ GET ⇒ endpoint ที่ poll ทุก 5 วิ ต้องส่ง `{ noCache: true }`
+    ทุกครั้ง ไม่งั้นได้ข้อมูลเก่า + revalidate ซ้อน
+  - docker logs เป็น multiplexed stream 8-byte header (หรือ raw ถ้า TTY) + ANSI + partial frame
+- **Correct Pattern/Solution:**
+  - helper `_jload()` ใน `services/monitor_service.py` แปลง jsonb ทุกจุด
+  - collector เขียน JSON เป็น string + cast `$n::jsonb`; rollup ใช้ `date_bin` + `ON CONFLICT DO NOTHING`
+    ภายใต้ `pg_advisory_xact_lock`
+  - log demux + strip ANSI + utf-8 replace อยู่ใน `monitor/logstream.py` (unit test ครอบ frame ขาด)
+  - rollback ด้วย image เก่า: โมดูล `monitor` ไม่มีในภาพเก่า ⇒ ต้อง `docker service rm`
+    service monitor + socket proxy (หรือ checkout compose เก่า) ก่อน `rollback.sh`
+- **Date Added:** 2026-12-01

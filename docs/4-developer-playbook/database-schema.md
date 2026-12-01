@@ -816,3 +816,23 @@ index ที่เป็น partial unique ทั้งหมดมีเงื�
 👉 **วิธีแก้:** unique เป็น partial เฉพาะแถวที่ `deleted_at IS NULL` เมื่อยกเลิกโหวตแล้วโหวตใหม่ ระบบจะสร้างแถวใหม่หรือกู้แถวเดิมตาม service
 
 บทที่เกี่ยวข้อง: [สถาปัตยกรรมภายใน](architecture-internals.md) · [API Reference](api-reference.md) · [งานเบื้องหลัง การแจ้งเตือน และ push](background-jobs-and-push.md)
+
+## Server monitoring — ตาราง `monitor_*` (migration 036)
+
+ตารางแยกจากโดเมนธุรกิจทั้งหมด (**ไม่มี FK**) — collector เขียน, backend อ่าน
+· additive ล้วน ⇒ rollback image ได้โดยไม่ต้องถอย schema
+
+| ตาราง | เก็บอะไร | retention |
+|---|---|---|
+| `monitor_host_samples` | host ทุก 10 วิ (cpu per-core, mem/swap, disks/net jsonb, tcp, fd, oom) | raw 25 ชม. |
+| `monitor_host_rollups` | ค่าเฉลี่ย `resolution_min=1` (8 วัน) และ `=15` (31 วัน) | ตาม tier |
+| `monitor_container_samples` | ทุก container ทุก 30 วิ (state, exit, oom, cpu, mem, net, pids) | raw 25 ชม. |
+| `monitor_container_rollups` | ค่าเฉลี่ย `resolution_min=5` ต่อ container | 31 วัน |
+| `monitor_docker_df_samples` | `docker system df` 4 ก้อน + reclaimable | 31 วัน |
+| `monitor_probe_samples` | probe backend `/health` (latency) | 31 วัน |
+| `monitor_events` | restart / oom_kill / state_change | 90 วัน |
+| `monitor_host_info` | แถวเดียว id=1 — payload OS/kernel/CPU/Docker | แถวเดียว |
+
+index: `idx_monitor_container_samples_container (container_id, ts DESC)`,
+`idx_monitor_events_ts (ts DESC)` · retention/rollup ทำใน `monitor/rollups.py`
+ภายใต้ `pg_advisory_xact_lock(hashtext('piri_monitor_retention'))`

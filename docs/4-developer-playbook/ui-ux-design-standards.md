@@ -258,3 +258,18 @@ format เฉพาะไฟล์ที่แก้เท่านั้น
 👉 **วิธีแก้:** อย่าเขียนเงื่อนไขในเทมเพลต ให้ใส่ `permission` หรือ `councilOnly` ใน `constants/nav.ts` และตรวจว่า route มี guard ฝั่ง router ด้วย เพราะการซ่อนเมนูไม่ใช่การป้องกัน
 
 บทที่เกี่ยวข้อง: [มาตรฐานการเขียนโค้ด](coding-standards-rules.md) · [สถาปัตยกรรมภายใน](architecture-internals.md) · [คู่มือผู้ใช้](../1-user-guide/index.md)
+
+## Calm Observability — หลักของหน้า `/app/system`
+
+หน้า monitoring เป็นหน้าเดียวที่รับข้อมูลหนาแน่นระดับวิศวกรรม แต่ต้องไม่ฉีกภาษาภาพของแอป
+
+- **Monochrome by default, semantic by exception** — เส้นกราฟหลักใช้ `ink`/`NEUTRAL_RAMP`,
+  ใช้สี `ok-*`/`warn`/`danger`/`brand` เฉพาะเมื่อความหมายคือสถานะ (ปกติ/หน่วง/วิกฤต)
+- **ห้าม radial gauge/เข็มไมล์** — ใช้ `SegmentedBar` (linear) + `Sparkline` SVG
+- **ตัวเลขทุกตัว `tabular-nums`** · identifier/endpoint/container/image ใช้ `font-mono`
+- **หน่วยจางกว่าเลข** (เช่น `42.8` 24px ตามด้วย `%` 13px) — ใน `KpiCard`
+- **พื้นเข้มข้อยกเว้นเดียว** — `terminal` (#18181B) เฉพาะกล่อง log ใน drawer
+- **CLS = 0** — skeleton สูงเท่าการ์ดจริง · stale = คงข้อมูลเดิม + `opacity-70` + แบนเนอร์
+- **hover-pause** — เอาเมาส์ชี้กราฟ/ตาราง ให้หยุด polling ชั่วคราว (ผู้ใช้อ่านอยู่)
+- **crosshair ตรงกันทุกกราฟ** ในแท็บเดียว — ใช้ `labels` ชุดเดียวกันจาก backend
+- แท็บ 5 ตัวใช้ `AppChip` row (ไม่ใช่ `AppTabs` ที่จำกัด 4 ตัว)

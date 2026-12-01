@@ -127,7 +127,56 @@ commit แรก `1557490` 8 ส.ค. 2026 — Initial commit 99 ไฟล์ 15
 
 ---
 
-## [Unreleased] — ยังไม่ตัดเวอร์ชัน
+## [Unreleased] — ระบบตรวจสอบสถานะเซิร์ฟเวอร์ (Phase 1–2)
+
+**บริบท ณ ตอนนั้น** — ดูสุขภาพเครื่องต้อง SSH เข้า `pirivoice-prod` แล้วรัน `btop`,
+`docker stats`, `docker system df`, `df -h`, `ss` เอง ทุกครั้ง · เครื่องเดียวรันหลายระบบ
+พร้อมกัน — PIRIvoice production/staging, pixelstand (card-stunt) production/staging,
+traefik — และมี container `Exited (137)` ค้างเป็นจำนวนมากจาก redeploy ที่ผ่านมา
+จนแยกไม่ออกว่าตัวไหนตายจริง · `docker system df` เผยว่า image (reclaimable ~29 GB)
+กับ build cache (~33 GB) กินพื้นที่มหาศาลโดยไม่มีใครเห็น
+
+**สิ่งที่ทำ**
+
+- **collector service `monitor`** — ใช้ image เดียวกับ backend (`python -m monitor.main`)
+  อ่าน `/host/proc` (bind ro) + Docker API ผ่าน `docker_socket_proxy` (tecnativa, read-only)
+  แล้วเสิร์ฟ snapshot สดพอร์ต 9101 ภายใน `shared_network` เท่านั้น + เขียนประวัติลง DB
+- **ตาราง `monitor_*` 8 ตาราง** (migration 036, additive) — host samples/rollup,
+  container samples/rollup, docker df, probe, events, host info · retention 3 ชั้น
+  (raw 10 วิ 25 ชม. → 1 นาที 8 วัน → 15 นาที 31 วัน)
+- **API admin-only `/api/monitor/*` 9 endpoint** — snapshot, health (แถบ dashboard),
+  host series ตามช่วงเวลา, containers (ทุก stack บนเครื่อง), inspect/logs, docker storage,
+  events · fallback ข้อมูลล่าสุดจาก DB + `stale` เมื่อ collector ตาย
+- **หน้า `/app/system`** (เมนูใหม่กลุ่ม "ระบบ") — Triage hero, แถบคุมช่วงเวลา/Live pill,
+  แท็บภาพรวมเครื่อง (CPU/mem/swap/disk/net/FD/NTP + กราฟ crosshair), แท็บ Docker
+  (ทุก container จัดกลุ่มตาม stack + docker system df + drawer 3 แท็บพร้อม log viewer),
+  แท็บ APM/DB/งานเบื้องหลังเป็น placeholder ของ Phase 3–4
+- **แถบ System Health บน dashboard** (admin) — CPU/RAM/ดิสก์/p95 ของ backend + sparkline
+  คลิกไปหน้าเต็ม
+- **เทสต์** — parser /proc + log demux (unit), retention/rollup SQL, admin gate ทุก endpoint,
+  fallback เมื่อ collector ล่ม, series ตาม window, frontend polling/format/nav
+
+**ตัดสินใจเพราะ** — เลือก collector ตัวเล็ก + PostgreSQL ที่มีอยู่ แทน VictoriaMetrics/Prometheus
+เพราะแรมจำกัดและไม่ต้องติดตั้งสแต็กใหม่ · backend ไม่ถือ docker.sock แม้แต่ตัวเดียว
+· แสดง **ทุก container บนเครื่อง** (ไม่กรองเฉพาะ env นี้) ตามความต้องการใช้งานจริง —
+คนดูแลเครื่องเดียวกันอยากเห็น pixelstand/traefik/exited ไปพร้อมกัน · ใช้ polling 5 วิ
+แทน SSE เพื่อความเรียบง่ายและทดสอบได้ (อัปเกรดได้ภายหลังโดยไม่แตะ schema)
+· ดู log/inspect จำกัดเฉพาะ stack ของ env ตัวเองเป็นค่าเริ่มต้น กัน admin โรงเรียน
+อ่าน log ของโปรเจกต์อื่น · ประวัติอยู่ใน DB หลักเพราะมี backup อยู่แล้ว
+
+**เทคโนโลยีที่เปลี่ยน/ลอง** — `tecnativa/docker-socket-proxy` แบบ GET-only · bind mount
+`/proc`, `/`, `/run` ของ host แบบ read-only (Swarm stack ไม่รองรับ `pid: host`) ·
+parse /proc เอง (CPU/disk/net/TCP/OOM) · demux Docker log stream 8-byte frame ·
+rollup SQL ด้วย `date_bin` + `pg_advisory_xact_lock` · chart.js plugin เส้น threshold
+และ crosshair ตรงกันทุกกราฟ · token `terminal` (#18181B) ข้อยกเว้นเดียวของพื้นเข้ม
+
+**บทเรียน** — ดู `docs/skills.md` หัวข้อ Server monitoring (Swarm/pid, socket proxy,
+jsonb/REAL/polling); rollback ด้วย image เก่าต้องลบ service `monitor`/`docker_socket_proxy`
+ก่อน เพราะโมดูลไม่มีในภาพเก่า (schema additive ถอยได้ ไม่ต้องแตะ DB)
+
+**Migration:** 036_monitor_foundation — ตาราง `monitor_host_samples`, `monitor_host_rollups`,
+`monitor_container_samples`, `monitor_container_rollups`, `monitor_docker_df_samples`,
+`monitor_probe_samples`, `monitor_events`, `monitor_host_info` (additive — rollback-safe)
 
 ## [2.6.0] — 2026-12-01 — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
 

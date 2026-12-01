@@ -30,6 +30,19 @@ SCOPE_ALL_ROLES = {"admin", "teacher_council", "council_president"}
 SCOPE_LEVEL_ROLES = {"teacher"}
 
 
+async def assert_admin(pool: asyncpg.Pool, user_id: int) -> None:
+    """🖥️ ด่าน admin ของฟีเจอร์ระดับเครื่อง (server monitoring)
+
+    ใช้ตรรกะเดียวกับ `_require_admin` ใน routers/special_account_router.py:
+    ต้องเป็น is_admin **และ** scope เป็น super/all (SUPER_ADMIN_ID / special account /
+    แถว students ที่ active และ is_admin)
+    """
+    async with pool.acquire() as conn:
+        scope = await get_access_scope(conn, user_id)
+    if not (scope["scope"] in ("super", "all") and scope["is_admin"]):
+        raise ForbiddenError("ต้องเป็นผู้ดูแลระบบเท่านั้น")
+
+
 async def get_special_authority(conn: asyncpg.Connection, user_id: int) -> Optional[dict]:
     """
     อ่าน authority ของ **บัญชีพิเศษ** (users.account_type = 'special') — ครู/ผู้ดูแล/บุคลากร
