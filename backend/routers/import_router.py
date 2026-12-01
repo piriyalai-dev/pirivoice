@@ -15,7 +15,7 @@ from core.config import settings
 from core.dependencies import get_db_pool, get_current_user
 from core.rbac import require_permission_anywhere, get_access_scope
 from core.exceptions import NotFoundError, ForbiddenError, ValidationError, ConflictError, ServiceUnavailableError
-from models.import_schemas import ImportJobOut
+from models.import_schemas import ImportJobOut, ImportPreviewOut, StartImportJobRequest
 from services import import_service
 from services import audit_service
 
@@ -133,13 +133,53 @@ async def upload_student_excel(
     return ImportJobOut.from_db_row(job)
 
 
-@router.post("/start-import-job/{job_id}", response_model=ImportJobOut)
-async def start_import_job(
+@router.get("/import-jobs/{job_id}/preview", response_model=ImportPreviewOut)
+async def preview_import_job(
     job_id: int,
     user_ctx: dict = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ):
-    """กดสั่งรันงาน: ยิง job_id เข้า Redis (ARQ) → worker เริ่มทยอย insert"""
+    """
+    🔍 Dry Run — ดูว่าไฟล์นี้จะเพิ่ม/แก้/ย้าย/ไม่เปลี่ยนใครบ้าง โดย**ยังไม่เขียนอะไรลง DB**
+    ใช้ได้เฉพาะงาน PENDING/FAILED (หลัง COMPLETED ไฟล์ถูกลบ)
+    """
+    uid = user_ctx.get("user_id")
+    if not uid:
+        raise HTTPException(status_code=401, detail="ต้องเข้าสู่ระบบ")
+
+    scope = await _require_manage_students(pool, uid)
+
+    try:
+        result = await import_service.preview_import_job(
+            pool, job_id,
+            access_scope=scope["scope"],
+            access_level=scope.get("level") if scope["scope"] == "level" else None,
+        )
+    except ForbiddenError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except NotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ConflictError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return result
+
+
+@router.post("/start-import-job/{job_id}", response_model=ImportJobOut)
+async def start_import_job(
+    job_id: int,
+    req: StartImportJobRequest | None = None,
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """
+    กดสั่งรันงาน: ยิง job_id เข้า Redis (ARQ) → worker เริ่มทยอย insert
+
+    🌟 body `{selected_rows: [...]}` (ไม่บังคับ) — นำเข้าเฉพาะแถวที่ผู้ใช้เลือกจาก dry-run ·
+       ไม่ส่ง body = ทั้งไฟล์ (client เดิม)
+    """
     uid = user_ctx.get("user_id")
     if not uid:
         raise HTTPException(status_code=401, detail="ต้องเข้าสู่ระบบ")
@@ -153,6 +193,7 @@ async def start_import_job(
             client_source="web",
             access_scope=scope["scope"],
             access_level=scope.get("level") if scope["scope"] == "level" else None,
+            selected_rows=req.selected_rows if req else None,
         )
     except ForbiddenError as e:
         raise HTTPException(status_code=403, detail=str(e))
@@ -160,6 +201,8 @@ async def start_import_job(
         raise HTTPException(status_code=404, detail=str(e))
     except ConflictError as e:
         raise HTTPException(status_code=409, detail=str(e))
+    except ValidationError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except ServiceUnavailableError as e:
         raise HTTPException(status_code=503, detail=str(e))
 

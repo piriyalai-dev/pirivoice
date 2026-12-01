@@ -2,6 +2,7 @@ import api from './api'
 import type {
   BulkMoveResult,
   ImportJob,
+  ImportPreview,
   Room,
   Student,
   StudentCreatePayload,
@@ -68,8 +69,25 @@ export async function uploadStudentExcel(
   })) as ImportJob
 }
 
-export async function startImportJob(jobId: number): Promise<ImportJob> {
-  return (await api.post(`/api/start-import-job/${jobId}`)) as ImportJob
+/**
+ * 🔍 Dry Run — ดูว่าจะเพิ่ม/แก้/ย้าย/ไม่เปลี่ยนใครบ้าง โดยยังไม่เขียน DB
+ * ใช้ได้เฉพาะงาน PENDING/FAILED (หลัง COMPLETED ไฟล์ถูกลบ)
+ */
+export async function previewImportJob(jobId: number): Promise<ImportPreview> {
+  // ห้าม cache — preview ต้องเทียบกับ DB ล่าสุดทุกครั้ง
+  return (await api.get(`/api/import-jobs/${jobId}/preview`, { noCache: true })) as ImportPreview
+}
+
+/**
+ * สั่งเริ่มงานนำเข้า
+ * @param selectedRows row_no ที่ผู้ใช้เลือกจากหน้า dry-run · ไม่ส่ง = นำเข้าทั้งไฟล์ (legacy)
+ */
+export async function startImportJob(
+  jobId: number,
+  selectedRows?: number[],
+): Promise<ImportJob> {
+  const body = selectedRows === undefined ? undefined : { selected_rows: selectedRows }
+  return (await api.post(`/api/start-import-job/${jobId}`, body)) as ImportJob
 }
 
 export async function listImportJobs(): Promise<ImportJob[]> {

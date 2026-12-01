@@ -29,7 +29,6 @@ from core.exceptions import (
 )
 from core.logger import AuditLogger
 from core.queues import IMPORT_QUEUE
-from core.rbac import get_role_permissions, get_role_is_admin
 from models.import_schemas import (
     IMPORT_STATUS_PENDING,
     IMPORT_STATUS_QUEUED,
@@ -40,7 +39,21 @@ from models.import_schemas import (
     CLAIMABLE_STATUS,
 )
 from services import auth_service, year_service
-from services.student_service import map_role_label, SCHOOL_WIDE_ROLES
+from services.student_service import SCHOOL_WIDE_ROLES
+from services.import_planner import (
+    cell_to_str,
+    parse_row,
+    classify_row,
+    apply_plan_to_state,
+    target_row_for,
+    ExistingStudentRow,
+    ACTION_CREATE,
+    ACTION_UPDATE,
+    ACTION_MOVE,
+    ACTION_REACTIVATE,
+    ACTION_ERROR,
+    ACTION_UNCHANGED,
+)
 
 logger = logging.getLogger("IMPORT_SERVICE")
 
@@ -344,10 +357,14 @@ async def start_import_job(
     client_source: str = "web",
     access_scope: str = "all",
     access_level: Optional[str] = None,
+    selected_rows: Optional[List[int]] = None,
 ) -> dict:
     """
     สั่งรันงาน: ล็อกแถว (FOR UPDATE) → ตรวจสิทธิ์/สถานะ → ตั้ง QUEUED (ล้าง error เก่า) → ยิง Redis
     ถ้า Redis ล้มเหลว → rollback (สถานะกลับเดิม) + Raise ServiceUnavailableError (503)
+
+    🌟 `selected_rows` — row_no (1-based) ที่ผู้ใช้เลือกจากหน้า dry-run ·
+       `None` = ใช้ทั้งไฟล์ (client เดิม) · `[]`/ค่านอกรange = ValidationError (400)
     """
     async with pool.acquire() as conn:
         async with conn.transaction():
@@ -368,16 +385,35 @@ async def start_import_job(
                     f"งานนี้เริ่มไม่ได้เพราะสถานะ '{job['status']}' — รอให้เสร็จ/รอ worker ทำงานก่อน"
                 )
 
+            # 🌟 ตรวจรายการแถวที่เลือก (None = ทั้งไฟล์)
+            clean_selected: Optional[List[int]] = None
+            if selected_rows is not None:
+                if not selected_rows:
+                    raise ValidationError("ยังไม่ได้เลือกแถวที่จะนำเข้า — เลือกอย่างน้อย 1 แถว")
+                try:
+                    unique_selected = sorted({int(x) for x in selected_rows})
+                except (TypeError, ValueError):
+                    raise ValidationError("รายการแถวที่เลือกไม่ถูกต้อง — ต้องเป็นตัวเลข")
+                total_rows = job["total_rows"] or 0
+                out_of_range = [n for n in unique_selected if n < 1 or n > total_rows]
+                if out_of_range:
+                    raise ValidationError(
+                        f"แถวที่เลือกไม่ถูกต้อง: {out_of_range[:10]} (ต้องอยู่ระหว่าง 1-{total_rows})"
+                    )
+                clean_selected = unique_selected
+
             # ล้าง error/ความคืบหน้าเก่า (กรณี FAILED → ลองใหม่) เพื่อให้ progress bar เริ่มนับใหม่
             await conn.execute(
                 """
                 UPDATE student_import_jobs
                 SET status = 'QUEUED', error_message = NULL, error_logs = '[]'::jsonb,
                     processed_rows = 0, imported_count = 0, skipped_count = 0,
+                    selected_rows = $2::jsonb,
                     completed_at = NULL, updated_at = NOW()
                 WHERE id = $1
                 """,
                 job_id,
+                json.dumps(clean_selected) if clean_selected is not None else None,
             )
 
             # 🛡️ Audit log (ภายใน transaction เดียวกับสถานะ)
@@ -390,7 +426,11 @@ async def start_import_job(
                 entity_type="student_import_job",
                 entity_id=str(job_id),
                 old_values={"status": job["status"]},
-                new_values={"status": "QUEUED"},
+                new_values={
+                    "status": "QUEUED",
+                    # count เท่านั้น — ไม่ยัด list 5,000 ตัวลง audit_logs
+                    "selected_count": len(clean_selected) if clean_selected is not None else None,
+                },
             )
 
             # 🚀 ยิงเข้า Redis — ถ้าล้ม (Redis ลง) transaction rollback → สถานะกลับ PENDING
@@ -465,25 +505,17 @@ def _get(r: tuple, col_index: dict, name: str):
     return r[i] if i is not None and i < len(r) else None
 
 
-def _cell_to_str(value) -> str:
-    """แปลงค่าเซลล์ Excel → string ที่อ่านง่าย (ไม่มี .0 ต่อท้ายเลขทศนิยมที่ลงตัว เช่น 40000.0 → '40000')"""
-    if value is None:
-        return ""
-    if isinstance(value, float) and value.is_integer():
-        return str(int(value))
-    return str(value).strip()
-
-
-def _to_int(value) -> int:
-    """แปลงค่าจาก Excel → int (รับได้ทั้ง int/float/str; ว่าง = 0)"""
-    if value is None:
-        return 0
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        return int(value)
-    s = str(value).strip()
-    return int(s) if s else 0
+def _row_permissions(raw) -> list:
+    """แปลง JSONB permissions จาก asyncpg (str) → list (กันค่าผิดรูปเป็น [])"""
+    if not raw:
+        return []
+    if isinstance(raw, list):
+        return list(raw)
+    try:
+        parsed = json.loads(raw)
+        return list(parsed) if isinstance(parsed, list) else []
+    except (json.JSONDecodeError, TypeError):
+        return []
 
 
 async def _resolve_row_year(
@@ -504,7 +536,7 @@ async def _resolve_row_year(
       2. เซลล์ว่าง → ใช้ **ปีของ job** (ไม่ใช่ "ปีปัจจุบัน" — ถ้ากำลัง import ย้อนหลัง
          ปีปัจจุบันจะผิดทันที) · job เก่าที่ไม่มีปี → ปีปัจจุบัน (พฤติกรรมเดิม)
     """
-    raw = _cell_to_str(_get(r, col_index, "ปีการศึกษา"))
+    raw = cell_to_str(_get(r, col_index, "ปีการศึกษา"))
 
     if not raw:
         if job_year_id is not None:
@@ -512,7 +544,7 @@ async def _resolve_row_year(
         current = await year_service.fetch_current_year(conn)
         return (current["id"] if current else None), None
 
-    # _cell_to_str แปลง float ที่ลงตัวเป็น "2569" แล้ว (ไม่ใช่ "2569.0") ⇒ int() ตรง ๆ ได้
+    # cell_to_str แปลง float ที่ลงตัวเป็น "2569" แล้ว (ไม่ใช่ "2569.0") ⇒ int() ตรง ๆ ได้
     try:
         year_be = int(raw)
     except (ValueError, TypeError):
@@ -533,6 +565,147 @@ async def _resolve_row_year(
     return found, None
 
 
+async def _resolve_room(
+    conn: asyncpg.Connection,
+    room_code: str,
+    ctx: _ImportCtx,
+    *,
+    create: bool,
+) -> Tuple[Optional[int], Optional[str], bool]:
+    """
+    หาห้องจากรหัส — คืน (room_id, level, will_be_created)
+
+    `create=False` (preview) → **ไม่สร้าง**; ถ้ายังไม่มีคืน (None, level ที่ derive จากรหัส, True)
+    `create=True` (apply)    → สร้างให้ถ้ายังไม่มี (พฤติกรรมเดิมของ import)
+    """
+    if not room_code:
+        return None, None, False
+
+    room_id = ctx.room_cache.get(room_code)
+    if room_id is None:
+        room_id = await conn.fetchval(
+            "SELECT id FROM rooms WHERE room_code = $1 AND deleted_at IS NULL", room_code
+        )
+        if room_id:
+            ctx.room_cache[room_code] = room_id
+
+    if room_id is not None:
+        level = await conn.fetchval("SELECT level FROM rooms WHERE id = $1", room_id)
+        return room_id, level, False
+
+    level = room_code.split("/")[0] if "/" in room_code else room_code
+    if not create:
+        return None, level, True
+
+    room_id = await conn.fetchval(
+        """
+        INSERT INTO rooms (room_code, room_name, level, room_number)
+        VALUES ($1, $2, $3, NULL)
+        RETURNING id
+        """,
+        room_code, room_code, level,
+    )
+    ctx.room_cache[room_code] = room_id
+    return room_id, level, True
+
+
+async def _load_student_rows(
+    conn: asyncpg.Connection,
+    student_ids: List[str],
+    *,
+    year_ids: Optional[List[int]] = None,
+) -> dict:
+    """
+    โหลดแถว students (ทุกสถานะ, deleted_at IS NULL) ของรหัสที่ระบุ → group by
+    `(student_id, academic_year_id)` · ใช้ทั้ง preview (ทีละหลายพันรหัส) และ apply (ทีละคน)
+    """
+    if not student_ids:
+        return {}
+
+    query = """
+        SELECT s.id, s.student_id, s.room_id, r.room_code, s.user_id, s.student_no,
+               s.prefix, s.first_name, s.last_name, s.nickname, s.class_role,
+               s.staff_level, s.is_admin, s.permissions, s.status, s.updated_at,
+               s.academic_year_id
+        FROM students s
+        LEFT JOIN rooms r ON r.id = s.room_id
+        WHERE s.deleted_at IS NULL AND s.student_id = ANY($1::text[])
+    """
+    args: list = [student_ids]
+    if year_ids:
+        query += " AND s.academic_year_id = ANY($2::int[])"
+        args.append(year_ids)
+
+    rows = await conn.fetch(query, *args)
+    grouped: dict = {}
+    for row in rows:
+        item = ExistingStudentRow(
+            id=row["id"],
+            student_id=row["student_id"],
+            room_id=row["room_id"],
+            room_code=row["room_code"],
+            user_id=row["user_id"],
+            student_no=row["student_no"],
+            prefix=row["prefix"],
+            first_name=row["first_name"],
+            last_name=row["last_name"],
+            nickname=row["nickname"],
+            class_role=row["class_role"],
+            staff_level=row["staff_level"],
+            is_admin=bool(row["is_admin"]),
+            permissions=_row_permissions(row["permissions"]),
+            status=row["status"],
+            updated_at=row["updated_at"],
+        )
+        grouped.setdefault((row["student_id"], row["academic_year_id"]), []).append(item)
+    return grouped
+
+
+async def _load_room_lookup(conn: asyncpg.Connection, room_codes: List[str]) -> dict:
+    """room_code → {id, level, deleted} — **รวมแถว soft-deleted** เพื่อตรวจชน unique ใน preview"""
+    if not room_codes:
+        return {}
+    rows = await conn.fetch(
+        "SELECT id, room_code, level, deleted_at FROM rooms WHERE room_code = ANY($1::text[])",
+        room_codes,
+    )
+    return {
+        r["room_code"]: {"id": r["id"], "level": r["level"], "deleted": r["deleted_at"] is not None}
+        for r in rows
+    }
+
+
+async def _load_user_lookup(conn: asyncpg.Connection, usernames: List[str]) -> dict:
+    """username → {id, deleted} — รวม soft-deleted เพื่อตรวจชน unique ใน preview"""
+    if not usernames:
+        return {}
+    rows = await conn.fetch(
+        "SELECT id, username, deleted_at FROM users WHERE username = ANY($1::text[])",
+        usernames,
+    )
+    return {
+        r["username"]: {"id": r["id"], "deleted": r["deleted_at"] is not None}
+        for r in rows
+    }
+
+
+def _parse_selected_rows(raw) -> Optional[set]:
+    """JSONB selected_rows → set[int] (None = ทั้งไฟล์)"""
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (json.JSONDecodeError, TypeError):
+            return None
+    if not isinstance(raw, list):
+        return None
+    try:
+        return {int(x) for x in raw}
+    except (TypeError, ValueError):
+        return None
+
+
 async def _process_single_row(
     conn: asyncpg.Connection,
     r: tuple,
@@ -542,123 +715,96 @@ async def _process_single_row(
     default_password: str,
     allowed_level: Optional[str],
     job_year_id: Optional[int] = None,
-) -> Tuple[bool, Optional[str]]:
+) -> Tuple[bool, Optional[str], str]:
     """
     ประมวลผล 1 แถว (สร้าง/อัปเดต users + rooms + students)
-    คืน (success, error_msg) — จับเฉพาะ data error (ValueError/TypeError/UniqueViolation);
-    asyncpg error อื่นๆ ปล่อยให้ลอยขึ้นไป (batch จะ fallback / job จะ FAILED)
+    คืน (ok, error_msg, action) — action มาจาก `import_planner` (create/update/move/
+    reactivate/unchanged/error) ใช้รายงานผลและตัดสินใจข้ามแถวที่ไม่เปลี่ยน
+
+    🌟 ตำแหน่งที่ช่องว่างในไฟล์ = **ใช้ตำแหน่งเดิม** (planner เป็นคนตัดสิน) ไม่ใช่ reset เป็น student
+
+    จับเฉพาะ data error (ValueError/TypeError/UniqueViolation) → คืนเป็น error รายแถว;
+    asyncpg error อื่น ๆ ปล่อยให้ลอยขึ้นไป (batch fallback / job FAILED)
     """
     try:
-        # ⚠️ ใช้ _cell_to_str — ถ้าเซลล์ว่าง (None) `str(None)` = "None" (truthy!) → จะไปสร้าง user/room ปลอม;
-        # และถ้า Excel เก็บตัวเลขเป็น float (40000.0) ต้องตัด .0 ทิ้ง (ไม่งั้น username = "40000.0")
-        student_id = _cell_to_str(_get(r, col_index, "รหัสนักเรียน"))
-        room_code = _cell_to_str(_get(r, col_index, "ห้องเรียน"))
-        try:
-            student_no = _to_int(_get(r, col_index, "เลขที่"))
-        except (ValueError, TypeError):
-            return False, f"เลขที่ต้องเป็นตัวเลข (ได้ค่า: {_get(r, col_index, 'เลขที่')!r})"
-        prefix = str(_get(r, col_index, "คำนำหน้า") or "").strip() or None
-        first_name = str(_get(r, col_index, "ชื่อ") or "").strip()
-        last_name = str(_get(r, col_index, "นามสกุล") or "").strip()
-        nickname = str(_get(r, col_index, "ชื่อเล่น") or "").strip() or None
-        role_label = str(_get(r, col_index, "ตำแหน่งในห้องเรียน") or "").strip()
-        class_role = map_role_label(role_label)
-        role_perms = get_role_permissions(class_role)
-        role_is_admin = get_role_is_admin(class_role)
+        parsed = parse_row(r, col_index)
+        if parsed.error:
+            return False, parsed.error, ACTION_ERROR
 
-        if not student_id:
-            return False, "ไม่มีรหัสนักเรียน"
-        # 🛡️ กันแถวตัวอย่างจาก Template (000xx) หลุดเข้ามาเป็น account จริง —
-        # ผู้ใช้ที่ดาวน์โหลด Template แล้วอัปโหลดทั้งไฟล์ (ลืมลบแถวตัวอย่าง) ต้องไม่สร้าง
-        # user/student ปลอมที่มี password เดาได้ (00001/00001) เป็นต้น
-        if student_id.startswith("000"):
-            return False, "รหัสขึ้นต้น 000 = แถวตัวอย่างจาก Template — ลบแถวตัวอย่างออกก่อนอัปโหลด"
-        if not first_name and not last_name:
-            return False, "ไม่มีชื่อ-นามสกุล"
-
-        # 🛡️ กัน privilege escalation: ครูระดับชั้น (allowed_level set) สร้าง role ระดับโรงเรียน
-        # (แอดมิน/ครูสภา/สภานักเรียน/ประธานสภา) ไม่ได้ — เพราะจะได้สิทธิ์จัดการทั้งโรงเรียน
-        if allowed_level is not None and class_role in SCHOOL_WIDE_ROLES:
-            return False, (
-                f"ตำแหน่ง '{role_label}' ({class_role}) สร้างได้เฉพาะผู้ดูแลทั้งโรงเรียน — "
-                f"ครูระดับชั้น ({allowed_level}) นำเข้าไม่ได้"
-            )
-
-        # 🌟 0. ปีการศึกษา (migration 028) — ต้องรู้ก่อน INSERT เพราะ `academic_year_id`
-        #    เป็น NOT NULL และเป็นส่วนหนึ่งของ unique index ใหม่
+        # 🌟 0. ปีการศึกษา (migration 028) — ต้องรู้ก่อน INSERT
         row_year_id, year_err = await _resolve_row_year(conn, r, col_index, ctx, job_year_id)
         if year_err:
-            return False, year_err
+            return False, year_err, ACTION_ERROR
         if row_year_id is None:
-            # เกิดไม่ได้ในทางปฏิบัติ (027 รับประกันว่ามีปีปัจจุบันเสมอ) — แต่ถ้าเกิด
-            # อย่าปล่อยให้ล้มด้วย NotNullViolation ที่อ่านไม่ออก ให้บอกตรง ๆ ว่าต้องทำอะไร
-            return False, "ยังไม่มีปีการศึกษาในระบบ — สร้างปีการศึกษาก่อนนำเข้า"
+            return False, "ยังไม่มีปีการศึกษาในระบบ — สร้างปีการศึกษาก่อนนำเข้า", ACTION_ERROR
 
-        # 🌟 1. Room — ครูสภา/แอดมิน (school-wide) ไม่ผูกห้องเฉพาะ; ระบุห้องได้แต่ไม่บังคับ
-        school_wide = class_role in SCHOOL_WIDE_ROLES
-        room_id = None
-        room_level = None
-        if room_code:
-            if room_code in ctx.room_cache:
-                room_id = ctx.room_cache[room_code]
-            else:
-                room_id = await conn.fetchval(
-                    "SELECT id FROM rooms WHERE room_code = $1 AND deleted_at IS NULL", room_code
-                )
-                if not room_id:
-                    level = room_code.split("/")[0] if "/" in room_code else room_code
-                    room_id = await conn.fetchval(
-                        """
-                        INSERT INTO rooms (room_code, room_name, level, room_number)
-                        VALUES ($1, $2, $3, NULL)
-                        RETURNING id
-                        """,
-                        room_code, room_code, level,
-                    )
-                ctx.room_cache[room_code] = room_id
-            room_level = await conn.fetchval("SELECT level FROM rooms WHERE id = $1", room_id)
+        # 🌟 1. ห้อง — ยังไม่สร้าง (ทำหลัง classify เพื่อไม่สร้างห้องให้แถวที่ถูกข้าม/ผิด)
+        room_id, room_level, room_will_be_created = await _resolve_room(
+            conn, parsed.room_code, ctx, create=False
+        )
 
-        # 🛡️ scope: ครูทั่วไปนำเข้าได้เฉพาะระดับชั้นตัวเอง
-        if allowed_level and not school_wide and room_level != allowed_level:
-            return False, f"ระดับชั้น {room_level or '-'} ไม่ตรงกับสิทธิ์ของคุณ ({allowed_level})"
+        # 🌟 2. แถวเดิมของคนนี้ในปีนี้ → ตัดสิน action + ตำแหน่งเดิม
+        grouped = await _load_student_rows(conn, [parsed.student_id], year_ids=[row_year_id])
+        state = grouped.get((parsed.student_id, row_year_id), [])
+        active_rows = [x for x in state if x.status == "active"]
+        target_row = target_row_for(state, room_id, parsed.room_code)
 
-        # ครูทั่วไป → staff_level = ระดับชั้นของห้องในแถวนั้น
-        staff_level = room_level if class_role == "teacher" else None
-
-        # 🌟 2. User — ใช้/สร้างตาม username (เช็ค cache ก่อนเสมอ)
-        username = student_id
-        if username in ctx.user_cache:
-            user = ctx.user_cache[username]
-        else:
-            user = await conn.fetchval(
+        # 🌟 3. User — หา (ยังไม่สร้าง; สร้างหลัง classify ถ้าต้องเขียนจริง)
+        username = parsed.student_id
+        resolved_user_id = ctx.user_cache.get(username)
+        if resolved_user_id is None:
+            resolved_user_id = await conn.fetchval(
                 "SELECT id FROM users WHERE username = $1 AND deleted_at IS NULL", username
             )
-            if not user:
-                initial_password = student_id if default_password in ("", "1234") else default_password
-                hashed = auth_service.hash_password(initial_password)
-                # ⚠️ ใช้ join เฉพาะค่าที่มี — ถ้า prefix ว่าง (None) f-string จะได้ "None ชื่อ นามสกุล"
-                full_name = " ".join(p for p in (prefix, first_name, last_name) if p).strip() or username
-                user = await conn.fetchval(
-                    """
-                    INSERT INTO users (username, password_hash, full_name, must_change_password)
-                    VALUES ($1, $2, $3, TRUE)
-                    RETURNING id
-                    """,
-                    username, hashed, full_name,
-                )
-                # 🔐 บัญชีที่ import สร้างใหม่ต้องเปลี่ยนรหัสตอนล็อกอินครั้งแรก
-                #    (รหัสเริ่มต้น = รหัสนักเรียน ซึ่งเดาได้ ⇒ ไม่บังคับ = ความเสี่ยง)
-                #    ผู้ใช้ที่ *มีบัญชีอยู่แล้ว* ไม่ถูกแตะ — เขาอาจเปลี่ยนรหัสไปแล้ว
-            ctx.user_cache[username] = user
+            if resolved_user_id:
+                ctx.user_cache[username] = resolved_user_id
+        user_will_be_created = resolved_user_id is None
 
-        # 🌟 3. Student — upsert แบบ atomic กัน 2 worker/reimport ชนกันสร้างแถวซ้ำ
+        plan = classify_row(
+            parsed,
+            target_row=target_row,
+            all_rows=state,
+            active_rows=active_rows,
+            room_id=room_id,
+            room_level=room_level,
+            allowed_level=allowed_level,
+            resolved_user_id=resolved_user_id,
+            user_will_be_created=user_will_be_created,
+            room_will_be_created=room_will_be_created,
+        )
+        if plan.error:
+            return False, plan.error, ACTION_ERROR
+        if plan.action == ACTION_UNCHANGED:
+            # ไม่มีอะไรเปลี่ยน → ไม่สร้าง user / ไม่เขียน / ไม่รัน supersede guard
+            return True, None, ACTION_UNCHANGED
+
+        # 🌟 4. สร้างห้อง (ถ้ายังไม่มี) — เฉพาะเมื่อจะเขียนจริง · ทำก่อน user
+        #    เพื่อไม่ให้ห้องชน unique (soft-deleted) แล้วเหลือ user กำพร้าที่สร้างไปแล้ว
+        if parsed.room_code and room_id is None:
+            room_id, room_level, _ = await _resolve_room(conn, parsed.room_code, ctx, create=True)
+
+        # 🌟 5. สร้าง user ถ้ายังไม่มี (logic เดิม)
+        user_id = resolved_user_id
+        if user_id is None:
+            initial_password = parsed.student_id if default_password in ("", "1234") else default_password
+            hashed = auth_service.hash_password(initial_password)
+            full_name = parsed.full_name or username
+            user_id = await conn.fetchval(
+                """
+                INSERT INTO users (username, password_hash, full_name, must_change_password)
+                VALUES ($1, $2, $3, TRUE)
+                RETURNING id
+                """,
+                username, hashed, full_name,
+            )
+            ctx.user_cache[username] = user_id
+
+        # 🌟 6. Student — upsert แบบ atomic (SQL เดิม; ใช้ค่าที่ planner ตัดสิน)
         if room_id is not None:
             # แถวที่มีห้อง → ON CONFLICT ต้องตรงกับ partial unique index
             # `uq_students_room_year_student (room_id, academic_year_id, student_id)` (migration 028)
             # 🔴 **ห้ามถอยกลับไปใช้ `(room_id, student_id)`** — index นั้นถูก DROP ไปแล้ว
             #    และถ้าใส่ arbiter ที่ไม่มี index รองรับ PostgreSQL จะโยน error ทันที
-            #    ("there is no unique or exclusion constraint matching the ON CONFLICT
-            #     specification") ⇒ **import พังทั้งงาน** ไม่ใช่แค่แถวเดียว
             await conn.execute(
                 """
                 INSERT INTO students
@@ -669,9 +815,7 @@ async def _process_single_row(
                 ON CONFLICT (room_id, academic_year_id, student_id) WHERE deleted_at IS NULL
                 DO UPDATE SET
                     -- 🔴 ปลุกแถวที่ถูกปิดเป็น `superseded` กลับมา — ไม่งั้น "ย้ายกลับห้องเดิม"
-                    --    จะเหลือ **ศูนย์แถว active**: แถวนี้ยัง superseded อยู่ แต่ guard
-                    --    ด้านล่างไปปิดแถว active อีกห้องของคนเดียวกัน ⇒ คนหลุดจาก RBAC/แดชบอร์ด
-                    --    (สถานะอื่น — pending/suspended/left/... — คงเดิม: เป็นเจตนาของคน ไม่ใช่แถวซ้ำ)
+                    --    จะเหลือ **ศูนย์แถว active** (ดูเหตุผลเต็มใน migration 028)
                     status = CASE WHEN students.status = 'superseded'
                                   THEN 'active' ELSE students.status END,
                     user_id = EXCLUDED.user_id,
@@ -686,23 +830,13 @@ async def _process_single_row(
                     permissions = EXCLUDED.permissions,
                     updated_at = NOW()
                 """,
-                room_id, user, student_id, student_no, prefix, first_name, last_name,
-                nickname, class_role, staff_level, role_is_admin, json.dumps(role_perms),
-                row_year_id,
+                room_id, user_id, parsed.student_id, parsed.student_no, parsed.prefix,
+                parsed.first_name, parsed.last_name, parsed.nickname,
+                plan.effective_role, plan.staff_level, plan.is_admin,
+                json.dumps(plan.permissions), row_year_id,
             )
 
-            # 🛡️ กัน "แถว active ซ้อนในปีเดียวกัน" — ถ้านักเรียนรหัสเดิมถูกนำเข้าซ้ำ
-            #    **คนละห้องในปีเดียวกัน** (แก้ห้องที่กรอกผิด / ย้ายห้องกลางปี) แถวใหม่ถูก
-            #    upsert ลงห้องใหม่ แต่ **แถวเดิมในห้องเก่ายัง active อยู่** ⇒ คนเดียวปรากฏ
-            #    สองห้อง · ยอด dashboard บวม · RBAC เห็นสิทธิ์จากห้องที่ไม่อยู่แล้ว
-            #    ⚠️ แตะเฉพาะ `status='active'` — ไม่ยุ่งกับ pending/suspended/history
-            #    ⚠️ อีกกรณี: แถวที่ **ถูกถอดออกจากห้อง** (`room_id IS NULL`) ก่อนอัปไฟล์ใหม่
-            #       (endpoint `POST /students/unassign-room`) — ถ้าไม่ปิดแถวนี้ด้วย
-            #       คนเดียวจะมีทั้งแถว "ไม่มีห้อง" และแถวในห้องใหม่ **active พร้อมกัน**
-            #       ⇒ ปิดด้วย **ยกเว้นบทบาทระดับโรงเรียน** เพราะแถว room_id NULL ของ
-            #       admin/ครูสภา/ประธานสภา/สภาตั้งใจให้อยู่ระดับโรงเรียน ไม่ใช่การย้ายห้อง
-            #    ⚠️ รัน **หลัง** upsert แล้วจึงกัน `room_id <> $3` ได้ (แถวที่เพิ่งเขียน
-            #       อยู่ห้อง $3 ⇒ ไม่ถูกแตะ) — ถ้ารันก่อน จะ supersede แถวตัวเองทิ้ง
+            # 🛡️ กัน "แถว active ซ้อนในปีเดียวกัน" — SQL เดิมทุกตัวอักษร
             await conn.execute(
                 """
                 UPDATE students SET status = 'superseded', updated_at = NOW()
@@ -713,22 +847,11 @@ async def _process_single_row(
                      OR (room_id IS NULL AND class_role <> ALL($4::text[]))
                   )
                 """,
-                row_year_id, student_id, room_id, sorted(SCHOOL_WIDE_ROLES),
+                row_year_id, parsed.student_id, room_id, sorted(SCHOOL_WIDE_ROLES),
             )
         else:
-            # school-wide (room_id NULL): NULL ไม่ชนกันใน unique index → ใช้ SELECT-แล้ว-INSERT/UPDATE ตามเดิม
-            # 🌟 เพิ่ม `academic_year_id = $2` (migration 028) — มิติปีต้องอยู่ในตัวค้นหาด้วย
-            #    ไม่งั้น SELECT จะเจอแถวของปีเก่า (room_id NULL ไม่ชนกันใน index ⇒ มีได้หลายปี)
-            #    แล้ว UPDATE ทับ ⇒ **ปลุกแถวปีเก่า** เหมือนบั๊กที่แก้ใน auth_service
-            student = await conn.fetchval(
-                """
-                SELECT id FROM students
-                WHERE room_id IS NULL AND student_id = $1 AND deleted_at IS NULL
-                  AND academic_year_id = $2
-                """,
-                student_id, row_year_id,
-            )
-            if student:
+            # school-wide (room_id NULL): ไม่มี guard / ไม่เปิดแถว superseded คืน (พฤติกรรมเดิม)
+            if plan.target_row_id is not None:
                 await conn.execute(
                     """
                     UPDATE students
@@ -738,8 +861,10 @@ async def _process_single_row(
                         permissions = $10, updated_at = NOW()
                     WHERE id = $11
                     """,
-                    user, student_no, prefix, first_name, last_name, nickname,
-                    class_role, staff_level, role_is_admin, json.dumps(role_perms), student,
+                    user_id, parsed.student_no, parsed.prefix, parsed.first_name,
+                    parsed.last_name, parsed.nickname, plan.effective_role,
+                    plan.staff_level, plan.is_admin, json.dumps(plan.permissions),
+                    plan.target_row_id,
                 )
             else:
                 await conn.execute(
@@ -750,14 +875,225 @@ async def _process_single_row(
                          is_admin, permissions, academic_year_id)
                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
                     """,
-                    room_id, user, student_id, student_no, prefix, first_name, last_name,
-                    nickname, class_role, staff_level, role_is_admin, json.dumps(role_perms),
-                    row_year_id,
+                    None, user_id, parsed.student_id, parsed.student_no, parsed.prefix,
+                    parsed.first_name, parsed.last_name, parsed.nickname,
+                    plan.effective_role, plan.staff_level, plan.is_admin,
+                    json.dumps(plan.permissions), row_year_id,
                 )
 
-        return True, None
+        return True, None, plan.action
     except (ValueError, TypeError, asyncpg.UniqueViolationError) as e:
-        return False, f"ข้อมูลผิดรูปแบบ/ซ้ำ ({e})"
+        return False, f"ข้อมูลผิดรูปแบบ/ซ้ำ ({e})", ACTION_ERROR
+
+
+# ============================================================
+# 🔍 Preview (Dry Run) — อ่านอย่างเดียว ไม่เขียนอะไรเลย
+# ============================================================
+def _preview_row_dict(parsed, plan=None, error: Optional[str] = None) -> dict:
+    """แปลง (ParsedRow, RowPlan|None, error) → dict สำหรับ response"""
+    return {
+        "row_no": parsed.row_no,
+        "student_id": parsed.student_id or None,
+        "full_name": parsed.full_name,
+        "student_no": parsed.student_no,
+        "action": plan.action if plan is not None else ACTION_ERROR,
+        "old_room_code": plan.old_room_code if plan is not None else None,
+        # error plan ไม่ได้ใส่ new_room_code — fallback เป็นห้องที่พิมพ์มาเพื่อให้ครูเห็นแถวผิดบริบท
+        "new_room_code": (plan.new_room_code if plan is not None else None) or (parsed.room_code or None),
+        "old_role_label": plan.old_role_label if plan is not None else None,
+        "new_role_label": plan.new_role_label if plan is not None else None,
+        "changed_fields": list(plan.changed_fields) if plan is not None else [],
+        "warnings": list(plan.warnings) if plan is not None else [],
+        "error": error,
+        "room_will_be_created": plan.room_will_be_created if plan is not None else False,
+    }
+
+
+async def preview_import_job(
+    pool: asyncpg.Pool,
+    job_id: int,
+    *,
+    access_scope: str = "all",
+    access_level: Optional[str] = None,
+) -> dict:
+    """
+    Dry Run: อ่านไฟล์ของงาน + เทียบกับ DB แล้วคืน "จะเกิดอะไรขึ้นบ้าง" — **ไม่เขียนอะไรเลย**
+
+    - จำลองแถวตามลำดับ (ไฟล์อาจมีรหัสคนเดียวกัน 2 แถว — แถวหลังเห็นผลของแถวก่อน)
+    - ตรวจสิทธิ์/ขอบเขตเดียวกับ `start_import_job` (ครูระดับชั้นเห็นเฉพาะงานระดับตัวเอง)
+    - ดูได้เฉพาะงาน PENDING/FAILED (COMPLETED ลบไฟล์ทิ้งแล้ว)
+    """
+    async with pool.acquire() as conn:
+        job = await conn.fetchrow("SELECT * FROM student_import_jobs WHERE id = $1", job_id)
+        if not job:
+            raise NotFoundError("ไม่พบงาน import นี้")
+
+        if access_scope == "none":
+            raise ForbiddenError("คุณยังไม่มีระดับชั้นที่รับผิดชอบ — ไม่สามารถดูตัวอย่างการนำเข้าได้")
+        if access_scope == "level" and job["allowed_level"] != access_level:
+            raise ForbiddenError("งานนี้ไม่ใช่ระดับชั้นของคุณ — ไม่สามารถดูตัวอย่างได้")
+        if job["status"] not in (IMPORT_STATUS_PENDING, IMPORT_STATUS_FAILED):
+            raise ConflictError("ดูตัวอย่างได้เฉพาะงานที่ยังไม่เริ่ม หรือล้มเหลวแล้ว (ไฟล์ถูกเก็บหลังงานเสร็จ)")
+
+        file_path = job["file_path"]
+        try:
+            with open(file_path, "rb") as f:
+                content = f.read()
+        except FileNotFoundError:
+            raise NotFoundError(f"ไม่พบไฟล์บน storage: {os.path.basename(file_path)}")
+        except OSError as e:
+            raise ValidationError(f"อ่านไฟล์จาก storage ไม่สำเร็จ: {e}")
+
+        data_rows, col_index = load_workbook_rows(content)
+        total = len(data_rows)
+        parsed_rows = [parse_row(row, col_index, i + 1) for i, row in enumerate(data_rows)]
+
+        # 🚀 โหลดล่วงหน้าครั้งเดียว (กัน N+1) — รวม soft-deleted เพื่อตรวจชน unique
+        student_ids = sorted({p.student_id for p in parsed_rows if p.student_id})
+        room_codes = sorted({p.room_code for p in parsed_rows if p.room_code})
+        rooms = await _load_room_lookup(conn, room_codes)
+        users = await _load_user_lookup(conn, student_ids)
+        students_state = await _load_student_rows(conn, student_ids)
+
+        ctx = _ImportCtx()
+        job_year_id = job["academic_year_id"]
+        allowed_level = job["allowed_level"]
+
+        by_action = {
+            ACTION_CREATE: 0, ACTION_UPDATE: 0, ACTION_MOVE: 0,
+            ACTION_REACTIVATE: 0, ACTION_UNCHANGED: 0, ACTION_ERROR: 0,
+        }
+        out_rows: List[dict] = []
+        top_warnings: List[str] = []
+        if job_year_id is None:
+            top_warnings.append(
+                "งานนี้ไม่ได้ระบุปีการศึกษา — แถวที่ไม่กรอกปีจะใช้ปีปัจจุบัน ณ ตอนนำเข้า "
+                "(อาจต่างจากตอน preview ถ้ามีการขึ้นปีใหม่ระหว่างนั้น)"
+            )
+
+        for idx, parsed in enumerate(parsed_rows):
+            row_no = idx + 1
+
+            if parsed.error:
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=parsed.error))
+                continue
+
+            # 🔎 ตรวจที่ DB จะฟ้อง (เฉพาะ preview — apply ปล่อยให้ DB error เป็น row error)
+            if len(parsed.student_id) > 10:
+                msg = f"รหัสนักเรียนยาวเกิน 10 ตัวอักษร ({len(parsed.student_id)}) — ฐานข้อมูลรับไม่ได้"
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=msg))
+                continue
+            if parsed.room_code and len(parsed.room_code) > 10:
+                msg = f"รหัสห้องยาวเกิน 10 ตัวอักษร ({len(parsed.room_code)}) — ฐานข้อมูลรับไม่ได้"
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=msg))
+                continue
+
+            year_id, year_err = await _resolve_row_year(
+                conn, data_rows[idx], col_index, ctx, job_year_id
+            )
+            if year_err or year_id is None:
+                msg = year_err or "ยังไม่มีปีการศึกษาในระบบ — สร้างปีการศึกษาก่อนนำเข้า"
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=msg))
+                continue
+
+            # ห้อง
+            room_info = rooms.get(parsed.room_code) if parsed.room_code else None
+            if room_info is not None and room_info["deleted"]:
+                msg = (
+                    f"ห้อง {parsed.room_code} มีอยู่แต่ถูกลบ (soft-deleted) — "
+                    "รหัสห้องนี้ชนกับของเดิม สร้างใหม่ไม่ได้"
+                )
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=msg))
+                continue
+            if room_info is not None:
+                room_id = room_info["id"]
+                room_level = room_info["level"]
+                room_will_be_created = False
+            elif parsed.room_code:
+                room_id = None
+                room_level = parsed.room_code.split("/")[0] if "/" in parsed.room_code else parsed.room_code
+                room_will_be_created = True
+            else:
+                room_id, room_level, room_will_be_created = None, None, False
+
+            # บัญชีผู้ใช้
+            user_info = users.get(parsed.student_id)
+            if user_info is not None and user_info["deleted"]:
+                msg = (
+                    f"บัญชีผู้ใช้ {parsed.student_id} มีอยู่แต่ถูกลบ (soft-deleted) — "
+                    "ชื่อนี้ชนกับของเดิม สร้างใหม่ไม่ได้"
+                )
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, error=msg))
+                continue
+            resolved_user_id = user_info["id"] if user_info is not None else None
+            user_will_be_created = resolved_user_id is None
+
+            key = (parsed.student_id, year_id)
+            state = students_state.setdefault(key, [])
+            active_rows = [x for x in state if x.status == "active"]
+            target_row = target_row_for(state, room_id, parsed.room_code)
+
+            plan = classify_row(
+                parsed,
+                target_row=target_row,
+                all_rows=state,
+                active_rows=active_rows,
+                room_id=room_id,
+                room_level=room_level,
+                allowed_level=allowed_level,
+                resolved_user_id=resolved_user_id,
+                user_will_be_created=user_will_be_created,
+                room_will_be_created=room_will_be_created,
+            )
+            if plan.error:
+                by_action[ACTION_ERROR] += 1
+                out_rows.append(_preview_row_dict(parsed, plan=plan, error=plan.error))
+                continue
+
+            by_action[plan.action] += 1
+            out_rows.append(_preview_row_dict(parsed, plan=plan))
+
+            # 🧪 จำลองผลให้แถวถัดไปเห็น (เฉพาะในหน่วยความจำ)
+            new_user_id = resolved_user_id
+            if plan.user_will_be_created:
+                synthetic_user_id = -row_no
+                users[parsed.student_id] = {"id": synthetic_user_id, "deleted": False}
+                new_user_id = synthetic_user_id
+            # ห้องใหม่ที่ยังไม่มีจริง → ให้ id สังเคราะห์ติดลบ *ก่อน* จำลอง เพื่อให้แถวถัดไป
+            # ที่ห้องเดียวกันเห็นห้องนี้ (ไม่งั้น room_id จะเป็น None แล้วจับ target ผิด)
+            sim_room_id = room_id
+            if plan.room_will_be_created and parsed.room_code:
+                sim_room_id = -row_no
+                rooms[parsed.room_code] = {"id": sim_room_id, "level": room_level, "deleted": False}
+            apply_plan_to_state(
+                state, plan, parsed,
+                room_id=sim_room_id, room_code=parsed.room_code,
+                user_id=new_user_id, synthetic_id=-row_no,
+            )
+
+    selected = _parse_selected_rows(job["selected_rows"])
+    return {
+        "job_id": job_id,
+        "total_rows": total,
+        "academic_year_id": job_year_id,
+        "selected_rows": sorted(selected) if selected is not None else None,
+        "summary": {
+            "total": total,
+            "by_action": by_action,
+            "selectable": sum(
+                by_action[a]
+                for a in (ACTION_CREATE, ACTION_UPDATE, ACTION_MOVE, ACTION_REACTIVATE)
+            ),
+        },
+        "rows": out_rows,
+        "warnings": top_warnings,
+    }
 
 
 async def _claim_job(pool: asyncpg.Pool, job_id: int) -> Optional[dict]:
@@ -890,6 +1226,8 @@ async def process_import_job(pool: asyncpg.Pool, job_id: int) -> dict:
     # 🌟 ปีของงานนี้ (migration 028) — ไฟล์ที่ไม่มีคอลัมน์ "ปีการศึกษา" จะตกมาอยู่ปีนี้
     #    job เก่าที่ค้างอยู่ (คอลัมน์ยัง NULL) → worker จะถอยไปใช้ปีปัจจุบันให้เอง
     job_year_id = job["academic_year_id"]
+    # 🌟 row_no ที่ผู้ใช้เลือกจากหน้า dry-run (None = ใช้ทั้งไฟล์ — client เดิม)
+    selected_rows = _parse_selected_rows(job.get("selected_rows"))
     imported = 0
     skipped = 0
     errors: List[str] = []
@@ -923,12 +1261,15 @@ async def process_import_job(pool: asyncpg.Pool, job_id: int) -> dict:
                     # Batch ปกติ: transaction เดียวทั้ง chunk
                     async with conn.transaction():
                         for idx, r in enumerate(chunk):
-                            ok, err = await _process_single_row(
+                            row_no = start + idx + 1
+                            # 🌟 ข้ามแถวที่ผู้ใช้ไม่เลือก — ก่อนแตะ DB เพื่อไม่สร้าง user/room
+                            if selected_rows is not None and row_no not in selected_rows:
+                                continue
+                            ok, err, _action = await _process_single_row(
                                 conn, r, col_index, ctx,
                                 default_password=default_password, allowed_level=allowed_level,
                                 job_year_id=job_year_id,
                             )
-                            row_no = start + idx + 1
                             if ok:
                                 imported += 1
                             else:
@@ -948,12 +1289,14 @@ async def process_import_job(pool: asyncpg.Pool, job_id: int) -> dict:
                     logger.error(f"⚠️ batch job {job_id} พัง ({e}) — fallback ทีละแถว")
                     for idx, r in enumerate(chunk):
                         row_no = start + idx + 1
+                        if selected_rows is not None and row_no not in selected_rows:
+                            continue
                         try:
                             async with conn.transaction():
-                                ok, err = await _process_single_row(
+                                ok, err, _action = await _process_single_row(
                                     conn, r, col_index, ctx,
                                     default_password=default_password, allowed_level=allowed_level,
-                                job_year_id=job_year_id,
+                                    job_year_id=job_year_id,
                                 )
                         except Exception as row_err:
                             ok, err = False, f"ไม่สามารถบันทึกแถวนี้ได้ ({row_err})"
