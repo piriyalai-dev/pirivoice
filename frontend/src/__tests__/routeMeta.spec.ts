@@ -116,6 +116,8 @@ const GATES: Record<string, [boolean | undefined, string | undefined, boolean | 
   'sso-logout': [false, undefined, undefined],
   // 👥 บัญชีพิเศษ (ครู/ผู้ดูแล/บุคลากร) — gate ด้วย `requiresAdmin` (is_admin) ไม่ใช่ permission
   'special-accounts': [true, undefined, undefined],
+  // 🖥️ สถานะเซิร์ฟเวอร์ — admin-only เช่นเดียวกับ backend (`assert_admin`)
+  'server-status': [true, undefined, undefined],
 }
 
 /** หน้าที่ซ่อนแถบล่าง — **ฟอร์ม / สแกนเนอร์ / นำเข้า เท่านั้น** (ไม่ใช่หน้ารายละเอียด) */
@@ -143,9 +145,9 @@ const NAV_HIDDEN = [
 const TAB_ROOTS = ['home', 'more', 'my-issues', 'boards', 'events']
 
 describe('ประตูสิทธิ์ (snapshot)', () => {
-  it('ครบทั้ง 43 route และตรงกับที่ประกาศไว้ทุกตัว', () => {
+  it('ครบทั้ง 44 route และตรงกับที่ประกาศไว้ทุกตัว', () => {
     const children = appChildren()
-    expect(children).toHaveLength(43)
+    expect(children).toHaveLength(44)
 
     const actual: Record<string, [boolean | undefined, string | undefined, boolean | undefined]> =
       {}

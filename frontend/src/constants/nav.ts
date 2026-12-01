@@ -310,6 +310,22 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    // 🖥️ ระบบ — งานระดับเครื่อง/VPS (ไม่ใช่ผู้ดูแลงานประจำวัน จึงแยกจากกลุ่ม "ผู้ดูแล")
+    // แสดงเฉพาะ admin · หน้า /app/system
+    key: 'system',
+    label: 'ระบบ',
+    icon: 'bi-hdd-network',
+    items: [
+      {
+        key: 'server-status',
+        label: 'สถานะเซิร์ฟเวอร์',
+        icon: 'bi-hdd-network',
+        to: { name: 'server-status' },
+        adminOnly: true,
+      },
+    ],
+  },
+  {
     key: 'account',
     label: 'บัญชี',
     icon: 'bi-person-circle',
@@ -389,6 +405,7 @@ export const routeTitles: Record<string, string> = {
   'academic-year-edit': 'แก้ไขปีการศึกษา',
   'audit-logs': 'บันทึกการใช้งาน',
   'special-accounts': 'บุคลากรและผู้ดูแล',
+  'server-status': 'สถานะเซิร์ฟเวอร์',
   'sso-pixel': 'แปรอักษร',
   'sso-logout': 'ออกจากระบบ',
 }

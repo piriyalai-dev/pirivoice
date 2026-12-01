@@ -1784,3 +1784,20 @@ docker service logs <service>
 | **`trace_id`** | UUID ต่อคำขอ ใช้เชื่อม response กับ audit log |
 | **`pool` / `conn`** | `asyncpg.Pool` ที่แชร์ทั้งโปรเซส และ connection ที่ยืมมาต่อคำขอ |
 | **`init_db`** | ฟังก์ชันสร้าง schema + รัน migration ตอน backend เริ่ม |
+
+## Server monitoring (Phase 1–2) — collector + read-only Docker proxy
+
+เพิ่มสอง service ใน stack `${ENV_NAME}_app` (ทั้งคู่ `replicas: 1`, manager node):
+
+| service | image | หน้าที่ |
+|---|---|---|
+| `monitor` | backend image (`python -m monitor.main`) | อ่าน `/host/proc`, `/`, `/run` (bind ro) + Docker API ผ่าน proxy · เขียน `monitor_*` · เสิร์ฟ snapshot พอร์ต 9101 |
+| `docker_socket_proxy` | `ghcr.io/tecnativa/docker-socket-proxy` | Docker API แบบ GET-only (`CONTAINERS/IMAGES/INFO/SYSTEM/LOGS/VERSION`), mount `docker.sock:ro` |
+
+- backend **ไม่แตะ docker.sock** — เรียก collector ด้วย `X-Monitor-Secret` ผ่าน `shared_network`
+  (ไม่มี traefik label) · secret ว่าง = collector ตอบ 503, backend fallback DB + `stale`
+- collector เห็น **ทุก container บน host** (ไม่กรอง stack) — ตามข้อกำหนดของหน้า `/app/system`
+- ประวัติอยู่ใน PostgreSQL ของ env ตัวเอง; retention/rollup ทำใน collector
+  (`monitor/rollups.py`, advisory lock) · หน้าเว็บ poll 5 วิ
+- rollback image เก่าต้องลบ service ทั้งสองก่อน (โมดูลไม่มีในภาพเก่า) — ดู
+  [การเฝ้าระวังเซิร์ฟเวอร์](server-monitoring.md)

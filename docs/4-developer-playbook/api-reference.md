@@ -479,3 +479,24 @@
 👉 **วิธีแก้:** คนนั้นถูกเช็คอินไปแล้วหรือการลงทะเบียนถูกยกเลิก ให้ตรวจรายชื่อคนที่ลงทะเบียนก่อนสแกนซ้ำ
 
 บทที่เกี่ยวข้อง: [การยืนยันตัวตนและสิทธิ์](auth-and-rbac.md) · [โครงสร้างฐานข้อมูล](database-schema.md) · [งานเบื้องหลัง การแจ้งเตือน และ push](background-jobs-and-push.md)
+
+## Server monitoring — `/api/monitor/*`
+
+ทุกเส้นเป็น **admin-only** (`is_admin` + scope super/all ผ่าน `assert_admin` ใน
+`core/rbac.py`) · `X-API-Key` ของระบบไม่ผ่าน (ต้องเป็นมนุษย์ admin)
+· รายละเอียดสถาปัตยกรรม/ปฏิบัติการดู [การเฝ้าระวังเซิร์ฟเวอร์](server-monitoring.md)
+
+| method · path | คำตอบ |
+|---|---|
+| `GET /api/monitor/health` | `MonitorHealthOut` — สถานะรวม, cpu/mem/disk %, api p95, sparkline, issues (แถบ dashboard) |
+| `GET /api/monitor/snapshot` | `MonitorSnapshotOut` — host live + containers **ทุกตัวบนเครื่อง** + docker df + `stale` |
+| `GET /api/monitor/host/series?window=15m\|1h\|24h\|7d\|30d&per_core=bool` | `MonitorHostSeriesOut` — raw/rollup ตามช่วง + `disk_forecast_days` |
+| `GET /api/monitor/host/info` | `{ payload, updated_at }` — OS/kernel/CPU/Docker |
+| `GET /api/monitor/containers` | `MonitorContainersOut` — inventory + `restarts_24h` |
+| `GET /api/monitor/containers/{id}/inspect` | `MonitorInspectOut` — **ไม่มีค่า env** (มีแต่ชื่อ key) |
+| `GET /api/monitor/containers/{id}/logs?tail=1..5000&since=` | `MonitorLogsOut` — 403 ถ้าอยู่นอก scope ของ env |
+| `GET /api/monitor/docker/storage` | `MonitorStorageOut` — images/containers/volumes/build cache + reclaimable |
+| `GET /api/monitor/events?window=` | `MonitorEventsOut` — restart/OOM/state change |
+
+พฤติกรรมเมื่อ collector ตาย: endpoint ข้อมูลคืนค่าล่าสุดจาก DB พร้อม `stale=true`
+(ไม่ใช่ 5xx) · inspect/logs ตอบ 503 · ไม่บันทึก audit ใน endpoint ที่ poll ถี่

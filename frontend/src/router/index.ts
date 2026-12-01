@@ -522,6 +522,15 @@ const router = createRouter({
           meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more', headerBack: { name: 'home' } },
         },
         {
+          // 🖥️ สถานะเซิร์ฟเวอร์ — ดู metric host + **ทุก container บนเครื่อง**
+          //    (PIRIvoice prod/staging, pixelstand/card-stunt, traefik, ระบบเทส)
+          //    ⚠️ admin-only เช่นเดียวกับ backend (`assert_admin`) — ไม่ใช่ permission
+          path: 'system',
+          name: 'server-status',
+          component: () => import('@/views/ServerStatus.vue'),
+          meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more' },
+        },
+        {
           // 🔗 SSO ไป Pixel Stand — ฝัง Pixel ใน fullscreen iframe (top-level ยังเป็น www ⇒ PWA standalone)
           //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
           path: 'sso/pixel',

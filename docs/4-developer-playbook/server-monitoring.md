@@ -1,0 +1,112 @@
+# การเฝ้าระวังเซิร์ฟเวอร์ (Server Monitoring — Phase 1–2)
+
+หน้า `/app/system` (admin-only) ที่ทำให้เห็นสุขภาพเครื่องและ **ทุก container บนเครื่อง**
+โดยไม่ต้อง SSH — บทนี้คือ runbook ของ collector ที่ทำให้หน้านั้นมีข้อมูล
+
+- 🐳 **Collector** — service `monitor` ใช้ image เดียวกับ backend อ่าน `/host/proc` + Docker API
+- 🗄️ **ประวัติ** — ตาราง `monitor_*` ใน DB ของ env นั้น (retention 3 ชั้น)
+- 🔌 **API** — `/api/monitor/*` (admin-only) + fallback จาก DB เมื่อ collector ตาย
+- 🧰 **ปฏิบัติการ** — ตรวจสุขภาพ, ตั้ง secret, troubleshooting, rollback
+
+## โครงสร้าง
+
+```
+Vue /app/system ──poll 5s──► backend /api/monitor/* ──► PostgreSQL (monitor_*)
+                                  │ live paths                    ▲
+                                  ▼                               │
+                            monitor collector ─────sample──────────┘
+                              │            │
+                              │            └── probe backend /health
+                              ▼
+                    docker_socket_proxy (tecnativa, GET-only)
+                              ▼
+                     /var/run/docker.sock ──► Docker API (ทุก container)
+        collector อ่าน /proc,/ /run ของ host ผ่าน bind mount ro
+```
+
+| service (ใน stack `${ENV_NAME}_app`) | หน้าที่ | network |
+|---|---|---|
+| `monitor` | collector (พอร์ต 9101 ภายใน) + เขียนประวัติ | `shared_network` เท่านั้น |
+| `docker_socket_proxy` | proxy Docker API แบบอ่านอย่างเดียว | `shared_network` เท่านั้น |
+
+ทั้งคู่มี `constraints: [node.role == manager]` และ `replicas: 1` — **ห้ามเพิ่ม replica**
+(จะแย่งกันเขียน sample; retention ยังมี advisory lock แต่ไม่จำเป็นต้องเสี่ยง)
+
+## Environment
+
+| ตัวแปร | ใช้ที่ | ความหมาย |
+|---|---|---|
+| `MONITOR_SECRET` | backend + monitor | header `X-Monitor-Secret` · **ว่าง = ปิด** (backend fallback DB, collector ตอบ 503) |
+| `MONITOR_COLLECTOR_URL` | backend | default `http://monitor:9101` (ตั้งใน compose แล้ว) |
+| `MONITOR_LOGS_SCOPE` | monitor | `env` (default) = ดู log/inspect เฉพาะ stack ที่ namespace ขึ้นต้นด้วย `${ENV_NAME}` · `all` = ทุก container |
+| `DOCKER_PROXY_URL` | monitor | default `http://docker_socket_proxy:2375` |
+
+**สร้าง secret:** `python3 -c "import secrets; print(secrets.token_hex(32))"` แล้วใส่ใน `.env`
+ของ clone นั้น · เปลี่ยน secret = ต้อง redeploy **ทั้งสอง service พร้อมกัน**
+(`docker service update --force ${ENV_NAME}_app_monitor ${ENV_NAME}_app_backend`)
+
+## สิ่งที่ collector เก็บ
+
+- **host ทุก 10 วิ** — CPU รวม/แยกคอร์ (user/system/iowait/steal), load, RAM (แยก cache),
+  swap + swap I/O, diskstats (bps/IOPS), net/dev (rx/tx/drops), TCP states,
+  file-nr, OOM counter, mount usage/inode, uptime, NTP/reboot-required marker
+- **container ทุก 30 วิ** — ทุก container บนเครื่อง (ไม่กรอง stack): state, health,
+  exit code, OOMKilled, restart count, CPU%, RAM/limit, net, blkio, PIDs, image
+- **docker system df ทุก 5 นาที** · **probe backend /health ทุก 10 วิ** (p95 ให้แถบ dashboard)
+- **events** — state เปลี่ยน / restart / OOM (เข้า `monitor_events`)
+
+**Retention** (collector ทำเอง ทุก 5 นาที ใต้ `pg_advisory_xact_lock`):
+raw 10 วิ เก็บ 25 ชม. → rollup 1 นาที เก็บ 8 วัน → rollup 15 นาที เก็บ 31 วัน ·
+container raw → rollup 5 นาที เก็บ 31 วัน · probe/df 31 วัน · events 90 วัน
+
+## API (admin-only ทุกเส้น)
+
+| Endpoint | ให้อะไร |
+|---|---|
+| `GET /api/monitor/health` | แถบ dashboard: สถานะ, counts, cpu/mem/disk %, api p95, sparkline, issues |
+| `GET /api/monitor/snapshot` | host live + containers ทั้งหมด + docker df (+`stale` เมื่อ collector ล่ม) |
+| `GET /api/monitor/host/series?window=15m\|1h\|24h\|7d\|30d&per_core=` | อนุกรมจาก raw/rollup ตามช่วง |
+| `GET /api/monitor/host/info` | OS/kernel/CPU/Docker version |
+| `GET /api/monitor/containers` | inventory ทุก container + restarts 24 ชม. |
+| `GET /api/monitor/containers/{id}/inspect` | ข้อมูล container (ตัดค่า env) |
+| `GET /api/monitor/containers/{id}/logs?tail=&since=` | log ล่าสุด (จำกัดตาม `MONITOR_LOGS_SCOPE`) |
+| `GET /api/monitor/docker/storage` | docker system df |
+| `GET /api/monitor/events?window=` | timeline เหตุการณ์ |
+
+ด่านสิทธิ์: `get_current_user` → `assert_admin` (`core/rbac.py`) — `X-API-Key` ไม่ผ่าน
+(ต้องเป็นมนุษย์ admin) · **ห้ามใส่ `audit_service.log_read` ใน endpoint ที่ poll 5 วิ**
+(เฉพาะ log/inspect ที่บันทึก audit)
+
+## ตรวจหลัง deploy
+
+```bash
+ssh pirivoice-prod                      # หรือ path ของ clone ที่กำลังตรวจ
+docker service ls | grep -E 'monitor|docker_socket_proxy'
+docker service ps ${ENV_NAME}_app_monitor --no-trunc
+docker service logs --tail 200 ${ENV_NAME}_app_monitor
+```
+- log ขึ้น `host /proc ตรวจผ่าน — PID 1 = ...` และ `collector เริ่มทำงาน`
+- DB: `SELECT count(*), max(ts) FROM monitor_host_samples;` ต้องโตต่อเนื่อง
+- **เทียบจำนวน container:** `docker ps -a -q | wc -l` (host) = `total` จาก
+  `GET /api/monitor/containers` (ต้องเท่ากัน — พิสูจน์ว่าเห็นทุกตัว)
+- proxy อ่านอย่างเดียว: `POST /containers/{id}/restart` ผ่าน proxy ต้องได้ **403**
+- UI: admin เห็นเมนู "ระบบ → สถานะเซิร์ฟเวอร์" + แถบ health บน dashboard ·
+  user ปกติไม่เห็นเมนู และ `/app/system` ถูก guard ดีดกลับ · `/api/monitor/*` → 403
+
+## Troubleshooting
+
+| อาการ | สาเหตุที่พบบ่อย | ตรวจ/แก้ |
+|---|---|---|
+| หน้าโชว์ "เชื่อมต่อ collector ไม่ได้" + ข้อมูลจาก DB | `MONITOR_SECRET` ว่าง/ไม่ตรงกัน · monitor crashloop | `docker service logs ..._monitor` · เทียบ secret ใน `.env` |
+| host values ว่าง แต่ container ปกติ | bind mount `/proc` ไม่ขึ้น (หรือรันนอก manager) | self-check log · `docker service inspect ... --format '{{json .Spec.TaskTemplate.ContainerSpec.Mounts}}'` |
+| containers ว่าง | docker proxy หรือ network | `curl` จาก container ชั่วคราวบน shared_network ไปที่ `docker_socket_proxy:2375/version` |
+| log 403 | `MONITOR_LOGS_SCOPE=env` + container ของ stack อื่น | ตั้ง `all` ถ้าเจ้าของเครื่องยืนยัน |
+| ตารางโตเร็ว | collector ไม่ได้รัน retention (ปิดไปนาน) | เปิด monitor ให้รัน 5 นาที หรือรัน `monitor.rollups.run_retention(pool)` |
+| Rollback แล้ว monitor crashloop | image เก่าไม่มีโมดูล `monitor` | `docker service rm ${ENV_NAME}_app_monitor ${ENV_NAME}_app_docker_socket_proxy` (หรือ checkout compose เก่า) — schema additive ไม่ต้องถอย |
+
+## Phase 3–4 (ยังไม่ทำในรอบนี้)
+
+APM (p50/p95/p99, slow-request breakdown, event loop lag), pg diagnostics/locks/slow queries,
+Diagnostic Rule Engine (Triage อัตโนมัติ), Backup heartbeat, SSL/probe ภายนอก
+— seam: `/api/monitor/*`, `monitor_events.detail`, `monitor_probe_samples`,
+rollup schema · polling เปลี่ยนเป็น SSE ได้โดยไม่แตะตาราง

@@ -174,6 +174,24 @@ class Settings(BaseSettings):
     # อายุของ ticket (วินาที) — สั้นพอที่คนดัก URL ไปใช้ต่อไม่ได้
     SSO_TICKET_TTL_SECONDS: int = 30
 
+    # ============================================================
+    # 🖥️ Server monitoring (collector) — Phase 1–2
+    # ------------------------------------------------------------
+    # backend **ไม่แตะ docker.sock** — คุยกับ service `monitor` ผ่าน internal
+    # network เท่านั้น (collector อ่าน /proc ของ host + Docker API ผ่าน
+    # socket proxy แบบ read-only)
+    # ⚠️ ค่าใดค่าหนึ่งว่าง = ปิดการอ่านค่าสด (API ตอบข้อมูลย้อนหลังจาก DB พร้อม
+    #    stale flag แทน — หน้าเว็บยังใช้งานได้)
+    MONITOR_COLLECTOR_URL: str = ""
+    MONITOR_SECRET: str = ""
+    # ขอบเขตการดู log: 'env' = เฉพาะ stack ของ ENV_NAME นี้ (ค่าเริ่มต้น — กัน admin
+    # โรงเรียนอ่าน log ของโปรเจกต์อื่นบนเครื่องเดียวกัน) · 'all' = ทุก container
+    MONITOR_LOGS_SCOPE: str = "env"
+    # Retention (collector ใช้จริง — ประกาศไว้ที่นี่เพื่อให้เห็นชัดเจน)
+    MONITOR_RAW_RETENTION_HOURS: int = 25
+    MONITOR_MINUTE_RETENTION_DAYS: int = 8
+    MONITOR_QUARTER_RETENTION_DAYS: int = 31
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

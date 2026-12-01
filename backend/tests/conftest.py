@@ -56,6 +56,10 @@ _TABLES = (
     # เพราะ FK อ้างถึงตารางเหล่านั้น (TRUNCATE ... CASCADE จะจัดการลำดับให้อยู่แล้ว
     # แต่การเรียงให้อ่านรู้เรื่องทำให้ไม่มีใครต้องเดา)
     "student_moves",
+    # 🖥️ Server monitoring (migration 036) — ไม่มี FK กับตารางธุรกิจ · collector เขียน
+    "monitor_host_info", "monitor_host_samples", "monitor_host_rollups",
+    "monitor_container_samples", "monitor_container_rollups",
+    "monitor_docker_df_samples", "monitor_probe_samples", "monitor_events",
 )
 
 # 🌟 ปีการศึกษาที่ `clean_database` ปลูกกลับหลัง TRUNCATE (migration 027)

@@ -1,0 +1,244 @@
+/**
+ * 🖥️ Types ของหน้าสถานะเซิร์ฟเวอร์ — ตรงกับ `backend/models/monitor_schemas.py`
+ *
+ * ⚠️ ทุกตัวเลขเป็น `number | null` — "ไม่รู้" ต้องเรนเดอร์เป็น `—` ไม่ใช่ 0
+ */
+
+export type MonitorWindow = '15m' | '1h' | '24h' | '7d' | '30d'
+export type MonitorStatus = 'ok' | 'warn' | 'critical' | 'unknown'
+export type MonitorTone = 'ok' | 'warn' | 'danger' | 'neutral'
+
+export interface MonitorProbe {
+  ok: boolean | null
+  status: number | null
+  latency_ms: number | null
+  error: string | null
+  ts: string | null
+}
+
+export interface MonitorDiskEntry {
+  mount: string
+  fstype?: string
+  source?: string
+  total_bytes?: number | null
+  used_bytes?: number | null
+  free_bytes?: number | null
+  used_pct?: number | null
+  inode_pct?: number | null
+}
+
+export interface MonitorNetEntry {
+  iface: string
+  rx_bps?: number | null
+  tx_bps?: number | null
+  rx_total?: number | null
+  tx_total?: number | null
+  rx_drops?: number | null
+  tx_drops?: number | null
+  rx_errs?: number | null
+  tx_errs?: number | null
+}
+
+export interface MonitorTcpStates {
+  established?: number
+  close_wait?: number
+  time_wait?: number
+  listen?: number
+  total?: number
+}
+
+export interface MonitorHost {
+  ts: string | null
+  uptime_seconds: number | null
+  cpu_pct: number | null
+  per_core: Array<{ core?: number; pct?: number | null }> | null
+  cpu_user: number | null
+  cpu_system: number | null
+  cpu_iowait: number | null
+  cpu_steal: number | null
+  load1: number | null
+  load5: number | null
+  load15: number | null
+  mem_total: number | null
+  mem_used: number | null
+  mem_available: number | null
+  mem_cache: number | null
+  swap_total: number | null
+  swap_used: number | null
+  swap_in_bps: number | null
+  swap_out_bps: number | null
+  net_rx_bps: number | null
+  net_tx_bps: number | null
+  io_read_bps: number | null
+  io_write_bps: number | null
+  io_read_iops: number | null
+  io_write_iops: number | null
+  disks: MonitorDiskEntry[]
+  net: MonitorNetEntry[]
+  tcp: MonitorTcpStates
+  fd_open: number | null
+  fd_max: number | null
+  oom_kills: number | null
+  reboot_required: boolean | null
+  ntp_synced: boolean | null
+}
+
+export interface MonitorContainer {
+  id: string
+  full_id: string | null
+  name: string
+  image: string | null
+  image_id: string | null
+  state: string
+  status_text: string | null
+  health: string | null
+  exit_code: number | null
+  oom_killed: boolean
+  restart_count: number | null
+  started_at: string | null
+  finished_at: string | null
+  stack: string | null
+  project: string | null
+  service: string | null
+  cpu_pct: number | null
+  mem_used: number | null
+  mem_limit: number | null
+  mem_pct: number | null
+  net_rx: number | null
+  net_tx: number | null
+  blk_read: number | null
+  blk_write: number | null
+  pids: number | null
+  restarts_24h: number | null
+}
+
+export interface MonitorDfItem {
+  bytes: number | null
+  reclaimable: number | null
+  count: number | null
+}
+
+export interface MonitorDf {
+  images: MonitorDfItem
+  containers: MonitorDfItem
+  volumes: MonitorDfItem
+  build_cache: MonitorDfItem
+}
+
+export interface MonitorSnapshot {
+  updated_at: string | null
+  stale: boolean
+  host: MonitorHost
+  containers: MonitorContainer[]
+  df: MonitorDf | null
+  host_info: Record<string, unknown>
+  probe: MonitorProbe | null
+}
+
+export interface MonitorSpark {
+  cpu: Array<number | null>
+  mem: Array<number | null>
+  disk: Array<number | null>
+  api: Array<number | null>
+}
+
+export interface MonitorHealth {
+  status: MonitorStatus
+  data_available: boolean
+  stale: boolean
+  updated_at: string | null
+  cpu_pct: number | null
+  mem_pct: number | null
+  disk_pct: number | null
+  api_p95_ms: number | null
+  containers_running: number
+  containers_exited: number
+  containers_total: number
+  issues: string[]
+  spark: MonitorSpark
+}
+
+export interface MonitorHostSeries {
+  window: MonitorWindow
+  resolution_seconds: number | null
+  timestamps: string[]
+  cpu: Array<number | null>
+  cpu_user: Array<number | null>
+  cpu_system: Array<number | null>
+  cpu_iowait: Array<number | null>
+  cpu_steal: Array<number | null>
+  load1: Array<number | null>
+  mem_used: Array<number | null>
+  mem_total: Array<number | null>
+  mem_cache: Array<number | null>
+  swap_used: Array<number | null>
+  swap_total: Array<number | null>
+  net_rx_bps: Array<number | null>
+  net_tx_bps: Array<number | null>
+  io_read_bps: Array<number | null>
+  io_write_bps: Array<number | null>
+  disk_max_used_pct: Array<number | null>
+  disk_free_bytes: Array<number | null>
+  per_core: Record<string, Array<number | null>> | null
+  disk_forecast_days: number | null
+}
+
+export interface MonitorContainers {
+  updated_at: string | null
+  stale: boolean
+  total: number
+  items: MonitorContainer[]
+}
+
+export interface MonitorLogLine {
+  ts: string | null
+  stream: string | null
+  text: string
+}
+
+export interface MonitorLogs {
+  container: string
+  truncated: boolean
+  lines: MonitorLogLine[]
+}
+
+export interface MonitorInspect {
+  id: string
+  name: string
+  image: string | null
+  image_id: string | null
+  created: string | null
+  platform: string | null
+  state: Record<string, unknown>
+  labels: Record<string, unknown>
+  env_keys: string[]
+  mounts: Array<Record<string, unknown>>
+  networks: Record<string, unknown>
+  restart_policy: Record<string, unknown> | null
+}
+
+export interface MonitorStorage {
+  stale: boolean
+  df: MonitorDf | null
+}
+
+export interface MonitorEvent {
+  id: number
+  ts: string | null
+  kind: string
+  severity: string
+  entity: string
+  title: string
+  detail: Record<string, unknown>
+}
+
+export interface MonitorEvents {
+  items: MonitorEvent[]
+}
+
+export interface MonitorHostInfo {
+  payload: Record<string, unknown>
+  updated_at: string | null
+}
+
+export type MonitorTabKey = 'host' | 'docker' | 'apm' | 'db' | 'jobs'
