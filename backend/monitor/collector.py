@@ -82,6 +82,7 @@ class Collector:
         self._inspected_at: dict[str, float] = {}
         self._stats_at: dict[str, float] = {}
         self.df: Optional[dict] = None
+        self._df_task: Optional[asyncio.Task] = None
         self.host_info: dict = {}
         self.probe: dict = {}
 
@@ -277,7 +278,11 @@ class Collector:
 
     # ------------------------------------------------------------------
     async def _refresh_df(self, now: datetime) -> None:
-        data = await self.docker.system_df()
+        try:
+            data = await self.docker.system_df()
+        except Exception as e:  # noqa: BLE001
+            logger.warning("system df ล้มเหลว: %s", e)
+            return
         self.df = parse_system_df(data)
         if self.pool and self.df:
             try:
@@ -442,11 +447,14 @@ class Collector:
         if mono - self._last_persist["containers"] >= CONTAINER_PERSIST_SECONDS:
             self._last_persist["containers"] = mono
             await self._persist_containers(now)
-        if mono - self._last_persist["df"] >= DF_SECONDS or (
-            self.df is None and mono - self._last_persist["df"] >= 60
-        ):
+        # ⚠️ /system/df ใช้ ~80 วิบน host นี้ ⇒ รันเป็น background task ไม่ await
+        #    (tick ต้องกลับภายใน ~5 วิเพื่อให้ host sample เดินต่อ)
+        if (
+            mono - self._last_persist["df"] >= DF_SECONDS
+            or (self.df is None and mono - self._last_persist["df"] >= 120)
+        ) and (self._df_task is None or self._df_task.done()):
             self._last_persist["df"] = mono
-            await self._refresh_df(now)
+            self._df_task = asyncio.create_task(self._refresh_df(now))
         if mono - self._last_persist["info"] >= HOST_INFO_SECONDS or (
             not self.host_info and mono - self._last_persist["info"] >= 60
         ):
