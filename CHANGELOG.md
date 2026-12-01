@@ -127,7 +127,9 @@ commit แรก `1557490` 8 ส.ค. 2026 — Initial commit 99 ไฟล์ 15
 
 ---
 
-## [Unreleased] — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
+## [Unreleased] — ยังไม่ตัดเวอร์ชัน
+
+## [2.6.0] — 2026-12-01 — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
 
 **บริบท ณ ตอนนั้น** — รหัสเริ่มต้นของบัญชีคือรหัสนักเรียน/รหัส seed ซึ่งเพื่อนหรือใครก็เดาได้
 ระบบมี flag `must_change_password` และหน้าเปลี่ยนรหัสอยู่แล้ว แต่ใช้เฉพาะบัญชีที่สร้างใหม่บางเส้นทาง
@@ -1599,7 +1601,8 @@ backend เป็นเจ้าของฐานข้อมูลแต่เ
 
 ---
 
-[Unreleased]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/piriyalai-dev/pirivoice/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.2.0...v2.3.0
