@@ -157,7 +157,11 @@ def compute_blkio(stats: Optional[dict]) -> tuple[int, int]:
     return read, write
 
 
-def _parse_health(inspect: Optional[dict], status_text: str) -> Optional[str]:
+def _parse_health(inspect: Optional[dict], status_text: str, state: str) -> Optional[str]:
+    # container ที่หยุดแล้วยังพก Health.Status ล่าสุด (เช่น "unhealthy") ติดมาใน inspect
+    # ⇒ ถ้าไม่กรองด้วย state จะเอาเรื่องของรอบก่อนมารายงานว่าตอนนี้ผิดปกติ
+    if state != "running":
+        return None
     if inspect:
         health = ((inspect.get("State") or {}).get("Health") or {}).get("Status")
         if health:
@@ -194,7 +198,7 @@ def normalize_container(listing: dict, inspect: Optional[dict], stats: Optional[
         "image_id": listing.get("ImageID"),
         "state": state,
         "status_text": status_text,
-        "health": _parse_health(inspect, status_text),
+        "health": _parse_health(inspect, status_text, state),
         "exit_code": st.get("ExitCode") if inspect else None,
         "oom_killed": bool(st.get("OOMKilled")) if inspect else False,
         "restart_count": (inspect or {}).get("RestartCount"),

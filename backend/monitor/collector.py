@@ -442,10 +442,14 @@ class Collector:
         if mono - self._last_persist["containers"] >= CONTAINER_PERSIST_SECONDS:
             self._last_persist["containers"] = mono
             await self._persist_containers(now)
-        if mono - self._last_persist["df"] >= DF_SECONDS:
+        if mono - self._last_persist["df"] >= DF_SECONDS or (
+            self.df is None and mono - self._last_persist["df"] >= 60
+        ):
             self._last_persist["df"] = mono
             await self._refresh_df(now)
-        if mono - self._last_persist["info"] >= HOST_INFO_SECONDS:
+        if mono - self._last_persist["info"] >= HOST_INFO_SECONDS or (
+            not self.host_info and mono - self._last_persist["info"] >= 60
+        ):
             self._last_persist["info"] = mono
             await self._refresh_host_info(now)
         if mono - self._last_persist["probe"] >= PROBE_SECONDS:

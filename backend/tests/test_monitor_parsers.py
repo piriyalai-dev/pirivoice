@@ -9,6 +9,7 @@ from monitor.docker_api import (
     compute_cpu_pct,
     compute_memory,
     compute_net,
+    normalize_container,
     parse_system_df,
 )
 
@@ -217,3 +218,24 @@ def test_system_df_legacy_and_usage():
     out2 = parse_system_df(modern)
     assert out2["images"]["bytes"] == 500
     assert out2["build_cache"]["reclaimable"] == 50
+
+
+def test_exited_container_does_not_report_stale_health():
+    """container ที่หยุดแล้วยังพก Health.Status ล่าสุด — ห้ามเอามารายงานว่าตอนนี้ผิดปกติ"""
+    listing = {
+        "Id": "a" * 64,
+        "Names": ["/old"],
+        "Image": "img:tag",
+        "ImageID": "sha256:x",
+        "State": "exited",
+        "Status": "Exited (137) 5 minutes ago",
+        "Labels": {},
+    }
+    inspect = {
+        "State": {"Status": "exited", "ExitCode": 137, "OOMKilled": True, "Health": {"Status": "unhealthy"}},
+        "RestartCount": 2,
+    }
+    c = normalize_container(listing, inspect, None)
+    assert c["health"] is None
+    assert c["exit_code"] == 137
+    assert c["oom_killed"] is True

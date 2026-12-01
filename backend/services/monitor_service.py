@@ -287,8 +287,13 @@ async def get_health(pool: asyncpg.Pool, client: Optional[httpx.AsyncClient]) ->
         running = sum(1 for c in live.get("containers") or [] if c.get("state") == "running")
         exited = sum(1 for c in live.get("containers") or [] if c.get("state") == "exited")
         total = len(live.get("containers") or [])
-        health_bad = [c.get("name") for c in live.get("containers") or []
-                      if c.get("health") == "unhealthy" or c.get("state") == "restarting"]
+        # ⚠️ container ที่ exited ยังพก health ล่าสุด (unhealthy) ติดมา — นับเฉพาะที่กำลังรัน
+        health_bad = [
+            c.get("name")
+            for c in live.get("containers") or []
+            if (c.get("state") == "running" and c.get("health") == "unhealthy")
+            or c.get("state") == "restarting"
+        ]
     else:
         running = sum(r["n"] for r in counts if r["state"] == "running")
         exited = sum(r["n"] for r in counts if r["state"] == "exited")
