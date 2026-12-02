@@ -1,16 +1,20 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import asyncio
 import asyncpg
 import logging
+import time
 import uuid
 
 from core.config import settings
 from core.init_db import init_db
 from core.request_context import set_audit_context, clear_audit_context
+from core import telemetry
 # 📡 hub ระดับโมดูล — import ที่นี่ (ไม่ใช่ใน lifespan) เพื่อให้ฝั่ง shutdown
 #    อ้างถึงได้เสมอ แม้บางขั้นตอนใน lifespan จะล้มไปก่อน
 from services.notification_stream import hub
+from services import monitor_service
 
 from routers import auth_router
 from routers import issue_router
@@ -49,7 +53,9 @@ async def lifespan(app: FastAPI):
         app.state.db_pool = await asyncpg.create_pool(
             settings.DATABASE_URL,
             min_size=1,
-            max_size=10
+            max_size=10,
+            # 📈 ผูก query logger กับการเชื่อมต่อทุกเส้น — APM วัดเวลา DB ต่อ request
+            init=telemetry.init_connection,
         )
         logger.info("✅ Database Connection Pool Created Successfully!")
 
@@ -69,6 +75,13 @@ async def lifespan(app: FastAPI):
         #       (in-app ยังใช้ poll 30 วิได้ ⇒ ไม่ควรล้มทั้งระบบเพราะของที่ทำให้ "เร็วขึ้น")
         await hub.start(settings.DATABASE_URL)
 
+        # 📈 APM/telemetry background (flusher + event-loop lag) — เริ่มหลัง schema พร้อม
+        telemetry.start_background(app.state.db_pool)
+        # 🔔 alert loop (ว่าง = ไม่ยิง เพราะ MONITOR_ALERT_WEBHOOK ว่าง)
+        app.state.alert_task = asyncio.create_task(
+            monitor_service.alert_loop(app.state.db_pool), name="monitor-alerts"
+        )
+
     except Exception as e:
         logger.error(f"❌ Failed to connect to Database: {e}")
         raise e
@@ -76,6 +89,15 @@ async def lifespan(app: FastAPI):
     yield
 
     logger.info("🛑 Shutting down... Closing Database Pool.")
+    alert_task = getattr(app.state, "alert_task", None)
+    if alert_task is not None:
+        alert_task.cancel()
+        try:
+            await alert_task
+        except asyncio.CancelledError:
+            pass
+    # flush telemetry รอบสุดท้ายก่อน pool ปิด
+    await telemetry.stop_background()
     # ปิด stream ก่อน pool — ผู้รับที่ค้างอยู่จะได้ไม่ตื่นมาใช้ pool ที่ปิดแล้ว
     await hub.stop()
     await app.state.db_pool.close()
@@ -157,6 +179,32 @@ async def audit_context_middleware(request: Request, call_next):
     # ส่ง trace_id กลับไปด้วย — ผู้ใช้แจ้งปัญหาแล้วเทียบกับ audit_logs ได้ตรงแถว
     response.headers["X-Trace-Id"] = trace_id
     return response
+
+
+@app.middleware("http")
+async def apm_telemetry_middleware(request: Request, call_next):
+    """📈 วัดทุก /api/* (ยกเว้น /api/monitor/* เอง) → APM aggregator (best-effort)"""
+    path = request.url.path
+    if not path.startswith("/api") or path.startswith("/api/monitor"):
+        return await call_next(request)
+    tel = telemetry.start_request()
+    started = time.perf_counter()
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        telemetry.clear_request()
+        telemetry.record_request(
+            method=request.method,
+            path=path,
+            status=status,
+            total_ms=(time.perf_counter() - started) * 1000.0,
+            db_ms=tel.db_ms,
+            query_count=tel.query_count,
+            ip=_client_ip(request),
+        )
 
 
 app.include_router(auth_router.router, prefix="/api")

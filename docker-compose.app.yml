@@ -183,6 +183,7 @@ services:
       - MONITOR_LOGS_SCOPE=${MONITOR_LOGS_SCOPE:-env}
       - DOCKER_PROXY_URL=http://docker_socket_proxy:2375
       - MONITOR_BACKEND_HEALTH_URL=http://backend:8000/health
+      - MONITOR_PROBE_TARGETS=${MONITOR_PROBE_TARGETS:-}
       - MONITOR_HOST_PROC=/host/proc
       - MONITOR_HOST_ROOT=/host/root
       - MONITOR_HOST_RUN=/host/run

@@ -37,7 +37,21 @@ REPO_DIR=$(cd "$SCRIPT_DIR/../.." && pwd)
 cd "$REPO_DIR"
 
 log() { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
-die() { log "❌ $*"; exit 1; }
+START_EPOCH=$(date +%s)
+# 🔔 รายงานผลเข้าแดชบอร์ด (ตั้ง MONITOR_API_URL=https://api... ใน .env · ใช้ API_KEY เดิม)
+#    — ไม่บังคับ: ถ้าไม่ได้ตั้ง = ข้ามเงียบ ๆ
+report_monitor() {
+    local status="$1" exit_code="$2" size=0 media=0 duration=0
+    [ -n "${MONITOR_API_URL:-}" ] && [ -n "${API_KEY:-}" ] || return 0
+    duration=$(( $(date +%s) - START_EPOCH ))
+    [ -n "${DB_FILE:-}" ] && [ -f "${DB_FILE:-}" ] && size=$(stat -c %s "$DB_FILE")
+    [ -n "${MEDIA_FILE:-}" ] && [ -f "${MEDIA_FILE:-}" ] && media=$(stat -c %s "$MEDIA_FILE")
+    curl -sS --max-time 10 -X POST "$MONITOR_API_URL/api/monitor/backup-report" \
+        -H "X-API-Key: $API_KEY" -H 'Content-Type: application/json' \
+        -d "{\"job\":\"backup-${ENV_NAME:-unknown}\",\"status\":\"$status\",\"size_bytes\":$size,\"duration_s\":$duration,\"remote\":\"${RCLONE_REMOTE_PATH:-local}\",\"detail\":{\"media_bytes\":$media,\"exit\":$exit_code}}" \
+        >/dev/null 2>&1 || true
+}
+die() { log "❌ $*"; declare -F report_monitor >/dev/null && report_monitor failed 1; exit 1; }
 
 # ---------- 0) อ่าน config ----------
 [ -f .env ] || die "ไม่พบไฟล์ .env ที่ $REPO_DIR"
@@ -135,6 +149,7 @@ log "🧹 retention: ลบ dump $DEL_DB ไฟล์ (>${DB_RETENTION_DAYS}d) �
 if [ ! -f "$RCLONE_CONFIG" ]; then
     log "⚠️ WARN offsite skipped — ไม่พบ $RCLONE_CONFIG (local backup สำเร็จแล้ว)"
     log "🟢 backup $ENV_NAME เสร็จสมบูรณ์ (local only)"
+    report_monitor success 0
     exit 0
 fi
 
@@ -162,7 +177,9 @@ fi
 
 if [ "$OFFSITE_OK" -ne 1 ]; then
     log "❌ offsite upload ล้ม (local backup ยังอยู่ครบ) — ตรวจ rclone config/เน็ต/quota"
+    report_monitor failed 3
     exit 3
 fi
 
 log "🟢 backup $ENV_NAME เสร็จสมบูรณ์ (local + offsite)"
+report_monitor success 0

@@ -18,6 +18,7 @@ import asyncpg
 import httpx
 
 from monitor import procs
+from monitor.probes import parse_targets, probe_url
 from monitor.docker_api import DockerAPI, normalize_container, parse_system_df
 from monitor.rollups import run_retention
 
@@ -32,6 +33,9 @@ PROBE_SECONDS = 10.0
 RETENTION_SECONDS = 300.0
 INSPECT_ROTATION = 8      # inspect ได้สูงสุดกี่ container ต่อ tick (round-robin)
 STATS_ROTATION = 12       # เก็บ stats ได้สูงสุดกี่ container ต่อ tick
+
+PROBE_TARGETS = parse_targets(os.environ.get("MONITOR_PROBE_TARGETS", ""))
+EXTERNAL_PROBE_SECONDS = 60.0
 
 HOST_PROC = procs.HOST_PROC
 HOST_ROOT = procs.HOST_ROOT
@@ -89,7 +93,7 @@ class Collector:
         # -1e9 ⇒ รอบแรกทำครบทุกอย่างทันที (ไม่งั้น df/host_info/retention จะรอ 5 นาทีแรก)
         self._last_persist = {
             "host": -1e9, "containers": -1e9, "df": -1e9,
-            "info": -1e9, "probe": -1e9, "retention": -1e9,
+            "info": -1e9, "probe": -1e9, "retention": -1e9, "ext_probe": -1e9,
         }
         self._event_state: dict[str, tuple] = {}
 
@@ -275,6 +279,30 @@ class Collector:
                     )
             except Exception as e:  # noqa: BLE001
                 logger.warning("เขียน probe ล้มเหลว: %s", e)
+
+    # ------------------------------------------------------------------
+    async def _probe_external(self, now: datetime) -> None:
+        """synthetic probes ภายนอก + SSL countdown — best-effort ต่อ target"""
+        results = {}
+        for name, url in PROBE_TARGETS:
+            result = await probe_url(url)
+            results[name] = result
+            if self.pool:
+                try:
+                    async with self.pool.acquire() as conn:
+                        await conn.execute(
+                            """
+                            INSERT INTO monitor_probe_samples
+                                (ts, target, ok, status, latency_ms, error, ssl_days_left)
+                            VALUES ($1, $2, $3, $4, $5, $6, $7)
+                            ON CONFLICT (ts, target) DO NOTHING
+                            """,
+                            now, name, result["ok"], result["status"],
+                            result["latency_ms"], result["error"], result["ssl_days_left"],
+                        )
+                except Exception as e:  # noqa: BLE001
+                    logger.warning("เขียน probe %s ล้มเหลว: %s", name, e)
+        self.snapshot["probes"] = results
 
     # ------------------------------------------------------------------
     async def _refresh_df(self, now: datetime) -> None:
@@ -463,6 +491,9 @@ class Collector:
         if mono - self._last_persist["probe"] >= PROBE_SECONDS:
             self._last_persist["probe"] = mono
             await self._probe(now)
+        if PROBE_TARGETS and mono - self._last_persist["ext_probe"] >= EXTERNAL_PROBE_SECONDS:
+            self._last_persist["ext_probe"] = mono
+            await self._probe_external(now)
         if self.pool and mono - self._last_persist["retention"] >= RETENTION_SECONDS:
             self._last_persist["retention"] = mono
             await run_retention(self.pool, now)

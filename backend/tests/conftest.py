@@ -60,6 +60,9 @@ _TABLES = (
     "monitor_host_info", "monitor_host_samples", "monitor_host_rollups",
     "monitor_container_samples", "monitor_container_rollups",
     "monitor_docker_df_samples", "monitor_probe_samples", "monitor_events",
+    # 🆕 Phase 3–4 (migration 037)
+    "monitor_apm_minute", "monitor_slow_requests", "monitor_query_stats",
+    "monitor_eventloop_samples", "monitor_backup_reports", "monitor_traffic_ip",
 )
 
 # 🌟 ปีการศึกษาที่ `clean_database` ปลูกกลับหลัง TRUNCATE (migration 027)

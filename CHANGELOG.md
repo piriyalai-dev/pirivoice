@@ -127,7 +127,7 @@ commit แรก `1557490` 8 ส.ค. 2026 — Initial commit 99 ไฟล์ 15
 
 ---
 
-## [Unreleased] — ระบบตรวจสอบสถานะเซิร์ฟเวอร์ (Phase 1–2)
+## [Unreleased] — ระบบตรวจสอบสถานะเซิร์ฟเวอร์ (Phase 1–4)
 
 **บริบท ณ ตอนนั้น** — ดูสุขภาพเครื่องต้อง SSH เข้า `pirivoice-prod` แล้วรัน `btop`,
 `docker stats`, `docker system df`, `df -h`, `ss` เอง ทุกครั้ง · เครื่องเดียวรันหลายระบบ
@@ -174,9 +174,41 @@ rollup SQL ด้วย `date_bin` + `pg_advisory_xact_lock` · chart.js plugin 
 jsonb/REAL/polling); rollback ด้วย image เก่าต้องลบ service `monitor`/`docker_socket_proxy`
 ก่อน เพราะโมดูลไม่มีในภาพเก่า (schema additive ถอยได้ ไม่ต้องแตะ DB)
 
-**Migration:** 036_monitor_foundation — ตาราง `monitor_host_samples`, `monitor_host_rollups`,
+**Phase 3 — APM & วินิจฉัยอัตโนมัติ**
+
+- **Telemetry ในโปรเซส backend** — middleware วัดทุก `/api/*` + asyncpg query logger
+  (hook ใหม่ของ asyncpg 0.29) สะสมเวลา DB ต่อ request ⇒ slow request มี breakdown
+  App vs DB และ query count (จับ N+1); histogram latency ต่อนาทีรวมกันคำนวณ p50/p95/p99
+  ได้โดยไม่ต้องพึ่ง `pg_stat_statements` (ไม่ต้องรีสตาร์ท Postgres)
+- **สถิติคิวรีของตัวเอง** — normalize `$n` + hash เก็บเป็น `monitor_query_stats`
+  ⇒ แท็บ DB มี Top slow queries, query count, errors
+- **Event loop lag** — task วัด drift ทุก 0.5 วิ ต่อ replica ⇒ เห็น sync code บล็อก worker
+- **แท็บประสิทธิภาพ API** — RPS/peak, error 4xx/5xx, p50/95/99 + ปริมาณ request,
+  ตาราง slow requests พร้อมแถบสัดส่วนเวลา + ป้าย `⚠ N+1?`
+- **แท็บฐานข้อมูล** — connections (active/idle/idle-in-transaction vs max), app pool,
+  buffer cache hit, locks/query ค้าง >2 วิ, ตารางใหญ่ + สุขภาพ index (seq vs idx scan)
+- **Diagnostic Rule Engine** — เทียบหลายชั้นแล้วสรุปภาษาไทย (DB-bound, event loop,
+  CPU steal/iowait, OOM, swap storm, disk/build cache, CLOSE_WAIT, backup ค้าง/ล้ม,
+  probe ล้ม) ⇒ Triage Hero + `/api/monitor/diagnostics`
+
+**Phase 4 — งานเบื้องหลัง ความปลอดภัย และแจ้งเตือน**
+
+- **Backup heartbeat** — `POST /api/monitor/backup-report` (X-API-Key) + การ์ด 30 วัน
+  (เขียว/เหลือง/แดง) · `ops/backup/backup.sh` ส่งรายงานเองเมื่อตั้ง `MONITOR_API_URL`
+- **Synthetic probes + SSL** — collector ยิง URL ภายนอกทุก 60 วิ (`MONITOR_PROBE_TARGETS`)
+  วัด status/TTFB และนับวันหมดอายุใบรับรอง (เตือน < 14 วัน)
+- **Traffic anomalies** — นับ 401/403/404 ต่อชั่วโมง + Top IP 15 นาที (เก็บเฉพาะ 4xx/5xx)
+- **แจ้งเตือนอัตโนมัติ** — `MONITOR_ALERT_WEBHOOK` (Discord/Slack) ยิงเฉพาะ critical
+  พร้อม dedupe 30 นาทีผ่าน `monitor_events`
+- **UI** — ตัวเลือกช่วงเวลาเปลี่ยนจากชิป 5 ตัวเป็น **dropdown** (ลดความรกของหัวหน้า)
+  · แท็บ APM/ฐานข้อมูล/งานเบื้องหลังใช้งานได้จริง (ไม่มี placeholder เหลือ)
+
+**Migration:** 036_monitor_foundation + 037_monitor_apm_phase34 (additive ทั้งคู่) — 036:
+ตาราง `monitor_host_samples`, `monitor_host_rollups`,
 `monitor_container_samples`, `monitor_container_rollups`, `monitor_docker_df_samples`,
-`monitor_probe_samples`, `monitor_events`, `monitor_host_info` (additive — rollback-safe)
+`monitor_probe_samples`, `monitor_events`, `monitor_host_info` · 037: `monitor_apm_minute`,
+`monitor_slow_requests`, `monitor_query_stats`, `monitor_eventloop_samples`,
+`monitor_backup_reports`, `monitor_traffic_ip` + `monitor_probe_samples.ssl_days_left`
 
 ## [2.6.0] — 2026-12-01 — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
 

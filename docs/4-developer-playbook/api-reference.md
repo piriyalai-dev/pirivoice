@@ -500,3 +500,16 @@
 
 พฤติกรรมเมื่อ collector ตาย: endpoint ข้อมูลคืนค่าล่าสุดจาก DB พร้อม `stale=true`
 (ไม่ใช่ 5xx) · inspect/logs ตอบ 503 · ไม่บันทึก audit ใน endpoint ที่ poll ถี่
+
+### Phase 3–4 additions (admin-only เว้นแต่ระบุ)
+
+| method · path | คำตอบ |
+|---|---|
+| `GET /api/monitor/apm?window=` | `MonitorApmOut` — RED metrics + percentile series + event loop lag |
+| `GET /api/monitor/apm/slow?window=&limit=` | slow requests (App vs DB breakdown + query count) |
+| `GET /api/monitor/db?window=` | connections/pool/cache/locks/top queries/table sizes |
+| `GET /api/monitor/diagnostics` | rule engine (critical/warn) + `action_tab` |
+| `GET /api/monitor/backups?days=` | backup heartbeat |
+| `POST /api/monitor/backup-report` | **X-API-Key** (สคริปต์ backup) — บันทึกสถานะ/ขนาด/ระยะเวลา |
+| `GET /api/monitor/probes` | probe ล่าสุดต่อ target + `ssl_days_left` |
+| `GET /api/monitor/traffic?window=` | 401/403/404 รายชั่วโมง + Top IP 15 นาที |

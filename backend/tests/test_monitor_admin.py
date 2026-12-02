@@ -19,6 +19,14 @@ ENDPOINTS = [
     ("/api/monitor/events?window=24h", "ok"),
     ("/api/monitor/containers/abcdef123456/inspect", "no_collector"),
     ("/api/monitor/containers/abcdef123456/logs", "no_collector"),
+    # Phase 3–4
+    ("/api/monitor/apm?window=15m", "ok"),
+    ("/api/monitor/apm/slow?window=15m", "ok"),
+    ("/api/monitor/db?window=15m", "ok"),
+    ("/api/monitor/diagnostics", "ok"),
+    ("/api/monitor/backups?days=30", "ok"),
+    ("/api/monitor/probes", "ok"),
+    ("/api/monitor/traffic?window=24h", "ok"),
 ]
 
 

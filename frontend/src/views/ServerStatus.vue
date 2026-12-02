@@ -6,11 +6,18 @@ import TriageHero from '@/components/system/TriageHero.vue'
 import TabsBar from '@/components/system/TabsBar.vue'
 import HostTab from '@/components/system/HostTab.vue'
 import DockerTab from '@/components/system/DockerTab.vue'
-import PhasePlaceholder from '@/components/system/PhasePlaceholder.vue'
+import ApmTab from '@/components/system/ApmTab.vue'
+import DatabaseTab from '@/components/system/DatabaseTab.vue'
+import OpsTab from '@/components/system/OpsTab.vue'
 import ContainerDrawer from '@/components/system/ContainerDrawer.vue'
 import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import { getMonitorHealth, getMonitorHostSeries, getMonitorSnapshot } from '@/services/monitor'
+import {
+  getMonitorDiagnostics,
+  getMonitorHealth,
+  getMonitorHostSeries,
+  getMonitorSnapshot,
+} from '@/services/monitor'
 import { usePolling } from '@/composables/usePolling'
 import { fmtDuration } from '@/utils/monitorFormat'
 import type {
@@ -18,6 +25,7 @@ import type {
   MonitorHealth,
   MonitorHostSeries,
   MonitorSnapshot,
+  MonitorStatus,
   MonitorTabKey,
   MonitorWindow,
 } from '@/types/monitor'
@@ -64,6 +72,13 @@ const healthPoll = usePolling<MonitorHealth>({
 })
 const health = healthPoll.data
 
+// 🧠 diagnostics (rule engine) — 30 วิพอ (ข้อมูลรวมหลายชั้น ไม่ต้องถี่เท่า snapshot)
+const diagnosticsPoll = usePolling({
+  fetcher: getMonitorDiagnostics,
+  intervalMs: 30000,
+})
+const diagnostics = diagnosticsPoll.data
+
 const series = ref<MonitorHostSeries | null>(null)
 const seriesLoading = ref(false)
 const seriesError = ref('')
@@ -71,6 +86,7 @@ const seriesError = ref('')
 onMounted(() => {
   snapshotPoll.start()
   healthPoll.start()
+  diagnosticsPoll.start()
   void loadSeries()
 })
 
@@ -94,9 +110,11 @@ watch(paused, (value) => {
   if (value) {
     snapshotPoll.pause()
     healthPoll.pause()
+    diagnosticsPoll.pause()
   } else {
     snapshotPoll.resume()
     healthPoll.resume()
+    diagnosticsPoll.resume()
     void loadSeries()
   }
 })
@@ -109,6 +127,23 @@ const hostname = computed(() => {
 
 const uptime = computed(() => fmtDuration(snapshot.value?.host?.uptime_seconds ?? null))
 const stale = computed(() => snapshot.value?.stale === true || snapshotPoll.isStale.value)
+
+/** สถานะรวมของ Triage — health (container/disk/probe) + diagnostics (DB/event loop/backup) */
+const triageStatus = computed<MonitorStatus>(() => {
+  const diags = diagnostics.value?.items ?? []
+  if (diags.some((d) => d.severity === 'critical')) return 'critical'
+  const base: MonitorStatus = health.value?.status ?? 'unknown'
+  if (diags.some((d) => d.severity === 'warn') && base === 'ok') return 'warn'
+  return base
+})
+
+const triageIssues = computed(() => {
+  const list = [
+    ...(health.value?.issues ?? []),
+    ...(diagnostics.value?.items ?? []).map((d) => d.title),
+  ]
+  return [...new Set(list)].slice(0, 4)
+})
 
 const tabs = computed(() => [
   { key: 'host' as const, label: 'ภาพรวมเครื่อง' },
@@ -179,6 +214,7 @@ function onHoverLeave(): void {
 function refreshAll(): void {
   void snapshotPoll.refresh()
   void healthPoll.refresh()
+  void diagnosticsPoll.refresh()
   void loadSeries()
 }
 </script>
@@ -198,8 +234,8 @@ function refreshAll(): void {
 
     <div class="mt-4 space-y-4">
       <TriageHero
-        :status="health?.status ?? 'unknown'"
-        :issues="health?.issues ?? []"
+        :status="triageStatus"
+        :issues="triageIssues"
         :updated-at="health?.updated_at ?? null"
         :running="health?.containers_running ?? 0"
         :total="health?.containers_total ?? 0"
@@ -259,24 +295,9 @@ function refreshAll(): void {
             @select="openContainer"
             @logs="openLogs"
           />
-          <PhasePlaceholder
-            v-else-if="tab === 'apm'"
-            icon="bi-speedometer2"
-            title="ประสิทธิภาพเว็บ & API"
-            description="p50/p95/p99, อัตรา error 4xx/5xx, Request ที่ช้าที่สุดพร้อมสัดส่วนเวลา App vs DB และ Event loop lag"
-          />
-          <PhasePlaceholder
-            v-else-if="tab === 'db'"
-            icon="bi-database"
-            title="ฐานข้อมูล & Storage"
-            description="จำนวน connection, Query ที่ค้าง/Lock, Slow queries และขนาดตารางกับสุขภาพ index"
-          />
-          <PhasePlaceholder
-            v-else
-            icon="bi-clock-history"
-            title="งานเบื้องหลัง & ความปลอดภัย"
-            description="สถานะ Backup, Cron/Worker, SSL และความผิดปกติของทราฟฟิก"
-          />
+          <ApmTab v-else-if="tab === 'apm'" :window="range" />
+          <DatabaseTab v-else-if="tab === 'db'" :window="range" />
+          <OpsTab v-else :window="range" />
         </div>
 
         <p v-if="tab === 'host' && seriesError" class="text-xs text-warn">

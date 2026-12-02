@@ -836,3 +836,16 @@ index ที่เป็น partial unique ทั้งหมดมีเงื�
 index: `idx_monitor_container_samples_container (container_id, ts DESC)`,
 `idx_monitor_events_ts (ts DESC)` · retention/rollup ทำใน `monitor/rollups.py`
 ภายใต้ `pg_advisory_xact_lock(hashtext('piri_monitor_retention'))`
+
+### Phase 3–4 (migration 037)
+
+| ตาราง | เก็บอะไร | retention |
+|---|---|---|
+| `monitor_apm_minute` | สรุป request ต่อนาทีต่อ replica/path/status class + latency histogram | 31 วัน |
+| `monitor_slow_requests` | request ที่ ≥ `MONITOR_SLOW_MS` หรือ 5xx พร้อม `db_ms`/`app_ms`/`query_count` | 30 วัน |
+| `monitor_query_stats` | คิวรี normalize (`$n` → hash) calls/total/max/errors — แทน `pg_stat_statements` | 31 วัน |
+| `monitor_eventloop_samples` | event loop lag สูงสุด/เฉลี่ยต่อนาทีต่อ replica | 31 วัน |
+| `monitor_backup_reports` | heartbeat จากสคริปต์ backup (job/status/size/duration/remote) | — (เก็บต่อ) |
+| `monitor_traffic_ip` | จำนวน 401/403/404 ต่อ IP ต่อนาที (เฉพาะ 4xx/5xx) | **24 ชม.** |
+
+`monitor_probe_samples` เพิ่มคอลัมน์ `ssl_days_left` (migration 037)

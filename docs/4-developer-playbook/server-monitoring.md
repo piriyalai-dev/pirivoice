@@ -110,3 +110,52 @@ APM (p50/p95/p99, slow-request breakdown, event loop lag), pg diagnostics/locks/
 Diagnostic Rule Engine (Triage อัตโนมัติ), Backup heartbeat, SSL/probe ภายนอก
 — seam: `/api/monitor/*`, `monitor_events.detail`, `monitor_probe_samples`,
 rollup schema · polling เปลี่ยนเป็น SSE ได้โดยไม่แตะตาราง
+
+## Phase 3–4 — APM, diagnostics, backup, probes, alerts
+
+### ข้อมูลที่ backend เก็บเอง (ไม่ต้องพึ่ง Prometheus/pg_stat_statements)
+
+| กลไก | ที่อยู่ | เก็บอะไร |
+|---|---|---|
+| HTTP middleware | `backend/main.py` `apm_telemetry_middleware` | ทุก `/api/*` (ยกเว้น `/api/monitor/*`): total ms, status, IP, path ที่ normalize id |
+| asyncpg query logger | `backend/core/telemetry.py` `init_connection` | เวลา DB + จำนวนคิวรีต่อ request (ต้องคำนวณ App vs DB) + สถิติคิวรี |
+| Aggregator + flusher | `core/telemetry.py` | สรุปต่อนาทีต่อ replica → `monitor_apm_minute` (histogram), `monitor_query_stats`, `monitor_traffic_ip`, `monitor_eventloop_samples` |
+| Event-loop lag | task ทุก 0.5 วิ | drift ของ `asyncio.sleep` ⇒ ตัวชี้ sync code บล็อก worker |
+
+⚠️ **กติกาการจับข้อมูล:** เก็บเฉพาะ "นาทีที่ปิดแล้ว" และใส่ `replica` ใน PK
+⇒ ไม่มี upsert-add ที่ต้องรวม histogram; retry ได้โดยไม่นับซ้ำ
+· slow requests (≥ `MONITOR_SLOW_MS` หรือ 5xx) ถูก enqueue แล้ว flush ทุก 15 วิ
+· retention: APM/query 31 วัน · slow requests 30 วัน · traffic ราย IP **24 ชม.**
+
+### API เพิ่ม
+
+| Endpoint | ให้อะไร |
+|---|---|
+| `GET /api/monitor/apm?window=` | RPS/peak, error 4xx/5xx, p50/p95/p99 (+series), volume, top endpoints, event loop lag |
+| `GET /api/monitor/apm/slow?window=` | slow requests + `db_ms`/`app_ms`/`query_count` (N+1) |
+| `GET /api/monitor/db?window=` | connections/pool, cache hit, locks + query ค้าง, top queries, ตาราง/index |
+| `GET /api/monitor/diagnostics` | rule engine ภาษาไทย (severity critical/warn) + `action_tab` |
+| `GET /api/monitor/backups?days=` | backup heartbeat |
+| `POST /api/monitor/backup-report` | รับรายงานจากสคริปต์ (**X-API-Key**, ไม่ใช่ admin) |
+| `GET /api/monitor/probes` | probe ล่าสุดต่อ target + SSL days |
+| `GET /api/monitor/traffic?window=` | 401/403/404 รายชั่วโมง + Top IP 15 นาที |
+
+### ต่อ backup เข้าแดชบอร์ด
+
+1. ตั้งใน `.env` ของ clone ที่รัน backup: `MONITOR_API_URL=https://api.pirivoice.com`
+   (ใช้ `API_KEY` เดิมที่มีอยู่แล้ว) · staging ใช้ `https://prsc-api-test.pirivoice.com`
+2. `ops/backup/backup.sh` จะ POST `{"job":"backup-<ENV_NAME>","status":"success|failed",...}`
+   อัตโนมัติ (ไม่ตั้ง = ข้ามเงียบ ๆ) — `die()` รายงาน `failed` ให้ด้วย
+3. แท็บ "งานเบื้องหลัง" จะโชว์แท่ง 30 วัน + diagnostics เตือนเมื่อไม่มีรายงาน >26 ชม.
+   หรือขนาดไฟล์ 0
+
+### Probes / alerts
+
+```bash
+# .env ของ env ที่ต้องการ (collector อ่าน)
+MONITOR_PROBE_TARGETS="web=https://www.pirivoice.com,api=https://api.pirivoice.com"
+MONITOR_ALERT_WEBHOOK=https://discord.com/api/webhooks/...   # ว่าง = ปิด
+```
+- probe ยิงทุก 60 วิ (status + TTFB + SSL days) — SSL < 14 วันขึ้นเหลือง, < 7 วันแดง
+- alert loop เช็ก diagnostics ทุก 5 นาที ยิง webhook เฉพาะ `critical` และ dedupe 30 นาที
+  (บันทึก `monitor_events.kind='alert_sent'` — กัน 3 replica ยิงซ้ำ)

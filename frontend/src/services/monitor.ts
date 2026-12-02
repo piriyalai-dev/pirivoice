@@ -1,14 +1,21 @@
 import api from './api'
 import type {
+  MonitorApm,
+  MonitorBackups,
   MonitorContainers,
+  MonitorDb,
+  MonitorDiagnostics,
   MonitorEvents,
   MonitorHealth,
   MonitorHostInfo,
   MonitorHostSeries,
   MonitorInspect,
   MonitorLogs,
+  MonitorProbes,
+  MonitorSlowRequests,
   MonitorSnapshot,
   MonitorStorage,
+  MonitorTraffic,
   MonitorWindow,
 } from '@/types/monitor'
 
@@ -73,4 +80,44 @@ export async function getMonitorEvents(window: MonitorWindow = '24h'): Promise<M
     ...NO_CACHE,
     params: { window },
   })) as MonitorEvents
+}
+
+// ============================================================
+// 🆕 Phase 3–4
+// ============================================================
+export async function getMonitorApm(window: MonitorWindow): Promise<MonitorApm> {
+  return (await api.get('/api/monitor/apm', { ...NO_CACHE, params: { window } })) as MonitorApm
+}
+
+export async function getMonitorSlowRequests(window: MonitorWindow): Promise<MonitorSlowRequests> {
+  return (await api.get('/api/monitor/apm/slow', {
+    ...NO_CACHE,
+    params: { window },
+  })) as MonitorSlowRequests
+}
+
+export async function getMonitorDb(window: MonitorWindow): Promise<MonitorDb> {
+  return (await api.get('/api/monitor/db', { ...NO_CACHE, params: { window } })) as MonitorDb
+}
+
+export async function getMonitorDiagnostics(): Promise<MonitorDiagnostics> {
+  return (await api.get('/api/monitor/diagnostics', NO_CACHE)) as MonitorDiagnostics
+}
+
+export async function getMonitorBackups(days = 30): Promise<MonitorBackups> {
+  return (await api.get('/api/monitor/backups', {
+    ...NO_CACHE,
+    params: { days },
+  })) as MonitorBackups
+}
+
+export async function getMonitorProbes(): Promise<MonitorProbes> {
+  return (await api.get('/api/monitor/probes', NO_CACHE)) as MonitorProbes
+}
+
+export async function getMonitorTraffic(window: MonitorWindow = '24h'): Promise<MonitorTraffic> {
+  return (await api.get('/api/monitor/traffic', {
+    ...NO_CACHE,
+    params: { window },
+  })) as MonitorTraffic
 }

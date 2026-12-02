@@ -3660,3 +3660,40 @@
   - rollback ด้วย image เก่า: โมดูล `monitor` ไม่มีในภาพเก่า ⇒ ต้อง `docker service rm`
     service monitor + socket proxy (หรือ checkout compose เก่า) ก่อน `rollback.sh`
 - **Date Added:** 2026-12-01
+
+### 📈 APM ด้วย asyncpg query logger — `init` ของ pool ต้องเป็น async และ callback รับ object เดียว
+
+- **Context/Problem:** ต้องการเวลา DB ต่อ request โดยไม่เปิด `pg_stat_statements`
+  (ต้องรีสตาร์ท Postgres) และไม่ต้องแก้ service ทุกจุด
+- **Root Cause / กับดัก:**
+  - `asyncpg.create_pool(init=fn)` **await fn(conn)** — ถ้า `fn` เป็น sync จะได้
+    `TypeError: object NoneType can't be used in 'await' expression` ตอนดึง connection
+    (pool สร้างผ่าน แต่ทุก acquire ล้ม ⇒ API 500 ทั้งระบบ)
+  - `conn.add_query_logger(cb)` (asyncpg ≥0.29) เรียก `cb(record)` โดย `record` มี
+    `.query/.args/.timeout/.elapsed/.exception` — callback ต้อง **ไม่ raise**
+  - contextvar ที่ set ใน middleware มองเห็นใน callback ของ asyncpg ที่รันใน event loop เดียวกัน
+    ⇒ ใช้สะสม `db_ms`/`query_count` ต่อ request ได้
+- **Correct Pattern/Solution:**
+  - `async def init_connection(conn): conn.add_query_logger(on_query)` แล้วส่ง `init=` ไปที่
+    `create_pool` (ดู `backend/core/telemetry.py`)
+  - normalize คิวรีเป็น `$n` + hash ก่อนเก็บ เพื่อ cardinality คงที่
+  - สรุปเป็นนาทีในหน่วยความจำของแต่ละ replica แล้ว flush **เฉพาะนาทีที่ปิดแล้ว** โดยมี
+    `replica` อยู่ใน PK ⇒ ไม่ต้อง upsert-add histogram, retry ได้โดยไม่นับซ้ำ
+  - p50/p95/p99 ประมาณจาก histogram (`LATENCY_BUCKETS`) — พอสำหรับ monitoring
+    และถูกกว่าเก็บทุก sample
+- **Date Added:** 2026-12-02
+
+### 🔔 Backup heartbeat — สคริปต์ภายนอกต้องมี secret ของตัวเอง และรายงาน "failed" ตอน die
+
+- **Context/Problem:** อยากรู้ว่า backup ล่าสุดสำเร็จจริงไหม ขนาดผิดปกติหรือเปล่า
+  โดยไม่ต้อง SSH ไปดูโฟลเดอร์
+- **Root Cause / กับดัก:**
+  - endpoint นี้ถูกเรียบจากสคริปต์ ไม่มี JWT ⇒ ใช้ `X-API-Key` (`verify_api_key`) ไม่ใช่ admin gate
+  - ถ้ารายงานแค่ตอนสำเร็จ ระบบจะแยก "ยังไม่วิ่ง" กับ "วิ่งแล้วล้ม" ไม่ออก
+  - curl ในสคริปต์ที่ `set -euo pipefail` จะฆ่า backup ทั้งรอบถ้า endpoint ล่ม
+- **Correct Pattern/Solution:**
+  - `POST /api/monitor/backup-report` ใช้ API key; status `success` / `failed`
+  - `ops/backup/backup.sh` เรียก `report_monitor` ทั้งเส้น success และใน `die()`
+    และปิด curl ด้วย `|| true` (รายงานล้มห้ามทำให้ backup ล้ม)
+  - แดชบอร์ดเตือน: ไม่มีรายงาน >26 ชม. · ขนาด 0 · status ไม่ใช่ success
+- **Date Added:** 2026-12-02

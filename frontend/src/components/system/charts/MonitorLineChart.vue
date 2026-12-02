@@ -29,6 +29,7 @@ const props = withDefaults(
     dualAxis?: boolean
     crosshairIndex?: number | null
     formatValue?: (value: number) => string
+    formatValueSecondary?: (value: number) => string
     formatY?: (value: number) => string
     heightClass?: string
   }>(),
@@ -148,12 +149,15 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
           },
           label: (item) => {
             const v = item.parsed.y
+            const secondary = item.dataset.yAxisID === 'y1' && props.formatValueSecondary
             const text =
               v === null || v === undefined
                 ? '—'
-                : props.formatValue
-                  ? props.formatValue(v)
-                  : String(v)
+                : secondary
+                  ? props.formatValueSecondary!(v)
+                  : props.formatValue
+                    ? props.formatValue(v)
+                    : String(v)
             return `${item.dataset.label}: ${text}`
           },
         },
