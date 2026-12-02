@@ -242,3 +242,160 @@ export interface MonitorHostInfo {
 }
 
 export type MonitorTabKey = 'host' | 'docker' | 'apm' | 'db' | 'jobs'
+
+// ============================================================
+// 🆕 Phase 3–4 — APM / DB / diagnostics / backup / probes / traffic
+// ============================================================
+export interface MonitorEndpointStat {
+  path: string
+  count: number
+  errors: number
+  avg_ms: number | null
+  max_ms: number | null
+}
+
+export interface MonitorApm {
+  window: MonitorWindow
+  requests: number
+  rps: number | null
+  peak_rps: number | null
+  errors_4xx: number
+  errors_5xx: number
+  error_rate: number | null
+  p50_ms: number | null
+  p95_ms: number | null
+  p99_ms: number | null
+  eventloop_max_ms: number | null
+  eventloop_avg_ms: number | null
+  percentile_window_hours: number
+  timestamps: string[]
+  series_p50: Array<number | null>
+  series_p95: Array<number | null>
+  series_p99: Array<number | null>
+  volume: number[]
+  endpoints: MonitorEndpointStat[]
+}
+
+export interface MonitorSlowRequest {
+  id: number
+  ts: string | null
+  method: string
+  path: string
+  status: number
+  total_ms: number
+  db_ms: number
+  app_ms: number
+  query_count: number
+  ip: string | null
+}
+
+export interface MonitorSlowRequests {
+  items: MonitorSlowRequest[]
+}
+
+export interface MonitorDbConnections {
+  active: number
+  idle: number
+  idle_in_transaction: number
+  total: number
+  max_connections: number
+  pool_size: number
+  pool_idle: number
+  pool_max: number
+}
+
+export interface MonitorDbLock {
+  pid: number
+  state: string | null
+  wait_ms: number | null
+  blocked_by: number[]
+  query: string
+}
+
+export interface MonitorDbQuery {
+  query_hash: string
+  sample: string
+  calls: number
+  total_ms: number
+  mean_ms: number
+  max_ms: number
+  errors: number
+}
+
+export interface MonitorDbTable {
+  name: string
+  total_bytes: number
+  seq_scan: number
+  idx_scan: number
+  live_tup: number
+}
+
+export interface MonitorDb {
+  connections: MonitorDbConnections
+  cache_hit_ratio: number | null
+  locks: MonitorDbLock[]
+  long_queries: MonitorDbLock[]
+  top_queries: MonitorDbQuery[]
+  tables: MonitorDbTable[]
+}
+
+export type MonitorDiagSeverity = 'critical' | 'warn' | 'info'
+
+export interface MonitorDiagnostic {
+  code: string
+  severity: MonitorDiagSeverity
+  title: string
+  detail: string
+  action_tab: string
+}
+
+export interface MonitorDiagnostics {
+  items: MonitorDiagnostic[]
+}
+
+export interface MonitorBackupReport {
+  id: number
+  ts: string | null
+  job: string
+  status: string
+  size_bytes: number | null
+  duration_s: number | null
+  remote: string | null
+  detail: Record<string, unknown>
+}
+
+export interface MonitorBackups {
+  items: MonitorBackupReport[]
+}
+
+export interface MonitorProbeTarget {
+  target: string
+  ts: string | null
+  ok: boolean | null
+  status: number | null
+  latency_ms: number | null
+  ssl_days_left: number | null
+  error: string | null
+}
+
+export interface MonitorProbes {
+  items: MonitorProbeTarget[]
+}
+
+export interface MonitorTrafficHour {
+  ts: string
+  total: number
+  s401: number
+  s403: number
+  s404: number
+}
+
+export interface MonitorTrafficIp {
+  ip: string
+  count: number
+}
+
+export interface MonitorTraffic {
+  hourly: MonitorTrafficHour[]
+  top_ips: MonitorTrafficIp[]
+}

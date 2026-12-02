@@ -191,6 +191,13 @@ class Settings(BaseSettings):
     MONITOR_RAW_RETENTION_HOURS: int = 25
     MONITOR_MINUTE_RETENTION_DAYS: int = 8
     MONITOR_QUARTER_RETENTION_DAYS: int = 31
+    # 🆕 Phase 3–4
+    # request ที่ช้ากว่าเกณฑ์นี้ (ms) จะถูกเก็บไว้ใน monitor_slow_requests พร้อมสัดส่วนเวลา
+    MONITOR_SLOW_MS: int = 500
+    # synthetic probes ภายนอก: "name=url,name2=url2" (collector ยิงทุก 60 วิ + เช็ก SSL)
+    MONITOR_PROBE_TARGETS: str = ""
+    # Discord/Slack-compatible webhook — ว่าง = ปิดการแจ้งเตือนอัตโนมัติ
+    MONITOR_ALERT_WEBHOOK: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -11,7 +11,7 @@ import asyncpg
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from core.dependencies import get_current_user, get_db_pool
+from core.dependencies import get_current_user, get_db_pool, verify_api_key
 from core.exceptions import (
     ConflictError,
     ForbiddenError,
@@ -22,6 +22,10 @@ from core.exceptions import (
 from core.monitor_client import get_monitor_client
 from core.rbac import assert_admin
 from models.monitor_schemas import (
+    MonitorApmOut,
+    MonitorBackupReportIn,
+    MonitorBackupReportOut,
+    MonitorBackupsOut,
     MonitorContainersOut,
     MonitorEventsOut,
     MonitorHealthOut,
@@ -31,6 +35,11 @@ from models.monitor_schemas import (
     MonitorLogsOut,
     MonitorSnapshotOut,
     MonitorStorageOut,
+    MonitorTrafficOut,
+    MonitorDbOut,
+    MonitorDiagnosticsOut,
+    MonitorProbesOut,
+    MonitorSlowRequestsOut,
 )
 from services import audit_service, monitor_service
 
@@ -183,3 +192,89 @@ async def get_events(
     await _gate(pool, user_ctx)
     data = await monitor_service.get_events(pool, window)
     return MonitorEventsOut(**data)
+
+
+# ============================================================
+# 🆕 Phase 3 — APM / DB / diagnostics
+# ============================================================
+@router.get("/apm", response_model=MonitorApmOut)
+async def get_apm(
+    window: str = Query("15m", pattern="^(15m|1h|24h|7d|30d)$"),
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorApmOut(**await monitor_service.get_apm(pool, window))
+
+
+@router.get("/apm/slow", response_model=MonitorSlowRequestsOut)
+async def get_slow_requests(
+    window: str = Query("15m", pattern="^(15m|1h|24h|7d|30d)$"),
+    limit: int = Query(100, ge=1, le=500),
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorSlowRequestsOut(**await monitor_service.get_slow_requests(pool, window, limit))
+
+
+@router.get("/db", response_model=MonitorDbOut)
+async def get_db(
+    window: str = Query("15m", pattern="^(15m|1h|24h|7d|30d)$"),
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorDbOut(**await monitor_service.get_db(pool, window))
+
+
+@router.get("/diagnostics", response_model=MonitorDiagnosticsOut)
+async def get_diagnostics(
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorDiagnosticsOut(**await monitor_service.get_diagnostics(pool))
+
+
+# ============================================================
+# 🆕 Phase 4 — backup heartbeat / probes / traffic
+# ============================================================
+@router.get("/backups", response_model=MonitorBackupsOut)
+async def get_backups(
+    days: int = Query(30, ge=1, le=90),
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorBackupsOut(**await monitor_service.get_backups(pool, days))
+
+
+@router.post("/backup-report", response_model=MonitorBackupReportOut)
+async def post_backup_report(
+    req: MonitorBackupReportIn,
+    _api_key: None = Depends(verify_api_key),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """รับรายงานจากสคริปต์ backup ภายนอก (X-API-Key ของระบบ) — ไม่ใช่ manusia admin"""
+    data = await monitor_service.add_backup_report(pool, req.model_dump())
+    return MonitorBackupReportOut(**data)
+
+
+@router.get("/probes", response_model=MonitorProbesOut)
+async def get_probes(
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorProbesOut(**await monitor_service.get_probes(pool))
+
+
+@router.get("/traffic", response_model=MonitorTrafficOut)
+async def get_traffic(
+    window: str = Query("24h", pattern="^(15m|1h|24h|7d|30d)$"),
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    await _gate(pool, user_ctx)
+    return MonitorTrafficOut(**await monitor_service.get_traffic(pool, window))

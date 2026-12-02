@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AppChip from '@/components/ui/AppChip.vue'
 import IconButton from '@/components/ui/IconButton.vue'
 import type { MonitorWindow } from '@/types/monitor'
 
@@ -22,12 +21,17 @@ const emit = defineEmits<{
 }>()
 
 const WINDOWS: Array<{ key: MonitorWindow; label: string }> = [
-  { key: '15m', label: '15 น.' },
-  { key: '1h', label: '1 ชม.' },
-  { key: '24h', label: '24 ชม.' },
+  { key: '15m', label: '15 นาที' },
+  { key: '1h', label: '1 ชั่วโมง' },
+  { key: '24h', label: '24 ชั่วโมง' },
   { key: '7d', label: '7 วัน' },
   { key: '30d', label: '30 วัน' },
 ]
+
+function onSelect(event: Event): void {
+  const value = (event.target as HTMLSelectElement).value as MonitorWindow
+  emit('update:window', value)
+}
 </script>
 
 <template>
@@ -49,15 +53,17 @@ const WINDOWS: Array<{ key: MonitorWindow; label: string }> = [
           <span class="h-1.5 w-1.5 rounded-full" :class="props.paused ? 'bg-ink-3' : 'bg-ok-bright animate-pulse'"></span>
           {{ props.paused ? 'หยุดชั่วคราว' : 'สด · 5 วิ' }}
         </button>
-        <div class="flex items-center gap-1 overflow-x-auto">
-          <AppChip
-            v-for="w in WINDOWS"
-            :key="w.key"
-            :label="w.label"
-            :active="props.window === w.key"
-            @click="emit('update:window', w.key)"
-          />
-        </div>
+        <label class="relative inline-flex h-9 items-center rounded-full border border-line bg-surface pl-3 pr-7 text-xs font-semibold text-ink-1">
+          <select
+            :value="props.window"
+            class="cursor-pointer appearance-none bg-transparent pr-1 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            aria-label="ช่วงเวลาที่แสดง"
+            @change="onSelect"
+          >
+            <option v-for="w in WINDOWS" :key="w.key" :value="w.key">{{ w.label }}</option>
+          </select>
+          <i class="bi bi-chevron-down pointer-events-none absolute right-2 text-[10px] text-ink-3" aria-hidden="true"></i>
+        </label>
         <IconButton
           icon="bi-arrow-clockwise"
           label="รีเฟรชข้อมูล"

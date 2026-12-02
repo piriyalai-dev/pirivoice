@@ -212,3 +212,167 @@ class MonitorEventsOut(BaseModel):
 class MonitorHostInfoOut(BaseModel):
     payload: dict[str, Any] = {}
     updated_at: Optional[str] = None
+
+
+# ============================================================
+# 🆕 Phase 3–4 — APM / DB / diagnostics / backup / probes / traffic
+# ============================================================
+class MonitorEndpointStat(BaseModel):
+    path: str
+    count: int = 0
+    errors: int = 0
+    avg_ms: Optional[float] = None
+    max_ms: Optional[float] = None
+
+
+class MonitorApmOut(BaseModel):
+    window: str
+    requests: int = 0
+    rps: Optional[float] = None
+    peak_rps: Optional[float] = None
+    errors_4xx: int = 0
+    errors_5xx: int = 0
+    error_rate: Optional[float] = None
+    p50_ms: Optional[float] = None
+    p95_ms: Optional[float] = None
+    p99_ms: Optional[float] = None
+    eventloop_max_ms: Optional[float] = None
+    eventloop_avg_ms: Optional[float] = None
+    percentile_window_hours: int = 24
+    timestamps: list[str] = []
+    series_p50: list[Optional[float]] = []
+    series_p95: list[Optional[float]] = []
+    series_p99: list[Optional[float]] = []
+    volume: list[int] = []
+    endpoints: list[MonitorEndpointStat] = []
+
+
+class MonitorSlowRequestOut(BaseModel):
+    id: int
+    ts: Optional[str] = None
+    method: str
+    path: str
+    status: int
+    total_ms: float
+    db_ms: float
+    app_ms: float
+    query_count: int
+    ip: Optional[str] = None
+
+
+class MonitorSlowRequestsOut(BaseModel):
+    items: list[MonitorSlowRequestOut] = []
+
+
+class MonitorDbConnectionsOut(BaseModel):
+    active: int = 0
+    idle: int = 0
+    idle_in_transaction: int = 0
+    total: int = 0
+    max_connections: int = 0
+    pool_size: int = 0
+    pool_idle: int = 0
+    pool_max: int = 0
+
+
+class MonitorDbLockOut(BaseModel):
+    pid: int
+    state: Optional[str] = None
+    wait_ms: Optional[float] = None
+    blocked_by: list[int] = []
+    query: str = ''
+
+
+class MonitorDbQueryOut(BaseModel):
+    query_hash: str
+    sample: str
+    calls: int = 0
+    total_ms: float = 0
+    mean_ms: float = 0
+    max_ms: float = 0
+    errors: int = 0
+
+
+class MonitorDbTableOut(BaseModel):
+    name: str
+    total_bytes: int = 0
+    seq_scan: int = 0
+    idx_scan: int = 0
+    live_tup: int = 0
+
+
+class MonitorDbOut(BaseModel):
+    connections: MonitorDbConnectionsOut
+    cache_hit_ratio: Optional[float] = None
+    locks: list[MonitorDbLockOut] = []
+    long_queries: list[MonitorDbLockOut] = []
+    top_queries: list[MonitorDbQueryOut] = []
+    tables: list[MonitorDbTableOut] = []
+
+
+class MonitorDiagnosticOut(BaseModel):
+    code: str
+    severity: Literal["critical", "warn", "info"]
+    title: str
+    detail: str = ''
+    action_tab: str = 'host'
+
+
+class MonitorDiagnosticsOut(BaseModel):
+    items: list[MonitorDiagnosticOut] = []
+
+
+class MonitorBackupReportIn(BaseModel):
+    job: str
+    status: str
+    size_bytes: Optional[int] = None
+    duration_s: Optional[float] = None
+    remote: Optional[str] = None
+    detail: dict[str, Any] = {}
+
+
+class MonitorBackupReportOut(BaseModel):
+    id: int
+    ts: Optional[str] = None
+    job: str
+    status: str
+    size_bytes: Optional[int] = None
+    duration_s: Optional[float] = None
+    remote: Optional[str] = None
+    detail: dict[str, Any] = {}
+
+
+class MonitorBackupsOut(BaseModel):
+    items: list[MonitorBackupReportOut] = []
+
+
+class MonitorProbeTargetOut(BaseModel):
+    target: str
+    ts: Optional[str] = None
+    ok: Optional[bool] = None
+    status: Optional[int] = None
+    latency_ms: Optional[float] = None
+    ssl_days_left: Optional[int] = None
+    error: Optional[str] = None
+
+
+class MonitorProbesOut(BaseModel):
+    items: list[MonitorProbeTargetOut] = []
+
+
+class MonitorTrafficHourOut(BaseModel):
+    ts: str
+    total: int = 0
+    s401: int = 0
+    s403: int = 0
+    s404: int = 0
+
+
+class MonitorTrafficIpOut(BaseModel):
+    ip: str
+    count: int = 0
+
+
+class MonitorTrafficOut(BaseModel):
+    hourly: list[MonitorTrafficHourOut] = []
+    top_ips: list[MonitorTrafficIpOut] = []
