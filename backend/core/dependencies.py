@@ -25,7 +25,11 @@ def require_internal_service_key(
     """
     if not settings.SSO_INTERNAL_SECRET:
         raise HTTPException(status_code=404, detail="SSO ไม่ได้เปิดใช้งาน")
-    if not hmac.compare_digest(x_internal_service_key, settings.SSO_INTERNAL_SECRET):
+    # ⚠️ encode เป็น bytes ก่อนเทียบ — compare_digest(str) โยน TypeError ถ้า header มี non-ASCII
+    if not hmac.compare_digest(
+        x_internal_service_key.encode("utf-8", "surrogatepass"),
+        settings.SSO_INTERNAL_SECRET.encode("utf-8"),
+    ):
         raise HTTPException(status_code=403, detail="Invalid internal service key")
 
 
