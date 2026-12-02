@@ -1,3 +1,5 @@
+import hmac
+
 from fastapi import Request, Security, HTTPException, status, Header, Depends
 from fastapi.security import APIKeyHeader, HTTPBearer, HTTPAuthorizationCredentials
 from jose import jwt, JWTError
@@ -11,6 +13,21 @@ bearer_auth = HTTPBearer(auto_error=False)
 
 async def get_db_pool(request: Request) -> asyncpg.Pool:
     return request.app.state.db_pool
+
+
+def require_internal_service_key(
+    x_internal_service_key: str = Header(default="", alias="X-Internal-Service-Key"),
+) -> None:
+    """ด่าน internal service key สำหรับ endpoint ภายใน (SSO / roster ของ Pixel)
+
+    - secret ไม่ได้ตั้ง → 404 (ปิดฟีเจอร์)
+    - key ผิด → 403 (timing-safe ด้วย hmac.compare_digest)
+    """
+    if not settings.SSO_INTERNAL_SECRET:
+        raise HTTPException(status_code=404, detail="SSO ไม่ได้เปิดใช้งาน")
+    if not hmac.compare_digest(x_internal_service_key, settings.SSO_INTERNAL_SECRET):
+        raise HTTPException(status_code=403, detail="Invalid internal service key")
+
 
 def verify_api_key(api_key: str = Security(api_key_header)):
     if not api_key or api_key != settings.API_KEY:
