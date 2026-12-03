@@ -28,7 +28,7 @@ import { absoluteMediaUrl } from '@/utils/media'
  *    ⇒ ทั้งคู่ชี้ `board-new` เหมือนกัน และผู้ใช้เห็นเพียงอันเดียวในแต่ละขนาดจอ
  *
  * 🗂️ ของเดิมเป็น modal (`QuickSuggestionModal`) — เปลี่ยนเป็นหน้าเต็มในรอบ 4 เพราะ
- *    ฟอร์มที่ต้องพิมพ์ต้องไม่ใช่ modal ที่กดฉากหลังแล้วทิ้งข้อความ (skills #16)
+ *    ฟอร์มที่ต้องพิมพ์ต้องไม่ใช่ modal ที่กดฉากหลังแล้วทิ้งข้อความ (`.agents/skills/frontend/references/forms-and-navigation.md`)
  *    และเพราะเหตุผลเชิงสถาปัตยกรรม: `AppFab` เป็น `RouterLink` เปิด modal จาก shell ไม่ได้
  */
 const boards = ref<BoardSummary[]>([])

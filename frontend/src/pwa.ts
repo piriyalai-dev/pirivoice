@@ -378,7 +378,7 @@ export const showIosHint = computed(
  *
  * ⚠️ **จำเป็น ไม่ใช่ความสวยงาม** — Cloudflare แทนที่ `Cache-Control` จาก origin
  *    ด้วย `max-age=14400` ของตัวเอง ⇒ `/sw.js` ตรง ๆ ค้างได้ถึง 4 ชม. แม้ nginx
- *    จะส่ง `no-cache, must-revalidate` มาแล้ว (ดู docs/skills.md)
+ *    จะส่ง `no-cache, must-revalidate` มาแล้ว (ดู `.agents/skills/frontend/references/pwa-and-install.md`)
  *    การเปลี่ยน URL ทุก build ทำให้ CDN ไม่มี URL เก่าให้เสิร์ฟ ⇒ อัปเดตถึงมือเสมอ
  *
  * (`typeof` กัน ReferenceError เผื่อรันในบริบทที่ `define` ไม่ถูกฉีด เช่น vitest)

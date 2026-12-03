@@ -36,8 +36,8 @@ import AppChip from '@/components/ui/AppChip.vue'
  *    แค่ย้ายที่อยู่: `is_anonymous` ขึ้นมาจากท้ายฟอร์มไปอยู่ขั้น 2 ซึ่งเป็นที่ที่ผู้ใช้
  *    กำลังตัดสินใจเรื่อง "จะเล่ารายละเอียดแค่ไหน" อยู่แล้ว
  *
- * 🔴 **เป็นหน้าเต็ม ห้ามเป็น modal** (skills #16) — และมีตาข่ายกันข้อมูลหายครบ 3 ชั้น
- *    (guard ของ router · `beforeunload` · ร่างอัตโนมัติใน `sessionStorage`) ตาม skills #17
+ * 🔴 **เป็นหน้าเต็ม ห้ามเป็น modal** (`.agents/skills/frontend/references/forms-and-navigation.md`) — และมีตาข่ายกันข้อมูลหายครบ 3 ชั้น
+ *    (guard ของ router · `beforeunload` · ร่างอัตโนมัติใน `sessionStorage`) ตาม `.agents/skills/frontend/references/forms-and-navigation.md`
  *
  * 🖼️ **รูปหลักฐาน (เพิ่มภายหลัง):** ตอนนี้ backend มี endpoint รูปของเรื่องแล้ว
  *    ⇒ ขั้น 2 มีช่องแนบรูปจริง · ใช้ **ท่า 3.1 "สร้างเรื่องก่อนแล้วค่อยอัป"**
@@ -163,7 +163,7 @@ function levelLabel(lv: string): string {
   return LEVEL_LABELS[lv as IssueLevel] ?? lv
 }
 
-/** ตัวจัดการที่ต้องทำมากกว่าหนึ่งอย่าง — **ห้ามเขียน inline หลายคำสั่ง** (skills #10) */
+/** ตัวจัดการที่ต้องทำมากกว่าหนึ่งอย่าง — **ห้ามเขียน inline หลายคำสั่ง** (`.agents/skills/frontend/references/forms-and-navigation.md`) */
 function pickMainCategory(key: MainCategory) {
   form.value.mainCategory = key
   // 🔴 เปลี่ยนหมวดหลัก ⇒ หมวดย่อยของหมวดเดิมใช้ไม่ได้แล้ว **ต้องล้าง**

@@ -11,7 +11,7 @@ core engine สำหรับ board สาธารณะ (ไม่มี pyra
 - ทุก UPDATE/INSERT → AuditLogger ใน transaction เดียว
 - SQL parameterized ($1, $2, ...) — ห้าม f-string กับ user input
 - soft delete: ตรวจ deleted_at IS NULL ตลอด
-- jsonb (tags) asyncpg คืนเป็น string → json.loads (บทเรียนใน skills.md)
+- jsonb (tags) asyncpg คืนเป็น string → json.loads (บทเรียนใน `.agents/skills/backend/references/asyncpg-sql.md`)
 """
 import json
 from typing import Optional, List

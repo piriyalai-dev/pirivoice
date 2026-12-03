@@ -184,7 +184,7 @@ def test_normalize_corrupt_value_is_disabled_not_crash(raw):
     ทางเลือกอีกทางคือเดา — ซึ่งถ้าเดาผิดจะกลายเป็น **ปิด push ทั้งโรงเรียน** ด้วยข้อมูลที่เสีย
     ⇒ เลือก "ปิดการปิดกั้น" (fail-open) โดยเจตนา
 
-    ⚠️ asyncpg คืน jsonb เป็น **string** ในโปรเจคนี้ (บทเรียนใน skills.md) ⇒ ค่าที่เข้ามา
+    ⚠️ asyncpg คืน jsonb เป็น **string** ในโปรเจคนี้ (บทเรียนใน `.agents/skills/backend/references/asyncpg-sql.md`) ⇒ ค่าที่เข้ามา
        ในชีวิตจริงคือ string ⇒ เทสต์นี้ยิง string ตรง ๆ จึงตรงกับเส้นทางจริง
     """
     out = app_settings_service.normalize_quiet_hours(raw)
@@ -851,7 +851,7 @@ async def test_migration_023_idempotent_and_restores_schema(db_pool):
     """จำลอง DB ที่ยังไม่มีตาราง → `upgrade()` 2 ครั้ง → ต้องได้ตารางคืนครบ
 
     ⚠️ เทสต์ที่ถอยสคีมากลับ **ต้องคืนสคีมาให้ครบเสมอ** ไม่งั้นเทสต์ไฟล์ถัดไปจะพังด้วย
-       "relation does not exist" ซึ่งเป็นเหตุผลผิด (บทเรียนที่จดไว้ใน skills.md)
+       "relation does not exist" ซึ่งเป็นเหตุผลผิด (บทเรียนที่จดไว้ใน `.agents/skills/testing/references/verification-gates.md`)
        · และ `conftest.clean_database` ทำ `TRUNCATE ... app_settings` โดยไม่มี
        `IF EXISTS` ⇒ ตารางหายเมื่อไหร่ ทุกเทสต์ถัดไปล้มทันที
     """

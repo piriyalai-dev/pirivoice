@@ -390,7 +390,7 @@ function go(n: NotificationItem) {
     </div>
 
     <!--
-      🪟 แผ่นตัวเลือก — เป็น surface ของ "เลือก/ยืนยัน" เท่านั้น (skills #16: ห้ามใส่ฟอร์ม)
+      🪟 แผ่นตัวเลือก — เป็น surface ของ "เลือก/ยืนยัน" เท่านั้น (`.agents/skills/frontend/references/css-and-layout.md`: ห้ามใส่ฟอร์ม)
       🔴 `AppSheet` `<Teleport to="body">` + `z-[60]` อยู่ในตัวคอมโพเนนต์แล้ว
     -->
     <AppSheet
@@ -490,7 +490,7 @@ function go(n: NotificationItem) {
 
       🔴 **หัวกลุ่มต้องเป็น *พี่น้อง* ของการ์ด ไม่ใช่ลูก** — `AppGroupHeader` เป็น `sticky`
          และ `overflow-hidden` บนบรรพบุรุษจะสร้าง scrollport ใหม่ที่ *ไม่มีการเลื่อน*
-         ⇒ `sticky` จะหยุดทำงาน **เงียบ ๆ** (กลไกเดียวกับ skills #11 แต่เป็น `overflow-hidden`
+         ⇒ `sticky` จะหยุดทำงาน **เงียบ ๆ** (กลไกเดียวกับ `.agents/skills/frontend/references/css-and-layout.md` แต่เป็น `overflow-hidden`
          ไม่ใช่ `overflow-x-hidden`) · การ์ดแต่ละใบจึงมี `overflow-hidden` ได้ตามปกติ
          เพราะไม่มีอะไรข้างในต้อง `sticky` แล้ว — และมุมโค้งยังคมอยู่
 

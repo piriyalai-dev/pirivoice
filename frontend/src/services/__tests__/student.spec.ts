@@ -23,7 +23,7 @@ describe('downloadImportTemplate', () => {
     const result = await downloadImportTemplate();
 
     expect(getMock).toHaveBeenCalledTimes(1);
-    // 🔍 path ต้องขึ้นต้น /api (บทเรียน skills.md — ลืม prefix แล้วได้ 404) + ต้องเป็น blob (ไฟล์ binary)
+    // 🔍 path ต้องขึ้นต้น /api (บทเรียน `.agents/skills/testing/references/vitest-frontend.md` — ลืม prefix แล้วได้ 404) + ต้องเป็น blob (ไฟล์ binary)
     expect(getMock).toHaveBeenCalledWith('/api/import-student-template', { responseType: 'blob' });
     expect(result).toBe(fakeXlsx);
   });

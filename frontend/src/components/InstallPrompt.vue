@@ -40,7 +40,7 @@ import {
  * ⇒ แบนเนอร์ชวนติดตั้งแอปไม่ใช่เรื่องที่ควรแทรกกลางงานนั้น
  *
  * ⚠️ **`v-if` ที่ตัวแบนเนอร์ ไม่ใช่ CSS `hidden`** — กล่องที่ยังอยู่ใน DOM ยัง **กลืนคลิก**
- *    (กลไกเดียวกับ skills #9)
+ *    (กลไกเดียวกับ `.agents/skills/frontend/references/forms-and-navigation.md`)
  */
 const { navVisible } = useAppChrome()
 

@@ -45,7 +45,7 @@ const screen = computed(() =>
 /**
  * โหลดล้มเหลว **รอบสอง** (มีข้อมูลค้างอยู่แล้ว) — ต่างจากรอบแรก
  * ⚠️ ต้องมีสาขานี้ ไม่งั้น Swal เด้งทับรายการเดิมทุกครั้งที่กดรีเฟรชพลาด
- *    และผู้ใช้ไม่รู้ว่ารายการที่เห็นอยู่เก่าแล้ว — คนละคลาสกับ skills.md
+ *    และผู้ใช้ไม่รู้ว่ารายการที่เห็นอยู่เก่าแล้ว — คนละคลาสกับ `.agents/skills/frontend/references/forms-and-navigation.md`
  *    เรื่อง "short-polling กลืน error" ที่ปล่อยให้ค้างเงียบ ๆ
  *
  * ⚠️ แต่ **ต้องไม่ทิ้งรายการเดิม** — ถ้าล้าง `items` ด้วย ผู้ใช้จะเสียทั้งตำแหน่งที่อ่านอยู่
@@ -232,7 +232,7 @@ async function doRestore(y: AcademicYear) {
   <div>
     <!-- 🔴 ไม่มี <h1>/eyebrow ที่นี่ — `AppHeader` แสดงชื่อหน้าจาก `routeTitles` เป็น <h1> ให้แล้ว -->
     <div class="mb-6 flex flex-wrap items-center justify-end gap-3">
-      <!-- ⚠️ ฟอร์มปีการศึกษาเป็น **หน้าเต็ม** ไม่ใช่แผ่น/โมดัล — ตาม skills.md #16
+      <!-- ⚠️ ฟอร์มปีการศึกษาเป็น **หน้าเต็ม** ไม่ใช่แผ่น/โมดัล — ตาม `.agents/skills/frontend/references/forms-and-navigation.md`
            (คีย์บอร์ดมือถือดันแผ่นจนไม่เห็นช่องกรอก · ปิดแล้วข้อมูลหาย · ปุ่มย้อนปิดแผ่น
            แทนที่จะย้อนฟอร์ม) ⇒ ที่นี่จึงมีแค่ลิงก์ไปหน้า `/settings/years/new` -->
       <AppButton variant="primary" :to="{ name: 'academic-year-new' }">

@@ -5,7 +5,7 @@
  * ⚠️ `sticky` ใช้ได้เพราะ `<main>` เป็น scroll container จริง (ไม่ใช่ `body`)
  *    🔴 **ห้ามเพิ่ม `overflow-x-hidden` ให้ `<main>` หรือ wrapper `max-w-7xl`**
  *    — `overflow-x: hidden` บนบรรพบุรุษจะทำให้ `sticky` ของลูกหยุดทำงาน *เงียบ ๆ*
- *    (`skills.md` #11 · `PlaybookReader.vue` ก็พึ่ง `sticky` อยู่)
+ *    (`.agents/skills/frontend/references/css-and-layout.md` · `PlaybookReader.vue` ก็พึ่ง `sticky` อยู่)
  *
  * ⚠️ พื้นต้อง **ทึบ** ไม่ใช่โปร่ง/เบลอ — ไม่งั้นแถวที่เลื่อนไปข้างหลังจะทะลุขึ้นมาอ่านไม่ออก
  *    ⇒ ต้องเลือก `tone` ให้ตรงกับพื้นที่ที่วาง (หน้า More = `canvas`, sidebar = `surface`)

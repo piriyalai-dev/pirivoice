@@ -12,7 +12,7 @@ import type { NavKey } from '@/router/meta'
  *
  * 🔴 **ต้อง `v-if` (unmount) เมื่อซ่อน ไม่ใช่ซ่อนด้วย CSS** — บนฟอร์ม (`meta.navHidden`)
  *    แถบที่ยังอยู่ใน DOM แต่ล่องหน *ยังกลืนคลิก* ⇒ ปุ่มส่งของฟอร์มจะกดไม่ติด
- *    (กลไกเดียวกับ `skills.md` #9) ⇒ พ่อต้อง `v-if` ไม่ใช่ `v-show`/`hidden`
+ *    (กลไกเดียวกับ `.agents/skills/frontend/references/forms-and-navigation.md`) ⇒ พ่อต้อง `v-if` ไม่ใช่ `v-show`/`hidden`
  *
  * ⚠️ ความสูงต้องตรงกับ `--app-nav-h` ที่ `MainLayout` ประกาศ (3.5rem = 56px) — ตัวแปรนั้น
  *    ใช้ทั้งดัน padding ของเนื้อหา และตำแหน่ง FAB ⇒ แก้ที่นี่ต้องแก้ที่นั่น

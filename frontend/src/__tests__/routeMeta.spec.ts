@@ -133,7 +133,7 @@ const NAV_HIDDEN = [
   'import-students',
   // ✍️ รอบ 4 — ฟอร์มเสนอไอเดีย (แทน `QuickSuggestionModal` ที่กดฉากหลังแล้วทิ้งข้อความ)
   'board-new',
-  // 🎓 ปีการศึกษา — ฟอร์มเป็น **หน้าเต็ม** ตาม skills.md #16 (ห้ามใส่ฟอร์มในแผ่นเลื่อน)
+  // 🎓 ปีการศึกษา — ฟอร์มเป็น **หน้าเต็ม** ตาม `.agents/skills/frontend/references/forms-and-navigation.md` (ห้ามใส่ฟอร์มในแผ่นเลื่อน)
   //    ⇒ ไม่มีแถบล่างไฮไลต์ ⇒ ต้อง `navHidden` (หน้ารายการ `academic-years` ยังเห็นแถบปกติ)
   'academic-year-new',
   'academic-year-edit',

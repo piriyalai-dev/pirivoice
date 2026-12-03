@@ -12,7 +12,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
  *
  * ⚠️ **จำเป็น ไม่ใช่ของประดับ** — Cloudflare แทนที่ `Cache-Control` จาก origin
  *    ด้วย `max-age=14400` ของตัวเอง ⇒ `/sw.js` ตรง ๆ ค้างได้ถึง 4 ชม. แม้ nginx
- *    จะส่ง `no-cache, must-revalidate` (ดู docs/skills.md) การเปลี่ยน URL ทุก build
+ *    จะส่ง `no-cache, must-revalidate` (ดู `.agents/skills/deploy-ops/references/cache-and-cdn.md`) การเปลี่ยน URL ทุก build
  *    ทำให้ CDN ไม่มี URL เก่าให้เสิร์ฟ ⇒ SW อัปเดตถึงมือผู้ใช้เสมอ
  */
 function buildId(): string {

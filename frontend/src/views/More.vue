@@ -97,7 +97,7 @@ function onDanger(item: NavItem): void {
       🔴 **ห้ามใส่ `overflow-hidden` ที่การ์ดนี้** — มันจะทำให้ `sticky` ของหัวกลุ่ม
          หยุดทำงาน *เงียบ ๆ* เพราะ `overflow != visible` ทำให้ div นี้กลายเป็น scroll container
          ⇒ หัวกลุ่มไปติดกับ "กล่องที่ไม่มีการเลื่อน" แทนที่จะติดกับ `<main>`
-         (กลไกเดียวกับ `skills.md` #11 ทุกประการ — ตรวจเจอจริงบน staging: เลื่อน 400px
+         (กลไกเดียวกับ `.agents/skills/frontend/references/css-and-layout.md` ทุกประการ — ตรวจเจอจริงบน staging: เลื่อน 400px
          แล้วหัวกลุ่มขยับ -400px ตามเนื้อหา ไม่ได้ค้างที่ขอบบน)
 
       ⚠️ แต่การ์ดยังต้องมุมโค้ง ⇒ ย้ายความรับผิดชอบไปที่ `rounded-t-card` บนหัวกลุ่ม

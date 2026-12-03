@@ -32,8 +32,8 @@ import { goUnavailable } from '@/router/unavailable'
  * 🔄 **รอบ 4 (R4.4) — เปลี่ยนจาก "การ์ดในหน้า" เป็น "กล้องเต็มจอ + แถบผลลัพธ์"**
  *
  * ⚠️ **แผน R4.4 เขียนขัดกันเอง** — บรรทัดหนึ่งสั่ง "ของเดิมไม่ใช้ modal เลย (ถูกต้อง
- *    ตาม skills #16) — **เก็บแนวนี้ไว้**" อีกบรรทัดสั่ง "ผลลัพธ์เป็น `AppSheet` ลอยจากล่าง"
- *    ⇒ เลือก **ไม่ใช้ modal** เพราะเหตุผล 3 ข้อนี้ (และเพราะ skills #16 พูดถึง *ฟอร์ม*
+ *    ตาม `.agents/skills/frontend/references/forms-and-navigation.md`) — **เก็บแนวนี้ไว้**" อีกบรรทัดสั่ง "ผลลัพธ์เป็น `AppSheet` ลอยจากล่าง"
+ *    ⇒ เลือก **ไม่ใช้ modal** เพราะเหตุผล 3 ข้อนี้ (และเพราะ `.agents/skills/frontend/references/forms-and-navigation.md` พูดถึง *ฟอร์ม*
  *    ไม่ใช่ *การแสดงผล* — การอ้างถึง #16 ในแผนจึงไม่ตรงประเด็น):
  *      1. **คิวที่ประตูคือคนยืนรอเป็นแถว** — ทุกวินาทีที่จอถูกบังคือคนที่ยังไม่ได้เข้า
  *      2. **ความสูงคงที่ ⇒ กล้องไม่กระตุก** — แผนต้องการ "กล้องเต็มพื้นที่ด้านบน"
@@ -55,7 +55,7 @@ import { goUnavailable } from '@/router/unavailable'
  *
  * 🗂️ **สองโหมด (ไม่ใช่ modal):**
  *    · `scan` — กล้องเต็มจอ + แถบผลลัพธ์ล่าง
- *    · `code` — หน้าเต็มสำหรับกรอกรหัส (skills #16: ฟอร์มที่ผู้ใช้ต้องพิมพ์ ต้องเป็นหน้าเต็ม)
+ *    · `code` — หน้าเต็มสำหรับกรอกรหัส (`.agents/skills/frontend/references/forms-and-navigation.md`: ฟอร์มที่ผู้ใช้ต้องพิมพ์ ต้องเป็นหน้าเต็ม)
  *    สลับด้วย `⋯` และ **สลับอัตโนมัติเมื่อกล้องถูกปฏิเสธ/ใช้ไม่ได้** — เพราะ "วันที่กล้องพัง
  *    คือวันที่ต้องใช้ทางนี้" (คอมเมนต์เดิม) ⇒ ทางสำรองต้องโผล่เอง ไม่ใช่รอให้ตามหา
  */
@@ -518,7 +518,7 @@ function close() {
         </div>
       </template>
 
-      <!-- ──────────── โหมดกรอกรหัส (หน้าเต็ม — ไม่ใช่ modal, skills #16) ──────────── -->
+      <!-- ──────────── โหมดกรอกรหัส (หน้าเต็ม — ไม่ใช่ modal, `.agents/skills/frontend/references/forms-and-navigation.md`) ──────────── -->
       <div v-else class="flex h-full flex-col bg-canvas">
         <header class="pt-safe flex shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
           <IconButton
@@ -703,7 +703,7 @@ function close() {
     </div>
 
     <!-- ════════════════ ⋯ ตัวเลือกเพิ่มเติม ════════════════ -->
-    <!-- เป็น surface สำหรับ "เลือก" เท่านั้น ไม่มีฟอร์ม (skills #16) -->
+    <!-- เป็น surface สำหรับ "เลือก" เท่านั้น ไม่มีฟอร์ม (`.agents/skills/frontend/references/forms-and-navigation.md`) -->
     <AppSheet
       v-model="actionsOpen"
       title="ตัวเลือกเพิ่มเติม"

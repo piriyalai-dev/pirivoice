@@ -82,7 +82,7 @@ def _fmt_hhmm(total: int) -> str:
 
 
 def _as_dict(raw: Any) -> Optional[Dict[str, Any]]:
-    """jsonb ที่ asyncpg คืนมาเป็น **string** → dict (บทเรียนเดิมใน skills.md)
+    """jsonb ที่ asyncpg คืนมาเป็น **string** → dict (บทเรียนเดิมใน `.agents/skills/backend/references/asyncpg-sql.md`)
 
     รับ dict ผ่านตรง ๆ ด้วย เพื่อให้เทสต์เรียกได้โดยไม่ต้องผ่าน DB
     """

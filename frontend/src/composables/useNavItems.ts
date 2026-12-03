@@ -5,7 +5,7 @@
 //
 // ⚠️ การกรองสิทธิ์อยู่ **ที่นี่** ไม่ใช่ที่ route guard — `students.permissions`
 //    เป็น snapshot column ที่ไม่มีอะไร re-sync ⇒ ถ้าไป gate ที่ route ผู้ใช้ที่มีสิทธิ์จริง
-//    แต่ snapshot ตกหล่นจะถูกดีดกลับแบบเงียบ ๆ (ดู `docs/skills.md`)
+//    แต่ snapshot ตกหล่นจะถูกดีดกลับแบบเงียบ ๆ (ดู `.agents/skills/frontend/references/forms-and-navigation.md`)
 
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

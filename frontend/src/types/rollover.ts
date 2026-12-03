@@ -10,7 +10,7 @@
 //    โดยเจตนา: ปีคู่ที่เลื่อนถูก "ตรึง" ตั้งแต่ตอน preview ⇒ ผู้ใช้ต้องเห็นแผนก่อนกดจริง
 //
 // ⚠️ **preview รับ `room_overrides` ได้** (ไม่ใช่แค่ตอน apply) — เลขซ้ำ/ห้องที่ยังแมปไม่ได้
-//    ต้องโผล่ *ก่อน* กดปุ่มอันตราย ไม่ใช่ครั้งแรกตอนกดแล้วล้ม (ดู `docs/skills.md`)
+//    ต้องโผล่ *ก่อน* กดปุ่มอันตราย ไม่ใช่ครั้งแรกตอนกดแล้วล้ม (ดู `.agents/skills/frontend/references/forms-and-navigation.md`)
 
 import type { Room } from '@/types/student'
 

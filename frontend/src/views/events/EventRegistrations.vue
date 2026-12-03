@@ -308,7 +308,7 @@ function onPageChange(n: number) {
  * เปลี่ยนตัวกรองสถานะ
  *
  * ⚠️ แยกเป็นเมธอด **ห้ามเขียนเป็น `@click` หลายบรรทัดในเทมเพลต** — `npm run format`
- *    เคยลอก `;` ระหว่างสอง statement ใน inline handler จน build แตก (skills #10)
+ *    เคยลอก `;` ระหว่างสอง statement ใน inline handler จน build แตก (`.agents/skills/frontend/references/forms-and-navigation.md`)
  */
 function pickFilter(f: RegFilter) {
   if (f === filter.value) return

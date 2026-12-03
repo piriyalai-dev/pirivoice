@@ -122,7 +122,7 @@ const router = createRouter({
           path: 'issues/new',
           name: 'new-issue',
           component: () => import('@/views/issues/NewIssue.vue'),
-          // ซ่อนแถบล่างเพราะเป็น **ฟอร์ม** (skills #16) — กันนิ้วโป้งชนปุ่มส่ง
+          // ซ่อนแถบล่างเพราะเป็น **ฟอร์ม** (`.agents/skills/frontend/references/forms-and-navigation.md`) — กันนิ้วโป้งชนปุ่มส่ง
           meta: { navTab: 'issues', navHidden: true, headerBack: { name: 'my-issues' } },
         },
         {
@@ -192,7 +192,7 @@ const router = createRouter({
           //    แล้วหน้า detail จะยิง API ด้วย boardId = NaN (กับดักเดียวกับ `events/new`)
           //    · ตอนนี้มีคำ literal สองคำที่ต้องอยู่ก่อน: `reports` กับ `new`
           //
-          // ✍️ ฟอร์มเสนอไอเดีย — **หน้าเต็ม ไม่ใช่ modal** (skills #16) · เป็นปลายทางของ FAB
+          // ✍️ ฟอร์มเสนอไอเดีย — **หน้าเต็ม ไม่ใช่ modal** (`.agents/skills/frontend/references/forms-and-navigation.md`) · เป็นปลายทางของ FAB
           path: 'boards/new',
           name: 'board-new',
           component: () => import('@/views/boards/NewSuggestion.vue'),
@@ -464,7 +464,7 @@ const router = createRouter({
           meta: { requiresAuth: true, requiresPermission: 'MANAGE_SETTINGS', navTab: 'more' },
         },
         {
-          // ➕ สร้างปี — **ฟอร์มเป็นหน้าเต็ม** ไม่ใช่แผ่น (skills.md #16) ⇒ `navHidden`
+          // ➕ สร้างปี — **ฟอร์มเป็นหน้าเต็ม** ไม่ใช่แผ่น (`.agents/skills/frontend/references/forms-and-navigation.md`) ⇒ `navHidden`
           //
           // 🔴 **ต้องประกาศ «new» ก่อน «:id/edit» เสมอ** — เป็นกฎของ vue-router:
           //    เส้นทางที่ประกาศก่อนชนะ ⇒ ถ้าสลับ `settings/years/new` จะถูก `:id/edit`
