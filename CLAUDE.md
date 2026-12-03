@@ -14,7 +14,10 @@ PIRIvoice (เสียงจากชาวพิริยาลัย — ร�
 The `docs/` directory contains the project's authoritative engineering rules:
 - `docs/system_prompt.md` — global rules for all layers.
 - `docs/rules/backend.md`, `docs/rules/frontend.md`, `docs/rules/testing.md` — per-layer rules (originally Cursor rules).
-- `docs/skills.md` — knowledge base of previously solved bugs / non-obvious patterns. **Read it before fixing bugs or adding features; append new lessons to it when you discover one.** The testing rules make this mandatory.
+- `.agents/skills/` — Agent Skills knowledge base (`backend` · `frontend` · `testing` · `deploy-ops`).
+  Load the skill whose `description` matches the task before working, then open only the relevant
+  `references/` files. `docs/archive/legacy-skills.md` is the pre-refactor history — do not load it
+  unless you are investigating an old decision.
 
 ## Commands
 
@@ -45,7 +48,8 @@ npm run test:e2e     # playwright (browsers must be installed first: npx playwri
 - ด่านกันถอยหลัง 2 ตัวที่รันอยู่ใน `lint`:
   - `lint:colors` — ห้ามฮาร์ดโค้ดสีแบรนด์ (`[#B91C1C]` / `[#991B1B]`) ให้ใช้ `brand` / `brand-strong`
   - `lint:palette` — ห้าม `emerald|green|teal|lime-<ตัวเลข>` ในแอป ให้ใช้สเกล `ok-*`
-    (⚠️ ยัง **ไม่** ครอบ `amber` 34 จุด กับ `red` 33 จุด — หนี้ที่รู้ตัว ดู `docs/skills.md`)
+    (⚠️ ยัง **ไม่** ครอบ `amber` 34 จุด กับ `red` 33 จุด — หนี้ที่รู้ตัว ดู
+    `.agents/skills/frontend/references/css-and-layout.md`)
 
 ### Infra / deploy (repo root)
 ```bash
@@ -136,7 +140,50 @@ The frontend follows the same conventions documented in `docs/rules/frontend.md`
 
 - The codebase and docs are primarily written in Thai; keep messages/identifiers consistent with surrounding code.
 - All time handling is `Asia/Bangkok` (UTC+7).
-- `docs/skills.md` holds accumulated lessons. Check it before starting work on a known area.
+- Knowledge lives in `.agents/skills/`. Before starting a known area, load the matching skill;
+  after fixing a non-obvious bug, update that skill's reference (see the anti-bloat contract below).
+
+## Skills (Agent Skills)
+
+Entry point is `.agents/skills/<name>/SKILL.md`; details live in its `references/`.
+`.claude/skills` is a relative symlink to `../.agents/skills`, so Claude Code and other agents
+share the same files.
+
+- `backend` — FastAPI/asyncpg/SQL/migrations/audit/ARQ.
+- `frontend` — Vue/TS/CSS/forms/PWA/client security/async UX.
+- `testing` — pytest/vitest/Playwright/verification gates.
+- `deploy-ops` — Swarm/nginx/Cloudflare/production access/backup/release.
+
+Load by `description`, not by reading every skill. Open a reference file only when its topic is
+actually in play.
+
+### Anti-bloat contract
+
+- One skill per layer; never recreate a monolith.
+- `SKILL.md` ≤200 lines; gotchas/checklists go in `references/`.
+- Split a reference by theme once it exceeds ~500 lines.
+- New lesson: grep the matching skill first, then **update/merge** the existing rule. Append only
+  if genuinely new; business logic goes to `docs/4-developer-playbook/`, not a skill.
+- No `Date Added`, no incident narrative — write the current rule and the trap.
+- Repo-wide rules stay in this file; do not duplicate them inside skills.
+
+## กฎร่วมทั้ง repo
+
+1. **Format เฉพาะไฟล์ที่แก้** — ห้าม `npm run format` ทั้ง repo; มัน reformat ไฟล์ที่ไม่เกี่ยว
+   และลอก `;` จาก inline handler จน build แตก
+2. **ก่อนคอมมิตต้องผ่านครบสี่ด่าน** — `type-check` + `lint` + `test:unit` + `build`;
+   `test:unit` เขียวอย่างเดียวไม่พิสูจน์ว่า build ผ่าน
+3. **ห้ามผ่อน type เพื่อให้เทสต์คอมไพล์** (`any`, `@ts-ignore`, union กว้างขึ้น) — แก้ข้อมูล/ fixture ในเทสต์
+4. **แก้หลายไฟล์ด้วยสคริปต์ต้อง assert anchor เจอครั้งเดียว** — ค้นจากตำแหน่งเริ่มเสมอ และหยุดทันทีถ้าไม่ตรง
+5. **Exit code ของ pipeline คือคำสั่งสุดท้าย** — ใช้ `set -o pipefail` / `${PIPESTATUS[@]}`;
+   ห้ามตัดสินว่าสำเร็จจาก `cmd | tail`
+6. **อ่านไฟล์ปลายทางก่อน append/merge** — ชื่อฟังก์ชันที่คล้ายกันอาจตอบคนละคำถาม
+7. **คอมเมนต์ภาษาไทยต้องเป็นไทยล้วน** — ห้ามอักขระต่างภาษาหลุดเข้าไป (ตาเปล่าอ่านผ่าน แต่ grep ไม่ผ่าน)
+8. **แผนขัดกับโค้ดต้องพูดออกมา** — แก้แผนก่อนลงมือ ห้ามเงียบ ๆ ทำตามแผนที่เก่า
+9. **หนี้ที่รู้ตัวต้องถูกเขียนไว้** ใน skill reference หรือ playbook ไม่ใช่ปล่อยให้หากันเอง
+10. **ตัวเลข/ชื่อในเอกสารต้อง derive จากโค้ดหรือเทสต์ใหม่** — ห้ามคัดลอกต่อ และต้องเทียบชื่อในแผนกับโค้ดจริง
+11. **ห้ามสร้าง UI สำหรับความสามารถที่ backend ไม่มี endpoint รองรับ** — บอกว่า unsupported แทนการโกหกผู้ใช้
+12. **คำตอบ `AskUserQuestion` ผูกกับคำถามของมัน** — ห้ามย้ายคำตอบข้ามงาน
 
 ## 🤖 Autonomous Agent Notifications (n8n Webhook)
 

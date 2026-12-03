@@ -811,7 +811,7 @@ docs/
 ├── 4-developer-playbook/       ★ เอกสารวิศวกรรม (ไม่ build ลง public)
 ├── rules/                      กฎ backend / frontend / testing
 ├── system_prompt.md            กฎร่วมของทุกชั้น
-├── skills.md                   บทเรียนที่เคยแก้มาแล้ว (อ่านก่อนแก้บั๊ก)
+├── archive/legacy-skills.md    ประวัติ lesson ก่อนแยกเป็น Agent Skills (ไม่ต้องอ่าน)
 ├── scope.md                    ขอบเขตงาน
 ├── glossary.md                 คำศัพท์
 └── .vitepress/config.mts       ตั้งค่า VitePress, sidebar, srcExclude
@@ -1755,7 +1755,7 @@ docker service logs <service>
 - [docs/rules/backend.md](../rules/backend.md) — router/service/model/transaction/audit
 - [docs/rules/frontend.md](../rules/frontend.md) — view/service/type/UI rules
 - [docs/rules/testing.md](../rules/testing.md) — integration test + DB verification
-- [docs/skills.md](../skills.md) — บทเรียนที่เคยแก้มาแล้ว (อ่านก่อนแก้บั๊ก)
+- [.agents/skills/](../../.agents/skills/) — กฎและกับดักแยกตามชั้น (โหลดตาม `description` ก่อนแก้บั๊ก)
 
 ---
 

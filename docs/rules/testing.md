@@ -132,28 +132,19 @@ async def test_create_event_validation(client, ev_world, over):
 
 ## 🚨 RULE 6: KNOWLEDGE RETENTION & SKILLS LOGGING (MANDATORY)
 
-Whenever you successfully fix a bug in the main service code or discover a non-obvious architecture pattern/database behavior during testing:
-1. **Document the Skill:** You MUST immediately log this knowledge into `docs/skills.md`.
-2. **Format Standard:** Follow this strict format when adding to `docs/skills.md`:
+When you successfully fix a non-obvious bug or discover an architecture/database behavior during testing:
 
-```markdown
-### <emoji> <หัวข้อที่บอกอาการ/กับดัก ไม่ใช่ชื่อโมดูล>
-- **Context/Problem:** เจออะไร (เขียนให้คนที่เจออาการเดียวกันหาเจอ — ใส่อาการที่ *เห็น* ด้วย)
-- **Root Cause:** ทำไมมันถึงเกิด (กลไก ไม่ใช่ "เพราะเขียนผิด")
-- **Correct Pattern/Solution:** โค้ด/SQL ที่ถูก
-  - ⚠️ กับดักที่ยังเหลือ / สิ่งที่ต้องระวังต่อ
-  - 🚩 **สัญญาณของคลาสนี้:** เจออาการแบบไหนให้สงสัยเรื่องนี้
-- **Date Added:** YYYY-MM-DD
-```
-
-- 📌 **หัวข้อควรบอก *อาการ* ไม่ใช่ *ชื่อโมดูล*** — "การลบแล้วรายการค้างในแคช" หาเจอง่ายกว่า
-  "บั๊กใน `event_service`" มาก · เลือก emoji ที่สื่อคลาสของปัญหา (ใช้ซ้ำได้)
-- 📌 **ก่อนเขียน entry ใหม่ ให้ `grep` หัวข้อเดิมก่อน** — ถ้ามี entry ที่ใกล้เคียง ให้ **แก้ entry นั้น**
-  ไม่ใช่เพิ่มอันใหม่ที่ขัดกัน (เคยเกิดแล้ว: entry เรื่อง `vi.resetModules()` สองอันที่ให้คำตอบตรงข้าม)
-- ⚠️ **ทุกอย่างใน entry ต้องตรวจกับโค้ดจริงก่อนเขียน** — เอกสารที่ "ดูสมเหตุสมผล" แต่ไม่ตรงโค้ด
-  แพงกว่าไม่มีเอกสาร เพราะคนอ่านจะเชื่อ
-
-3. **Continuous Learning:** Before fixing any new issue, check `docs/skills.md` to see if a similar problem has already been solved and documented.
+1. **Check first:** load the matching skill under `.agents/skills/` (`backend` · `frontend` · `testing` ·
+   `deploy-ops`) and `grep` its `references/` for the symptom before writing anything.
+2. **Update the matching reference:** merge into an existing topic when one exists; append only a
+   genuinely new rule. Business logic (Pyramid Escalation, RBAC, academic year, boards/media, …)
+   belongs in `docs/4-developer-playbook/`, not in a skill.
+3. **Format:** write the current rule + the trap + the correct code/SQL snippet. Heading names the
+   **symptom**, not the module. **No `Date Added`, no incident narrative.**
+4. **Keep it small:** `SKILL.md` ≤200 lines; details go in `references/`; split a reference by theme
+   once it exceeds ~500 lines. Never create a new monolith file.
+5. **Verify before writing:** every rule must be checked against the real code. A plausible doc that
+   contradicts the code is worse than no doc.
 
 
 

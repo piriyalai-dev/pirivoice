@@ -206,7 +206,8 @@ sync เลขเวอร์ชัน, เพิ่มแถว manifest, ร�
 > เพราะ `pull_all.sh` เรียก `git reset --hard` อยู่ข้างใน และ bash อ่านไฟล์สคริปต์แบบ
 > incremental ⇒ ไฟล์ถูกเปลี่ยนใต้มือ แต่ bash อ่านรอบเดิมต่อจนจบ คำสั่งที่แก้ใหม่
 > (เช่น `--build-arg GIT_SHA=...`) **ไม่มีผลเงียบ ๆ** โดย deploy ยังขึ้น `✅` ตามปกติ
-> — ดูรายละเอียดใน `docs/skills.md` ("pull_all.sh ที่อัปเดตตัวเองระหว่างรัน")
+> — ดูรายละเอียดใน `.agents/skills/deploy-ops/references/release-and-backup.md`
+> ("pull_all.sh ที่อัปเดตตัวเองระหว่างรัน")
 
 ## version manifest และ validator
 

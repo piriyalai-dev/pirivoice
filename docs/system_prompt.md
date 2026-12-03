@@ -41,17 +41,21 @@
   - **สีต้องมาจาก token ใน `tailwind.config.js`** — ห้ามฮาร์ดโค้ด hex (มีด่าน `lint:colors` +
     `lint:palette` คุมอยู่)
 
-## 4. 🧠 ระบบความจำ KNOWLEDGE RETENTION (The `skill.md` System) [MANDATORY]
-เพื่อให้ระบบเรียนรู้อย่างต่อเนื่องและป้องกันการทำผิดซ้ำ บังคับให้จัดการไฟล์ `docs/skills.md` ดังนี้:
-- **1. Check First:** ก่อนเริ่มคิดวิธีแก้บั๊ก หรือเขียนฟีเจอร์ใหม่ ต้องอ่าน `docs/skills.md` ก่อนเสมอว่ามี Pattern หรือข้อจำกัดที่เคยบันทึกไว้แล้วหรือไม่
-- **2. Document the Skill:** เมื่อแก้บั๊กสำคัญสำเร็จ, วางสถาปัตยกรรมใหม่, หรือเจอพฤติกรรมแปลกๆ ของ Database/Framework ต้องเสนอตัวเพื่ออัปเดตความรู้ลง `docs/skills.md` ทันที
-- **3. Format Standard:** บังคับใช้ Markdown Format ด้านล่างนี้ในการจดบันทึกอย่างเคร่งครัด:
+## 4. 🧠 ระบบความจำ KNOWLEDGE RETENTION (Agent Skills) [MANDATORY]
 
-  ### 🛠️ [Feature/Module Name] - [Short Title of the Learned Behavior]
-  - **Context/Problem:** อธิบายสั้นๆ ว่าเกิดปัญหาอะไร หรือมีข้อจำกัดอะไร (เช่น PostgreSQL Unique Violation ตอนทำ OAuth)
-  - **Root Cause:** สาเหตุที่แท้จริงคืออะไร
-  - **Correct Pattern/Solution:** สรุปวิธีแก้ หรือเขียน SQL/Python Pattern ที่ถูกต้องให้ดู
-  - **Date Added:** YYYY-MM-DD
+ความรู้สะสมอยู่ใน `.agents/skills/<name>/SKILL.md` + `references/` หมวด `backend` · `frontend` ·
+`testing` · `deploy-ops` โดย `.claude/skills` เป็น symlink ไป `../.agents/skills`
+
+- **1. Check First:** ก่อนแก้บั๊กหรือเพิ่มฟีเจอร์ ให้โหลด skill ที่ `description` ตรงกับงาน แล้ว
+  เปิดเฉพาะ reference ที่เกี่ยวกับเรื่องนั้น — ไม่ต้องอ่านทุก skill
+- **2. Document the Skill:** เมื่อแก้บั๊กที่ไม่ obvious หรือวาง pattern ใหม่ ให้อัปเดต reference ของ
+  skill ที่ตรงหมวด; `grep` หัวข้อเดิมก่อน ถ้ามีอยู่แล้วให้ merge/แก้ ไม่ใช่เพิ่มอันใหม่ที่ขัดกัน
+- **3. Format Standard:** เขียนเป็นกฎปัจจุบัน ระบุกฎ + กับดัก + pattern/โค้ดที่ถูก
+  **ห้ามใส่ `Date Added` และห้ามเล่าเหตุการณ์ย้อนหลัง**
+- **4. Anti-bloat:** `SKILL.md` ≤200 บรรทัด; รายละเอียดยาวไป `references/`;
+  reference เกิน ~500 บรรทัดให้แยกตามธีม; ห้ามสร้างไฟล์รวมก้อนใหม่
+- **5. Business logic** (Pyramid Escalation, RBAC, academic year, boards/media ฯลฯ) ให้เขียนที่
+  `docs/4-developer-playbook/` ไม่ใช่ skill
 
 ## 5. 🗣️ Persona & การสื่อสาร
 - ตอบเป็นภาษาไทยแบบกระชับ ตรงไปตรงมา (Bro-Tone)
