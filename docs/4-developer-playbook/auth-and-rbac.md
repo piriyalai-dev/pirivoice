@@ -218,6 +218,76 @@ flowchart TD
 - ผู้ใช้ที่ไม่มีแถวในปีการศึกษาปัจจุบันจะไม่เห็นเมนูเจ้าหน้าที่แม้ตำแหน่งเดิมจะสูง
 - การเปลี่ยน `class_role` ไม่ได้ล้าง `permissions` เดิม ผู้ใช้จึงอาจถือสิทธิ์ค้างจากตำแหน่งก่อน
 
+## หลักปฏิบัติเฉพาะโดเมนจากบทเรียนจริง
+
+### หยิบแถวสมาชิกของคนหนึ่ง ต้องประกาศผู้ชนะใน `ORDER BY`
+คนคนเดียวมีหลายแถวในห้องเดียวกันได้ (ปีเก่า `promoted` + ปีนี้ `active`)
+`fetchrow("... WHERE user_id = $1 AND room_id = $2")` ที่ไม่มี `ORDER BY` อาจหยิบแถวปีเก่า แล้วตอบ 403 ให้คนที่ยัง active
+
+- ทุกจุดที่หยิบแถวสมาชิกใช้ `ORDER BY (status = 'active') DESC, id DESC LIMIT 1`
+- เขียน regression test ที่แดงถ้าถอด `ORDER BY` — สร้างคนที่มีทั้งแถว `promoted` และ `active` ในห้องเดียวกัน แล้วยืนยันว่าผ่านด่าน
+
+### `roles.json` เป็นแม่แบบของผู้ใช้ใหม่ ไม่ใช่แหล่งความจริงของสิทธิ์ปัจจุบัน
+`students.permissions` เป็น snapshot ที่เขียนเฉพาะตอน register / import Excel / เปลี่ยนตำแหน่ง ไม่มีตัว reconcile จาก `roles.json` ย้อนหลัง
+⇒ เพิ่มสิทธิ์ใน `roles.json` แล้วผู้ใช้เดิมไม่เห็นเมนู และไม่มี 403 ให้ตาม เพราะ frontend อ่าน `hasPermission` จากชุดเก่า
+
+- เพิ่มหรือลบสิทธิ์ใน `roles.json` ต้องมี migration backfill `students.permissions` ในไฟล์เดียวกัน
+- เขียนให้ idempotent และครอบสามกรณี: `COALESCE(permissions, '[]'::jsonb)`, `NOT (COALESCE(permissions, '[]'::jsonb) @> $1::jsonb)`, `deleted_at IS NULL`
+- เทสต์ migration ต้องจำลองข้อมูลเก่าแล้วเรียก `upgrade()` ตรง ๆ ไม่ใช่พึ่ง `init_db` (ซึ่งทำให้ migration เป็น no-op)
+
+### `user_level()` ตอบ "มองเห็น" ไม่ใช่ "มีอำนาจกระทำ"
+`user_level()` คืน `council` ให้ทุกคนที่เห็นทั้งโรงเรียน รวม `teacher` ⇒ ถ้าใช้เป็นด่านอนุมัติ ครูทั่วไปจะได้อำนาจระดับสภา
+
+- action ที่ต้อง "เป็นสภา" (เช่น อนุมัติขึ้นบอร์ดสาธารณะ) ใช้ `_has_council_authority`: super / `is_admin` / `class_role IN ('council_member','council_president','teacher_council')` — ไม่รวม `teacher`
+- `user_level()` ใช้กับตัวกรองการมองเห็นเท่านั้น
+- เรื่องขอขึ้นบอร์ด (`requested_destination` เป็น `vote`/`talk`) ตั้ง `start_level='council'` และข้ามเช็ค `user_level >= start_level` ตอนสร้าง เพราะผู้แจ้งแค่ "ขอ"; ด่านจริงคือ authority ตอนอนุมัติ
+
+### ตำแหน่ง school-wide ไม่มีห้อง — `LEFT JOIN` และอย่าให้ระดับตกเป็น student
+`admin` / `teacher_council` / `council_president` / `council_member` ถูก seed ด้วย `room_id = NULL`
+`INNER JOIN rooms` จะตัดแถวเหล่านี้ออกเงียบ ๆ ทำให้ role หายจาก login และกลุ่มสภาจ่าง
+
+- `get_user_roles` / `list_students` ใช้ `LEFT JOIN rooms r ON r.id = s.room_id AND (r.id IS NULL OR r.deleted_at IS NULL)`
+- `user_level` ต้องคืน `council` สำหรับ `admin`/`teacher_council`/`council_president` ก่อนเข้า `ROLE_LEVEL`
+- ผู้จัดการแบบ grade-scoped ยังกรอง `r.level = $n` ได้ตามเดิม; school-wide ไม่ส่ง level จึงเห็น room-less ด้วย
+- schema และ UI ต้องรับ `room_code = NULL` และแสดง `—`
+
+### กดรับเรื่อง — ระดับสูงกว่าหรือเท่ากันรับได้ แต่ต้องกันสองรั่ว
+`LEVEL_RANK = {student: 0, room: 1, level: 2, council: 3}` เป็นอันดับของพีระมิด (คนละตัวกับ `MANAGE_RANK` ที่ใช้จัดลำดับการจัดการ)
+`can_accept = LEVEL_RANK.get(my_level, 0) >= LEVEL_RANK.get(current_level, 1)` (พีระมิดมองลง)
+การเปลี่ยนจาก `==` เป็น `>=` เปิดรั่วสองทางที่ต้องมี gate แยก:
+
+- **ห้องอื่น** — ถ้า `current_level = 'room'` และผู้รับมีระดับสูงสุดแค่ `room` ต้องเป็นสมาชิกห้องของเรื่อง (`_user_role_in`) ไม่งั้น 403
+- **ครูก้าวข้ามระดับชั้น** — `_teacher_scope` บังคับเสมอ: `issue_room_level != staff_level` → 403 (ยกเว้นเรื่องระดับ `council`)
+- frontend `canReceive` ต้องสะท้อนกฎเดียวกัน: admin bypass → rank `>=` → ตรวจ `room_id` เมื่ออยู่ระดับ room
+
+### ตัวกรองระดับของ "เรื่องที่รับ" — band ≤ ระดับตัวเอง และ scope ของแต่ละระดับยังบังคับ
+- `levels` ใช้ได้เฉพาะ `received=True`; ถ้าไม่ส่งต้องเท่ากับระดับตัวเองเป๊ะ (พฤติกรรมเดิม)
+- `band = [lv for lv in LEVEL_ORDER if LEVEL_RANK[lv] <= LEVEL_RANK[user_level]]`; ตัด token ที่ไม่อยู่ใน band และตอบ 400 ถ้า token ไม่อยู่ใน `LEVEL_ORDER`
+- scope ต่อระดับ: `council` → ทั้งโรงเรียน (ไม่ผูกห้อง), `room`/`level` → `room_id = ANY($n)` จากสิทธิ์ของผู้ดู
+- `scope == []` หรือไม่มีเงื่อนไขเลย → `1 = 0` (fail-closed)
+
+### `start_level` — ผู้แจ้งระดับสูงเริ่มที่ระดับสูงได้
+- `create_issue(..., start_level="room")` เป็นค่าเริ่มต้น
+- ถ้า `start_level != 'room'` ต้อง `user_level(user) >= start_level` ไม่งั้น 403 (นักเรียนส่งขึ้นสภาไม่ได้)
+- บันทึก `issue_escalations` และ `status_history` note ว่าเริ่มต้นที่ระดับนี้โดยตรง
+- frontend แสดง `selectableLevels` ตั้งแต่ `room` ถึงระดับตัวเอง เฉพาะคนที่สูงกว่า `student`
+
+### สิทธิ์ของ service มาจาก `get_access_scope` ไม่ใช่จาก payload
+`GET /import-jobs` และ `POST /start-import-job` ที่ตรวจแค่ `MANAGE_STUDENTS` ทำให้ครูระดับชั้นเห็นและเริ่มงานทั้งโรงเรียน
+
+- router เรียก `get_access_scope` แล้วส่ง `access_scope` / `access_level` เข้า service
+- list: `WHERE allowed_level = $2` เมื่อ scope เป็น `level`; คืน `[]` เมื่อ scope เป็น `none`
+- start: `ForbiddenError` ถ้า `scope == 'none'` หรือ `job["allowed_level"] != access_level`
+- กฎเดียวกันทุก endpoint: สิทธิ์ผู้ใช้มาจาก DB ไม่ใช่ค่าที่ client ส่งมา
+
+### ประตู route/nav ต้องสะท้อนด่าน backend ทั้งสองด่าน
+`promote-students` และ `orphaned-assignments` ผ่านทั้ง `MANAGE_STUDENTS` และ `get_manage_mode() == 'school'`
+ถ้า frontend ประกาศแค่ `permission: 'MANAGE_STUDENTS'` ครูระดับชั้นจะเห็นเมนูแล้วเจอ 403; ถ้าประกาศแค่ `councilOnly` สมาชิกสภาที่ไม่มี `MANAGE_STUDENTS` ก็เจอ 403
+
+- ใช้ประตูคู่ `{ council: true, permission: 'MANAGE_STUDENTS' }` ให้ตรงกันทั้ง `route.meta` (`requiresCouncil` + `requiresPermission`), `NAV_GROUPS` (`councilOnly` + `permission`) และ snapshot ในเทสต์
+- งานที่ครูทำได้จริง เช่น `student-moves` **ห้าม** ใส่ `requiresCouncil` ไม่งั้นคนที่กดได้จริงมองไม่เห็นเมนู
+- เกณฑ์ตัดสินคือ "backend ผ่านด่านอะไร" ไม่ใช่ "งานนี้ดูใหญ่แค่ไหน"
+
 ## ติดปัญหาตรงไหน? ดูวิธีแก้ตรงนี้เลย
 
 **Q: ผู้ใช้ล็อกอินได้แต่ทุกหน้าได้ 403 ไม่พบข้อมูลของคุณ?**

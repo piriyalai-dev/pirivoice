@@ -172,7 +172,7 @@ async def _notified_ids(db_pool, ntype):
 
 def _as_utc(iso: str) -> datetime:
     """pydantic v2 เขียน UTC เป็น `Z` แต่ datetime.isoformat() เขียน `+00:00`
-    ⇒ ต้องเทียบเป็น datetime ไม่ใช่เทียบสตริง (บทเรียน skills.md)"""
+    ⇒ ต้องเทียบเป็น datetime ไม่ใช่เทียบสตริง (`.agents/skills/testing/references/pytest-backend.md`)"""
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 

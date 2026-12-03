@@ -161,7 +161,7 @@ async def test_council_member_can_manage_announcements(client, db_pool, announce
     🔑 เทสต์สำคัญ: สภานักเรียน (council_member) ต้องประกาศได้
 
     council_member เป็น is_admin=False ⇒ ไม่มีทาง bypass การเช็คสิทธิ์ได้เลย
-    ต้องได้สิทธิ์จาก `permissions` จริง ๆ เท่านั้น (บทเรียน skills.md: scope ≠ permission)
+    ต้องได้สิทธิ์จาก `permissions` จริง ๆ เท่านั้น (บทเรียน `docs/4-developer-playbook/auth-and-rbac.md`: scope ≠ permission)
     """
     world = announcement_world
     res = _create(client, world, actor="council", message="สภานักเรียนประกาศ")

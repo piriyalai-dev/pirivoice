@@ -93,6 +93,45 @@ docker service logs --tail 200 ${ENV_NAME}_app_monitor
 - UI: admin เห็นเมนู "ระบบ → สถานะเซิร์ฟเวอร์" + แถบ health บน dashboard ·
   user ปกติไม่เห็นเมนู และ `/app/system` ถูก guard ดีดกลับ · `/api/monitor/*` → 403
 
+## หลักปฏิบัติเฉพาะโดเมนจากบทเรียนจริง
+
+### Swarm ไม่รองรับ `pid: host` / `network_mode: host` — อ่าน host ผ่าน bind mount
+`docker stack deploy` เมินสอง option นี้เงียบ ๆ → collector เห็น `/proc` ของตัวเองและ psutil อ่าน host ไม่ได้
+
+- bind แยกสามจุด: `/proc:/host/proc:ro`, `/:/host/root:ro`, `/run:/host/run:ro`
+- parse ไฟล์เองใน pure function (`backend/monitor/procs.py`) เพื่อ unit test ได้โดยไม่ต้องมี host
+- ตรวจตอน start ว่า `/host/proc/1/comm` เป็น `systemd`/`init` ไม่ใช่ process ของ collector; ค่าแปลกให้ log error ชัด ๆ
+- อัตราเร็ว (CPU%, IO, net) คำนวณจาก delta ของสอง snapshot กับ `elapsed` จริง ไม่ใช่ tick คงที่ (tick ยืดได้เมื่อ Docker API ตอบช้า)
+- ตัวนับรีเซ็ต → คืน `None` ไม่ใช่ค่าติดลบ
+
+### Docker socket: backend ห้ามถือ และต้องข้าม container ที่ exited
+- backend ไม่ mount `/var/run/docker.sock` แม้แต่ replica เดียว; มีแต่ `monitor` ที่คุยผ่าน proxy
+- proxy เปิดเฉพาะ `CONTAINERS/IMAGES/INFO/SYSTEM/LOGS/VERSION` และปิด `POST`/`EXEC`/`ALLOW_START/STOP/RESTARTS`
+- container ที่ exited แล้ว `docker stats` ตอบ 404/409 — ต้อง skip ต่อตัว ไม่งั้น snapshot ล้มทั้งก้อน
+- `MONITOR_SECRET` ว่าง = collector ตอบ 503 (fail-closed) และ backend ถอยไปอ่าน DB
+
+### ค่าที่อ่านจาก DB และ collector — jsonb เป็น str, REAL ปัดเศษ, poll ต้อง `noCache`
+- asyncpg คืน `json`/`jsonb` เป็น string → `json.loads` ก่อนส่งออก (helper `_jload()` ทุกจุดใน `services/monitor_service.py`)
+- คอลัมน์ `REAL` (float4) ไม่เก็บทศนิยมตรง → assert ด้วย approx ไม่ใช่ `== 33.3`
+- endpoint ที่ poll ทุก 5 วินาทีต้องส่ง `{ noCache: true }` ทุกครั้ง ไม่งั้นได้ค่าเก่าและ revalidate ซ้อน
+- docker logs เป็น multiplexed stream 8-byte header (raw ถ้า TTY) + ANSI + partial frame → demux/strip ใน `monitor/logstream.py`
+- collector เขียน JSON เป็น string + cast `$n::jsonb`; rollup ใช้ `date_bin` + `ON CONFLICT DO NOTHING` ใต้ `pg_advisory_xact_lock`
+
+### APM query logger: `init` ต้องเป็น async และ callback ต้องไม่ raise
+`asyncpg.create_pool(init=fn)` await `fn(conn)` — ถ้า `fn` เป็น sync จะได้ `TypeError: object NoneType can't be used in 'await' expression` ตอน acquire แรก และ API 500 ทั้งระบบ
+
+- `async def init_connection(conn): conn.add_query_logger(on_query)` แล้วส่ง `init=` ให้ `create_pool`
+- `record` มี `.query/.args/.timeout/.elapsed/.exception`; callback ต้องกลืน exception ไม่ให้หลุด
+- contextvar ที่ตั้งใน middleware มองเห็นใน callback ของ event loop เดียวกัน → สะสม `db_ms` / `query_count` ต่อ request ได้
+- normalize คิวรีเป็น `$n` + hash ก่อนเก็บ เพื่อ cardinality คงที่
+- p50/p95/p99 ประมาณจาก histogram (`LATENCY_BUCKETS`) ไม่ใช่เก็บทุก sample
+
+### Heartbeat จากสคริปต์ต้องไม่ทำให้ backup ล้ม
+`ops/backup/backup.sh` ใช้ `set -euo pipefail` — curl ที่รายงานเข้า monitor ต้องปิดด้วย `|| true` ไม่งั้น endpoint ล่มจะฆ่า backup ทั้งรอบ
+
+- งาน backup ใหม่ตั้ง `MONITOR_API_URL` และใช้ `API_KEY` เดิม; ไม่ตั้ง = ข้ามเงียบ ๆ
+- ส่ง `status` ให้ชัดทั้ง `success` และ `failed` เพื่อให้แยก "ยังไม่วิ่ง" กับ "วิ่งแล้วล้ม" ได้
+
 ## Troubleshooting
 
 | อาการ | สาเหตุที่พบบ่อย | ตรวจ/แก้ |

@@ -90,7 +90,7 @@ export default {
     'glossary.md',
     'system_prompt.md',
     'scope.md',
-    'skills.md',
+    'archive/**',
     'rules/**',
   ],
 

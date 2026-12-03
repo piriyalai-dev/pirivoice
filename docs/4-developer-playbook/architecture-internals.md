@@ -234,6 +234,128 @@ API ยังตอบ 200 เหมือนปกติ แต่ไม่ม�
 - SSE และ push เป็นคนละเส้นทาง ปิดอันหนึ่งไม่กระทบอีกอัน
 - การเปลี่ยน `NOTIFY_CHANNEL` ต้องแก้ทั้ง `core/config.py` และ migration 020
 
+## หลักปฏิบัติเฉพาะโดเมนจากบทเรียนจริง
+
+### นำเข้า Excel — planner ตัวเดียวสำหรับ preview และ apply
+ถ้า preview คำนวณ diff ด้วยโค้ดคนละชุดกับ worker สองอย่างจะเพี้ยนจากกัน
+
+- `services/import_planner.py` เป็น pure module (`parse_row` / `classify_row` / `apply_plan_to_state`); worker กับ preview เรียกตัวเดียวกัน และ preview simulate แถวตามลำดับบน state ในหน่วยความจำ
+- ใช้ `bool(room_code)` ตัดสิน "มีห้อง" ไม่ใช่ `room_id is not None` — ห้องใหม่ที่ยังไม่ถูกสร้างก็มี `room_id = NULL`
+- เก็บผลเลือกเป็น `selected_rows JSONB` (row_no) ไม่ใช่ตัวกรอง
+- ไฟล์เดียวมีรหัสซ้ำได้ — ต้อง simulate ตามลำดับ ไม่งั้นแถวหลังไม่เห็นผลของแถวก่อน
+- `users.username` / `rooms.room_code` unique รวมแถว soft-deleted → preview ต้องตรวจล่วงหน้า
+- `import_planner` ห้าม import `import_service` (circular); helper แปลงเซลล์ย้ายมาอยู่ planner แล้วให้ service import กลับ
+
+### สิทธิ์ต้องมาจาก DB ไม่ใช่จากไฟล์ที่อัปโหลด
+worker ที่เชื่อ cell "ตำแหน่งในห้องเรียน" จาก Excel เปิดช่องให้ครูระดับชั้นอัปแถว "แอดมิน" แล้วได้ `is_admin = true`
+
+- router ตรวจ `scope == 'none'` → 403
+- `allowed_level is None` ⟺ uploader เป็น school-wide (หลัง reject scope `none`); ถ้า `allowed_level` ไม่ใช่ None ให้ปฏิเสธ role ใน `SCHOOL_WIDE_ROLES = {admin, teacher_council, council_president, council_member}`
+- `default_password` รับเฉพาะ `{"", "1234"}` เท่านั้น
+- แถวตัวอย่างใน template (`student_id` ขึ้นต้น `000`) ต้องถูกปฏิเสธที่ `_process_single_row` ไม่ใช่แค่คำเตือนใน UI
+
+### ค่า identifier จาก spreadsheet ต้องผ่าน cell → string
+ไฟล์ .xlsx จากเครื่องมืออื่นเก็บ `<v>40000.0</v>` → openpyxl คืน `float` → `str(40000.0)` = `"40000.0"` กลายเป็นรหัสนักเรียน
+
+- helper `_cell_to_str`: `None → ""`; `float ที่ is_integer() → str(int(value))`; อื่น ๆ `str(value).strip()`
+- ใช้กับ `student_id` / `room_code` แทน `str(x or "")`
+- float ที่มีเศษ (40000.5) อย่า truncate — ปล่อยให้เห็นข้อมูลผิด
+
+### Seed บัญชีระบบ — username ไม่ใช่ student_id และต้อง idempotent
+`users.username` เป็น `VARCHAR(100)` แต่ `students.student_id` เป็น `VARCHAR(10)`
+
+- ใช้คนละค่า: username ยาวเดายาก `piri_<role>_<hex6>`; student_id สั้น `PADM` + hex
+- seed แบบ "เช็คมีแล้ว → ข้าม" ไม่ใช่ `INSERT ON CONFLICT` อย่างเดียว (role ซ้ำกับ user ต่างกันได้)
+- seed ตั้ง `must_change_password = TRUE`; `change_password` เคลียร์เป็น FALSE
+- credentials เขียนไฟล์ gitignored ตาม `SEED_CREDENTIALS_FILE`
+- เทสต์ seed ห้ามใช้ fixture `client` (lifespan รัน seed ก่อน test body) — สร้าง `TestClient` เองหลัง seed
+- migration ที่ตั้ง flag ทั้งตารางต้องยกเว้นบัญชี e2e หรือ `e2e_seed.py` เคลียร์ flag หลังสร้าง ไม่งั้น Playwright ติดหน้าเปลี่ยนรหัส
+
+### ตัวเลขแดชบอร์ดทุกก้อนต้องมาจาก key set เดียว
+ถ้า `total` / `by_status` นับทุกแถว แต่ `main_categories[].total` / `recent_issues` / `top_subcategories` วนเฉพาะ `category_codes` ใน config — แถวที่ `main_category` อยู่นอก config ทำให้ผลรวมไม่ตรง
+
+- สร้าง aggregate ทั้งหมดจาก `category_codes` เดียวกัน (`by_main_status.get(mc, {})`)
+- หรือเพิ่ม CHECK บน `issues.main_category`
+
+### การ์ดสถิติที่กดได้คือสัญญาเรื่องตัวเลข
+การ์ดกับลิสต์ปลายทางใช้ขอบเขตคนละนิยาม — `dashboard_service._scope_clause` ใช้ `get_access_scope`; `list_issues(received=True)` ใช้ระดับพีระมิดบวกเงื่อนไข "เกี่ยวข้องกับฉัน"
+
+- ก่อนผูก `RouterLink` ยิง API ทั้งสองเส้นด้วยผู้ใช้จริงแล้วเทียบ **ทุกสถานะ** ไม่ใช่ยอดรวม
+- ขยายปลายทางด้วย `?levels=room,level,council` และส่งเฉพาะเมื่อ `scope == 'all'`
+- `?status=` ว่างแยก "ทุกสถานะ" กับ "ไม่มีคีย์" ไม่ออก → ใช้ token `STATUS_URL_ALL = 'all'` เป็นสัญญาระหว่างไฟล์
+- มาทางลิงก์ต้องปิดตัวกรอง "หน้าที่ของฉัน" ที่เปิดเอง (`respFilterOn = false`)
+- การ์ดที่ไม่มีตัวกรองปลายทางต้องไม่กดได้ และใส่คอมเมนต์กันคนมาเติมลิงก์
+
+### ฟีดที่ต้องนับเท่ากับตัวนับ — `LEFT JOIN` คือข้อบังคับ
+ตารางที่มี `deleted_at` ของตัวเอง (`piri_vote_choices`) ถูก INNER JOIN ตัดแถว → ฟีดหาย แต่ตัวนับอีกหน้าซึ่งนับ `piri_votes` ล้วนยังนับ
+
+- ทุก join ในคิวรีนั้นเป็น `LEFT JOIN`; `deleted_at` ของต้นทางไปอยู่ใน select list เป็นธง ไม่ใช่ `ON` / `WHERE`
+- `deleted_at IS NULL` ที่ตัวแถวเอง (`v.deleted_at`) ยังต้องกรองจริง — เป็นแถวของฉันที่ถูกยกเลิก
+- `deleted_at` ใน `ON` ทำให้แยก "ต้นทางถูกลบ" กับ "join ไม่ติด" ไม่ออก
+- เทสต์: soft-delete ต้นทาง แล้ว assert แถวยังอยู่ + `is_deleted_source = true`
+
+### "เปิดดูไม่ได้" มีหลายแกน อยู่คนละคอลัมน์
+`deleted_at IS NOT NULL` กับ `status = 'hidden'` ให้ผล 404 เหมือนกันใน `get_board_detail` — predicate ที่รู้แกนเดียวจะทิ้งลิงก์ที่พาไป 404
+
+- ลอกรายการจากตัวตัดสินจริง: `(pb.id IS NULL OR pb.deleted_at IS NOT NULL OR pb.status = 'hidden')`
+- ใช้ predicate ชุดเดียวกันทุกจุด (`me_service`, `bookmark_service` ทั้ง `CASE` และ `_EXISTS_SQL`)
+- ห้ามใช้ `status <> 'active'` — `closed` ยังเปิดดูได้ (over-fix)
+- อย่ารวมแกน "สิทธิ์ผู้ดู" (403 จาก `_assert_can_view`) เข้ากับ "ถูกลบ"
+- เทสต์คู่: ตัวบังคับแก้ (ใช้ `hideBoard()` จริง) + ตัวกันแก้เกิน (`closed` ต้องไม่ถูกธง)
+
+### บอร์ดและรูป polymorphic — ความปลอดภัยอยู่ที่ policy และบริบท
+`media_images(owner_type, owner_id)` ไม่มี FK ไปเจ้าของโดยเจตนา
+
+- `get_policy(owner_type)` ต้อง raise เมื่อชนิดไม่ลงทะเบียน ไม่ใช่ `.get(default)`
+- ตรวจสิทธิ์ทุกครั้งที่เสิร์ฟไฟล์; เจ้าของถูกลบหรือซ่อน → 404
+- rate limit ต้องนับทุกแถวที่ `uploaded_by` สร้างในช่วงนั้น **ไม่กรอง `deleted_at`** — ไม่งั้น "เปลี่ยนปก" วนได้ไม่จำกัด
+- `KEY_PATTERN` ต้องเป็นรายชื่อชนิดตายตัว ไม่ใช่ `[a-z_]+` (fail-open)
+- ลายเซ็นต้องมี `scope` ใน HMAC context และ route ตรวจ scope ของตัวเอง
+- route 2 segment ที่เฉพาะเจาะจงกว่าต้องประกาศก่อน (`/media/file/{id}` ก่อน `/media/{owner_type}/{owner_id}`)
+- `purge_media` / `verify_media` วนตาม `(ตาราง, prefix)` ไม่งั้นไฟล์ใต้ `media/` ถูกนับเป็น orphan ของ `issue_images`
+- เนื้อหา anonymous ต้องซ่อน `author_id` ด้วย ไม่ใช่แค่ชื่อ และไม่ส่ง `uploaded_by` ของเนื้อหา anonymous
+
+### Moderation ต้องจัดการทั้ง subtree และ route literal มาก่อน path param
+- hide คอมเมนต์ต้องซ่อนลูกหลานทั้งหมดด้วย recursive CTE แล้ว `comment_count = GREATEST(comment_count - n, 0)` ใน transaction เดียว
+- unhide คืนเฉพาะตัวที่กด ไม่ใช่ subtree (กัน resurrection)
+- `GET /boards/reports` ต้องประกาศก่อน `GET /boards/{board_id}` ไม่งั้น `reports` ถูก match เป็น int → 422
+- คอลัมน์คือ `closed_by` (มี d) ไม่ใช่ `close_by`
+- ทุก domain exception ที่ router ดักต้อง wrap จริง ไม่งั้น 500 แทน 403
+
+### Signed URL ของรูปผูกกับผู้ดู
+URL มี `viewer=<user_id>` ในลายเซ็น — URL ของผู้แจ้งใช้แทนผู้รับไม่ได้ (ได้ 200 แต่ไม่บันทึก view)
+
+- ทุกครั้งที่แสดงหรือทดสอบ "ใครเปิดรูป" ให้ดึง URL จาก list ของผู้ใช้คนนั้น
+- ห้ามเก็บ signed URL ข้ามหน้าหรือข้ามผู้ใช้; URL อายุ 10–15 นาที ใช้ `noCache`
+- service ที่คืนรูปเป็น list ต้องรับ `viewer_id`; signature `viewer_id: Optional[int] = None` โดย `None` = **ไม่แนบรูป** (default ไปทางปลอดภัย)
+- อย่าใช้ `$1` ซ้ำกับคอลัมน์ต่างชนิดในคำสั่งเดียว — asyncpg ตอบ `AmbiguousParameterError`
+
+### ตัวนับงานเบื้องหลังต้องแยก "จะลองใหม่" กับ "ทิ้งแล้ว"
+`stats["retry"]` ที่นับก่อนแยกว่าถึงเพดานแล้ว ทำให้แดชบอร์ดเขียวทั้งที่ push หายถาวร
+
+- `_retry_later()` คืน `(rescheduled, exhausted)`
+- `stats["retry"] = rescheduled`; `stats["dropped"] = exhausted`
+- ตัวนับต้องตอบ "มีอะไรเสียหายถาวรไหม" ได้ในตัว
+
+### รายชื่อและ endpoint ที่มีผู้บริโภคหลายหน้า
+- ก่อนแก้ endpoint ให้ grep ที่ **path** (`grep -rn "public/announcements" frontend/src backend/`) ไม่ใช่ชื่อ type — หน้าที่ประกาศ interface ของตัวเองจะไม่โผล่
+- แก้ที่ backend หรือคิวรีที่เดียวถ้าทำได้; checklist ทดสอบต้องระบุทุกหน้าและทุกจุดที่แสดงซ้ำในหน้าเดียวกัน
+- endpoint รายชื่อที่ UI โหลดครั้งเดียวแล้วกรอง client-side ต้องคืนครบทั้งชุด — อย่า hardcode `LIMIT 500`; ถ้าต้อง cap ให้รับ `limit` อย่างชัดเจน
+
+### Preview ของการกระทำอันตรายต้องรับ knob เดียวกับ apply
+`apply_rollover` รับ `room_overrides` แต่ preview ไม่รับ → preview บอก `can_apply = false` ตลอด หรือปัญหาใหม่โผล่ครั้งแรกตอนกดปุ่มที่เขียนทั้งโรงเรียน
+
+- preview กับ apply ใช้ request model เดียวกันและคำนวณจากอินพุตชุดเดียวกัน ต่างกันแค่เขียนหรือไม่เขียน
+- ถ้าตัวตรวจ (`_check_duplicate_numbers`) ถูกเรียกเฉพาะใน apply และทำงานได้เฉพาะเมื่อมี override → preview ขาดอินพุตนั้น
+- เทสต์ว่า override เปลี่ยนผลของ preview
+
+### รายงานกระทบยอดนับจากรายชื่อ ไม่ใช่ status
+`status = 'graduated'` เป็นผลของการกดปุ่ม ไม่ใช่ข้อเท็จจริงของข้อมูล — อัป Excel แทนการกดเลื่อนชั้นแล้วแถวที่หายยังเป็น `active`
+
+- คำนวณจากมีหรือไม่มีแถวในปีนั้น (`from_year_id` เทียบ `to_year_id`)
+- รายงานแค่ "หาย" กับ "เพิ่ม" ไม่เดาสาเหตุ
+- UI ต้องมีเชิงอรรถว่า "หาย" รวม ม.6 ที่จบแล้ว
+
 ## ติดปัญหาตรงไหน? ดูวิธีแก้ตรงนี้เลย
 
 **Q: เพิ่ม endpoint แล้วได้ 422 ทั้งที่ส่ง JSON ครบ?**

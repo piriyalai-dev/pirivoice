@@ -5,7 +5,7 @@
   1) HTTP — 401 (ไม่ล็อกอิน) · 401 (`X-API-Key` ไม่ใช่ 500) · ไม่รับ `user_id` จาก client
   2) **รอฉันตอบ** — เป้าแคบ: `current_assignee_id = ฉัน` เท่านั้น (ไม่ใช่ involved_cond ตัวกว้าง)
      · เรียง ด่วนก่อน แล้วในความด่วนเดียวกันเอาค้างนานสุดก่อน · total ไม่ถูก LIMIT ตัด
-  3) **โหวตที่ยังไม่โหวต** — และบทเรียน skills.md L434: โหวตที่ soft-delete แล้ว
+  3) **โหวตที่ยังไม่โหวต** — และบทเรียน `.agents/skills/backend/references/asyncpg-sql.md`: โหวตที่ soft-delete แล้ว
      **ต้องกลับมาโหวตได้** ⇒ บอร์ดต้องกลับเข้าลิสต์ (unique index เป็น partial)
   4) ประกาศ **ไม่ถูกตัด** — เจ้าของระบบสั่ง "โชว์ทั้งหมด" และ PR #31–#33 เพิ่งทำไป
   5) ตัวเลขต้อง **ตรงกับ endpoint เดิม** — `stats` = `/api/me/stats`, `my_issues` = `/api/issues/summary`
@@ -258,7 +258,7 @@ async def test_unvoted_boards_excludes_boards_i_voted(db_pool, client, home_worl
 
 @pytest.mark.asyncio
 async def test_soft_deleted_vote_makes_board_unvoted_again(db_pool, client, home_world):
-    """⭐ บทเรียน skills.md L434 — unique index ของ piri_votes เป็น *partial*
+    """⭐ บทเรียน `.agents/skills/backend/references/asyncpg-sql.md` — unique index ของ piri_votes เป็น *partial*
     (`WHERE deleted_at IS NULL`) ⇒ โหวตที่ soft-delete แล้วต้องโหวตใหม่ได้
     ⇒ `NOT EXISTS` **ต้อง** มี `v.deleted_at IS NULL` ไม่งั้นบอร์ดจะหายจากลิสต์ตลอดกาล
     ทั้งที่ผู้ใช้โหวตใหม่ได้จริง

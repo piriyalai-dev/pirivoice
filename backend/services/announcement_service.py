@@ -23,7 +23,7 @@
     ⇒ กดซ้ำ/กดผิดลำดับได้ 404 โดยไม่ทับ timestamp เดิม
 
 หมายเหตุการออกแบบ:
-  - `created_by` / `updated_by` เป็น INTEGER เปล่า **ไม่มี FK** (บทเรียน skills.md:623)
+  - `created_by` / `updated_by` เป็น INTEGER เปล่า **ไม่มี FK** (บทเรียน `.agents/skills/backend/references/migrations-and-schema.md`)
     ⇒ อ่านชื่อต้อง LEFT JOIN users เอาเอง และต้องเป็น LEFT เท่านั้น เพราะแถวที่ยัง
       ไม่มีผู้ประกาศ (seed เก่า) ต้องยังออกมาในรายการ
 """
@@ -72,7 +72,7 @@ _JOINS = """
 """
 
 # เรียง urgent → high → normal แล้วใหม่สุดก่อน ; `a.id DESC` รองท้ายกันหน้าไม่เสถียร
-# เวลาที่ created_at ซ้ำกัน (บทเรียน skills.md: ORDER BY ต้องมี id เสมอ)
+# เวลาที่ created_at ซ้ำกัน (บทเรียน `.agents/skills/backend/references/asyncpg-sql.md`: ORDER BY ต้องมี id เสมอ)
 _ORDER_BY = """
     ORDER BY
         (CASE a.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 ELSE 2 END),
@@ -129,7 +129,7 @@ async def list_announcements(
 
         # ⚠️ นับ total แยกจากคิวรีหลัก — ห้ามใช้ COUNT(*) OVER() เพราะเมื่อ `offset`
         #    เลยหน้าสุดท้ายไปแล้ว แถวที่ return จะว่าง ทำให้อ่าน total ไม่ได้ → ได้ 0 ผิด ๆ
-        #    (บทเรียน skills.md: COUNT(*) OVER() กับ LIMIT/OFFSET)
+        #    (บทเรียน `.agents/skills/backend/references/asyncpg-sql.md`: COUNT(*) OVER() กับ LIMIT/OFFSET)
         total = await conn.fetchval(
             f"SELECT COUNT(*) FROM announcements a WHERE {where_sql}"
         )
@@ -296,7 +296,7 @@ async def update_announcement(
                 )
 
             # dynamic SET: จอง $1 ไว้ให้ WHERE เสมอ แล้วฟิลด์เริ่มที่ len(params)+1
-            # (บทเรียน skills.md: asyncpg AmbiguousParameterError/IndeterminateDatatypeError)
+            # (บทเรียน `.agents/skills/backend/references/asyncpg-sql.md`: asyncpg AmbiguousParameterError/IndeterminateDatatypeError)
             params: list = [announcement_id]
             sets: list = []
             for column, value in safe.items():

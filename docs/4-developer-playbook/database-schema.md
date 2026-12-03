@@ -781,6 +781,98 @@ index ที่เป็น partial unique ทั้งหมดมีเงื�
 - `piri_board_views` ไม่มี soft delete และไม่มี `id`
 - การลบ `academic_years` ที่มีแถวสมาชิกอ้างอยู่จะถูกปฏิเสธด้วย `ON DELETE RESTRICT`
 
+## หลักปฏิบัติเฉพาะโดเมนจากบทเรียนจริง
+
+### สถานะ `cancelled` และ `rejected` — service ตัดสินจากผู้กระทำ
+ผู้แจ้งยกเลิกเรื่องใช้ `cancelled`; ผู้ดูแลหรือผู้รับปัดตกใช้ `rejected` — endpoint `/cancel` ตัวเดียวแต่ผลต่างกันตาม actor
+
+- `cancel_issue` ตัดสินจาก `reporter_id == user_id`: ใช่ → `cancelled` + note "ผู้แจ้งยกเลิกเรื่อง"; ไม่ใช่ (ผ่าน `_can_manage_issue`) → `rejected` + note เหตุผล
+- service คืน status จริง และ router ตอบค่านั้น — อย่า hardcode status ใน router
+- เรื่องที่ `status = 'resolved'` ยกเลิกไม่ได้
+- เพิ่มสถานะใหม่ต้องกวาดทุกจุด: `IssueStatus` union, `STATUS_LABELS`/`STATUS_ORDER`/`STATUS_DOT`/`STATUS_BAR`/`STATUS_BADGE`/`STATUS_SHORT`, `statusColor`, ตัวกรองในหน้า list, `DashboardSummary`, `by_status_all.get("rejected", 0)` และเทสต์
+- หน้า "เรื่องที่รับ" default เป็น "ยังไม่เสร็จ" (ตัด `resolved` + `cancelled`)
+
+### เพิ่มสถานะบนตารางที่ soft-delete อยู่แล้ว — นิยาม `active` ต้องมีจุดเดียว
+`announcements` เดิมนิยาม `active` ว่า `deleted_at IS NULL`; เมื่อเพิ่ม `retired_at` ความหมายใหม่คือ `deleted_at IS NULL AND retired_at IS NULL`
+คิวรีที่กรองสถานะเองจะไม่รู้ความหมายใหม่ และประกาศที่ปลดระวางยังโชว์บนหน้าเว็บทั้งที่เทสต์อื่นเขียว
+
+- `announcement_service._STATUS_CONDITIONS` เป็น dict กลางที่ผูกชื่อสถานะกับ SQL fragment และใช้ทั้งคิวรี `COUNT(*)` กับคิวรีหลัก
+- `public_service.get_announcements` กรองเอง — ต้องแก้พร้อมกันและใส่คอมเมนต์ชี้กลับมาที่ dict
+- ก่อนเพิ่มสถานะให้ `grep -rn "FROM <table>\|UPDATE <table>" backend/ --include=*.py` แล้วอ่านทุกคิวรีว่ากรองเองหรือผ่าน dict
+- เทสต์ต้องยิง endpoint ที่ผู้ใช้เห็นจริง (`test_retired_hidden_from_public`) ไม่ใช่แค่เทสต์ service
+- เทสต์เดิมที่ cross-check `active.total` กับ `deleted_at IS NULL` ต้องแก้ตามนิยามใหม่ ไม่งั้นมันประทับตราผิดให้ของที่พังแล้ว
+
+### สถานะซ้อนหลายมิติ — เก็บ timestamp แยก และบังคับลำดับที่ `WHERE`
+`deleted_at` กับ `retired_at` ต้องเป็นอิสระต่อกัน ห้ามใส่ CHECK บังคับ exclusive และห้ามให้ `delete` ล้าง `retired_at`
+ถ้าล้าง `retired_at` ตอนลบ → `restore` ไม่รู้ว่าก่อนหน้าปลดระวางอยู่ และคืนประกาศกลับขึ้นหน้าเว็บ
+
+- `retire`: `WHERE deleted_at IS NULL AND retired_at IS NULL`
+- `unretire`: `WHERE retired_at IS NOT NULL AND deleted_at IS NULL`
+- `delete` / `restore` ไม่แตะ `retired_at`
+- เทสต์เดินครบ `retire → delete → restore` แล้วยืนยันว่ายังเป็นปลดระวาง
+
+### ตาราง polymorphic — ไม่มี FK/CHECK โดยเจตนา แต่ห้ามประกอบชื่อตารางจาก input
+`bookmarks(entity_type, entity_id)`, `piri_board_reactions(target_type, target_id)` และ `media_images(owner_type, owner_id)` ชี้ได้หลายตาราง จึงบังคับด้วย FK ไม่ได้
+
+- ความถูกต้อง "ต้นทางมีจริง" อยู่ที่ service: `SELECT id FROM ... WHERE id = $1 AND deleted_at IS NULL` ก่อน insert (FK ตรวจ "มีแถว" แต่ไม่ตรวจ `deleted_at`)
+- ชนิดที่รองรับตรวจด้วย Pydantic `Literal` → 422 โดยไม่ต้อง migrate
+- **ห้าม f-string ชื่อตารางจาก input** — ใช้ dict whitelist ที่ SQL เขียนตายตัว แล้ว `.get()` ไม่พบ → `NotFoundError` (ไม่ใช่ `KeyError` → 500)
+- ตารางที่ค่าจะโตจากฟีเจอร์อนาคตไม่ใส่ CHECK; ตารางที่ค่าจำกัดและระบบเป็นเจ้าของใส่ CHECK
+- เขียนคอมเมนต์ที่ DDL ว่าทำไมไม่มี FK/CHECK ไม่งั้นคนถัดไปจะเติมให้ครบแล้วพัง
+
+### ค่าใหม่ที่พอดีความกว้างเดิม = ต้องขยาย และ CHECK ที่ลิสต์ค่าตายตัวต้อง DROP+ADD
+`board_type VARCHAR(10)` รับ `'suggestion'` ได้พอดี 10 ตัว (headroom 0) และมี `chk_piri_boards_type` ที่ลิสต์สองค่าเดิม
+
+- migration เดียวเรียงตามลำดับ: `DROP CONSTRAINT IF EXISTS` → `ALTER COLUMN TYPE VARCHAR(20)` → `ADD CONSTRAINT` ใหม่
+- `IF EXISTS` จำเป็นเพื่อให้รันซ้ำได้
+- ขยายเผื่อไว้ ไม่ใช่ให้พอดี — Postgres เก็บตามความยาวจริง
+- mirror `init_db.py` ทั้งความกว้างและรายการ CHECK
+- เทสต์ต้องถอยสคีมากลับเป็นเวอร์ชันเก่าแล้วเรียก `upgrade()` สองครั้ง แล้วคืนสคีมาล่าสุดตอนจบ
+
+### Partial unique index: NULL ไม่ชนกัน และ `ON CONFLICT` ผูกกับข้อความคีย์
+- `uq_students_room_year_student` เป็น partial unique บน `(room_id, academic_year_id, student_id)`
+- Postgres ถือ NULL ต่างกัน ⇒ แถว school-wide (`room_id IS NULL`) ไม่ conflict และ reimport สร้างซ้ำ
+  - แยกเส้นทาง: `room_id IS NOT NULL` → `ON CONFLICT ... DO UPDATE`; `room_id IS NULL` → SELECT-แล้ว-INSERT/UPDATE (หรือ `NULLS NOT DISTINCT` บน PG15+)
+- เปลี่ยนคีย์ของ index = เปลี่ยน arbiter ของ `ON CONFLICT` — image เก่าที่เขียนคีย์เดิมจะล้ม `there is no unique or exclusion constraint matching the ON CONFLICT specification` ระหว่าง rolling deploy
+  - `grep -rn "ON CONFLICT"` ก่อนเปลี่ยน index ทุกครั้ง
+  - migration ที่เปลี่ยน index ต้องแยก deploy และออกพร้อมโค้ดที่ใช้คีย์ใหม่เท่านั้น
+  - rollback = restore dump ไม่ใช่ reverse migration
+
+### `superseded` ไม่ปลดล็อก unique index
+index กรองแค่ `deleted_at IS NULL` ไม่ได้ดู `status` — คนที่ยังไม่ถูกลบมีได้แถวเดียวต่อห้องต่อปีไม่ว่า status ใด
+`bulk_move_students` ต้องแยกสองเส้นทางก่อน UPDATE:
+
+- ห้องปลายทางไม่มีแถวของคนนี้ → `UPDATE room_id` แล้ว supersede แถว active ที่เหลือในห้องอื่น (`WHERE room_id <> $target`)
+- ห้องปลายทางมีแถวอยู่แล้ว → ไม่ย้าย ให้ supersede แถวต้นทางและให้แถวปลายทางชนะ พร้อมเขียน `student_moves`
+- `superseded` ≠ `promoted`; อย่าใช้แทนกัน (dashboard นับผิด)
+
+### guard ที่ปิดแถว ต้องมีคนปลุกกลับ
+"ย้ายกลับห้องเดิม" หรือ import ที่บอกห้องเดิมทำให้เหลือศูนย์แถว `active` — คนนั้นหลุดจาก RBAC แดชบอร์ด และรายชื่อ ทั้งที่หน้ารายชื่อยังเห็นชื่อ
+
+- import: `status = CASE WHEN students.status = 'superseded' THEN 'active' ELSE students.status END` (สถานะ `left`/`transferred_out`/`suspended` คงเดิม)
+- bulk-move: ถ้าแถวปลายทางเป็น `superseded` ให้ปลุกแล้วปิดแถวต้นทาง — ห้ามมีสองแถว active
+- API ต้องข้ามแถวที่ client ส่งมาเป็น `superseded`
+- เทสต์ยืนยัน "เหลือ active แถวเดียว" ไม่ใช่แค่ HTTP 200
+
+### Advisory lock ต้องเป็นคำสั่งแรกของ transaction
+`apply_rollover` ที่อ่าน `students` ก่อน lock แล้วขั้น `ALTER TABLE students ... SET DEFAULT` ต้องได้ ACCESS EXCLUSIVE → deadlock 500 แทน 409
+
+- เรียก `pg_advisory_xact_lock(...)` เป็นคำสั่งแรกใน `conn.transaction()` ก่อนทุก `SELECT`
+- เทสต์ยิงสองคำขอพร้อมกัน: สำเร็จ 1 · อีกอันได้ 409
+
+### PATCH แบบ `exclude_unset`: `null` คือ "ค่าที่ตั้งใจส่ง"
+`academic_year_id` เป็น nullable — การถอดภาคออกจากปีคือส่ง `null`; ตัวตรวจ "ห้าม null ทุกคอลัมน์" ทำให้ทำเรื่องถูกต้องไม่ได้
+
+- แยก `_EDITABLE_COLUMNS` (แก้อะไรได้) กับ `_NOT_NULL_COLUMNS` (ห้าม null)
+- ตรวจ null เฉพาะชุดหลัง และให้ nullable column ผ่าน `null` ได้
+- เทสต์สองด้าน: `{"academic_year_id": null}` → 200 และ DB เปลี่ยน · `{"name": null}` → 400 และ DB ไม่เปลี่ยน
+
+### ตัวกรองปี: ไม่ส่ง `year_id` = ปีปัจจุบัน ไม่ใช่ทุกปี
+- ค่าเริ่มต้นของ `year_id` คือปีปัจจุบัน (กันรายชื่อบวม N ปี)
+- การค้นข้ามปีใช้ flag แยก `all_years: bool = false` และต้องมาคู่กับ `search` ที่ไม่ว่าง ไม่งั้น 400
+- `all_years` ยังต้องเคารพ `get_access_scope` ของครู ไม่บายพาสระดับชั้น
+- frontend เลือก "ทุกปี" แต่ช่องค้นว่าง → เตือนด้วย `Swal` โดยไม่ยิง request
+
 ## ติดปัญหาตรงไหน? ดูวิธีแก้ตรงนี้เลย
 
 **Q: เขียน query แล้วได้ error ว่าคอลัมน์ไม่มีอยู่ ทั้งที่เห็นในเอกสารนี้?**

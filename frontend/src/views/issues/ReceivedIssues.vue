@@ -330,7 +330,7 @@ function onFilterChange() {
  * กดชิปสถานะ
  *
  * ⚠️ แยกเป็นเมธอด **ไม่เขียนหลายประโยคใน `@click` ของเทมเพลต** — `prettier` จะลอก `;`
- *    ระหว่างประโยคออก (skills #10) แล้วเทมเพลตที่คอมไพล์แล้วกลายเป็นนิพจน์เดียวที่พัง
+ *    ระหว่างประโยคออก (`.agents/skills/frontend/references/forms-and-navigation.md`) แล้วเทมเพลตที่คอมไพล์แล้วกลายเป็นนิพจน์เดียวที่พัง
  */
 function onStatusChip(value: string) {
   if (statusFilter.value === value) return // กดชิปที่เลือกอยู่แล้ว → ไม่ต้องเขียน URL ซ้ำ

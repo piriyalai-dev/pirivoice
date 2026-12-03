@@ -70,7 +70,7 @@ _PENDING_ON_ME_COUNT_SQL = """
 # ── "โหวตที่ยังไม่ได้โหวต" ────────────────────────────────────
 # ⚠️ `v.deleted_at IS NULL` ใน NOT EXISTS **ห้ามลืม** — unique index ของ piri_votes
 #    เป็น *partial* (`WHERE deleted_at IS NULL`) ⇒ โหวตที่ soft-delete แล้วต้องกลับมา
-#    โหวตได้ ถ้าลืมเงื่อนไขนี้ บอร์ดจะหายจากลิสต์ทั้งที่โหวตใหม่ได้ (skills.md L434)
+#    โหวตได้ ถ้าลืมเงื่อนไขนี้ บอร์ดจะหายจากลิสต์ทั้งที่โหวตใหม่ได้ (`.agents/skills/backend/references/asyncpg-sql.md`)
 _UNVOTED_BOARDS_SQL = f"""
     SELECT b.id, b.title, b.created_at,
            (SELECT COUNT(*) FROM piri_votes v
@@ -134,7 +134,7 @@ async def _queues(pool: asyncpg.Pool, user_id: int) -> tuple[list, int, list, in
     คืน (pending, pending_total, unvoted, unvoted_total)
     """
     # SQL ทั้ง 4 ตัวประกอบจาก f-string (มี `{_ORDER_PRIORITY}` / `{QUEUE_LIMIT}` ฝังอยู่)
-    # ⇒ กันพลาดด้วยการนับ placeholder ตรง ๆ (บทเรียน skills.md L507 — เคยพังมาแล้ว)
+    # ⇒ กันพลาดด้วยการนับ placeholder ตรง ๆ (บทเรียน `.agents/skills/backend/references/asyncpg-sql.md` — เคยพังมาแล้ว)
     for sql in (_PENDING_ON_ME_SQL, _UNVOTED_BOARDS_SQL):
         assert sql.count("$") == 1, "placeholder ในลิสต์ query ไม่ตรงกับ params"
     for sql in (_PENDING_ON_ME_COUNT_SQL, _UNVOTED_BOARDS_COUNT_SQL):

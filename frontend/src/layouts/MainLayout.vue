@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
       <!--
         🔴 **ห้ามเพิ่ม `overflow-x-hidden` ที่นี่หรือที่ wrapper `max-w-7xl`** —
            `overflow-x: hidden` บนบรรพบุรุษจะทำให้ `position: sticky` ของลูกหยุดทำงาน
-           *เงียบ ๆ* (`skills.md` #11) ⇒ `AppGroupHeader` และ `PlaybookReader.vue` พึ่ง `sticky` อยู่
+           *เงียบ ๆ* (`.agents/skills/frontend/references/css-and-layout.md`) ⇒ `AppGroupHeader` และ `PlaybookReader.vue` พึ่ง `sticky` อยู่
       -->
       <!--
         ⚠️ หน้าที่มี FAB ต้องมีระยะล่างเพิ่ม — เดิม pb = ความสูงแถบล่าง + 1rem ซึ่งเท่ากับ
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
 
     <!--
       🔴 **`v-if` ไม่ใช่ `v-show`/`hidden`** — แถบที่ยังอยู่ใน DOM แต่ล่องหน *ยังกลืนคลิก*
-         ⇒ ปุ่มส่งของฟอร์ม (`navHidden: true`) จะกดไม่ติด (กลไกเดียวกับ `skills.md` #9)
+         ⇒ ปุ่มส่งของฟอร์ม (`navHidden: true`) จะกดไม่ติด (กลไกเดียวกับ `.agents/skills/frontend/references/css-and-layout.md`)
     -->
     <AppBottomNav v-if="chrome.navVisible.value" />
 

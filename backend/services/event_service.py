@@ -741,7 +741,7 @@ async def update_event(
 
     ⚠️ **ยังไม่แจ้งเตือนเมื่อเลื่อนวันจัด** — คนที่ลงทะเบียนไปแล้วจะไม่รู้ว่าวันเปลี่ยน
        เป็นข้อจำกัดที่รู้ตัวของ D1 (การยิง fanout ซ้ำทุกครั้งที่แก้เป็นพฤติกรรมที่ต้อง
-       ให้ผู้ใช้ตัดสินก่อน ไม่ควรเดา) — บันทึกไว้ใน `docs/skills.md` ตอนปิดรอบ
+       ให้ผู้ใช้ตัดสินก่อน ไม่ควรเดา) — บันทึกไว้ใน `docs/4-developer-playbook/architecture-internals.md`
     """
     safe = {k: v for k, v in changes.items() if k in _EDITABLE_COLUMNS}
     if not safe:

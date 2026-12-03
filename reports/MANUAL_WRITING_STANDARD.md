@@ -39,7 +39,7 @@
 - `~/reports/pirivoice-manual-draft-2026-11-26.html` *(อ่านเฉพาะบทที่ 4 และ 7 เพื่อเทียบโทนภาษา)*
 
 ### 2.3 ห้ามแปลงโดยเด็ดขาด
-`docs/4-developer-playbook/`, `docs/rules/`, `docs/scope.md`, `docs/skills.md`,
+`docs/4-developer-playbook/`, `docs/rules/`, `docs/scope.md`, `.agents/skills/`,
 `docs/system_prompt.md`, `docs/index.md`
 
 ### 2.4 ตารางจับคู่ปลายทาง

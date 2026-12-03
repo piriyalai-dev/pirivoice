@@ -40,7 +40,7 @@ import {
  *    แล้วแพ้ `<nav>` (`fixed z-40`) ที่เป็นพี่น้องกัน ⇒ แถบล่างทับ **และกลืนคลิกปุ่มยืนยัน**
  *    (ทางแก้คือ `<Teleport to="body">` — **กฎนี้ยังจริง ไม่ได้ถูกยกเลิก** · `AppSheet`
  *    ที่ใช้อยู่ในไฟล์นี้ทำ `Teleport to="body"` ให้แล้ว ⇒ ถ้าจะเขียน overlay เอง ต้องทำเอง)
- *    ⚠️ `AppSheet` เป็น **surface ของ "เลือก/ยืนยัน" เท่านั้น — ห้ามใส่ฟอร์ม** (skills #16)
+ *    ⚠️ `AppSheet` เป็น **surface ของ "เลือก/ยืนยัน" เท่านั้น — ห้ามใส่ฟอร์ม** (`.agents/skills/frontend/references/forms-and-navigation.md`)
  *
  * ⚠️ **สถานะ `live` (ค่าเริ่มต้น) = "ทุกอย่างที่ยังไม่ถูกลบ"** ไม่ใช่สถานะจริงของแถว
  *    ⇒ ป้ายจะขึ้น "ทั้งหมด" ไม่ใช่ "live" (ดู `LIST_STATUS_LABELS`)
@@ -155,7 +155,7 @@ function switchStatus(s: EventListStatus) {
 
 /**
  * เลือกหมวดจากชิป ⇒ กลับไปหน้า 1 เสมอ (ไม่งั้นอาจค้างอยู่หน้า 3 ของผลลัพธ์ชุดใหม่ที่สั้นกว่า)
- * ⚠️ แยกเป็นเมธอด — ห้ามเขียน `@click` หลายบรรทัดในเทมเพลต (skills #10)
+ * ⚠️ แยกเป็นเมธอด — ห้ามเขียน `@click` หลายบรรทัดในเทมเพลต (`.agents/skills/frontend/references/forms-and-navigation.md`)
  */
 function pickCategory(c: string) {
   categoryFilter.value = c
@@ -510,8 +510,8 @@ function capacityText(e: Event): string {
       @page-change="onPageChange"
     />
 
-    <!-- 🪟 ⋯ — `AppSheet` ทำ `<Teleport to="body">` ให้แล้ว (skills #9)
-         ⚠️ เป็น surface ของ "เลือก/ยืนยัน" เท่านั้น — ไม่มีฟอร์มในนี้ (skills #16) -->
+    <!-- 🪟 ⋯ — `AppSheet` ทำ `<Teleport to="body">` ให้แล้ว (`.agents/skills/frontend/references/forms-and-navigation.md`)
+         ⚠️ เป็น surface ของ "เลือก/ยืนยัน" เท่านั้น — ไม่มีฟอร์มในนี้ (`.agents/skills/frontend/references/forms-and-navigation.md`) -->
     <AppSheet
       :model-value="menuForId !== null"
       :title="menuEvent?.title"
