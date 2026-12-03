@@ -1,10 +1,8 @@
-import hmac
-
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 import asyncpg
 
 from core.config import settings
-from core.dependencies import get_db_pool, get_current_user
+from core.dependencies import get_db_pool, get_current_user, require_internal_service_key
 from core.exceptions import ForbiddenError, ServiceUnavailableError
 from models.sso_schemas import (
     SsoExchangeRequest, SsoIdentity, SsoTicketResponse,
@@ -16,16 +14,12 @@ from services import sso_service
 router = APIRouter(prefix="/sso", tags=["SSO"])
 
 # เส้นทางภายในสำหรับ backend ของ Pixel — mount ที่ /api → /api/internal/sso/*
-internal_router = APIRouter(prefix="/internal/sso", tags=["SSO Internal"])
-
-
-def _verify_internal_key(x_internal_service_key: str) -> None:
-    """ด่าน internal service key — secret ไม่ได้ตั้ง → 404 · key ผิด → 403 (timing-safe)"""
-    if not settings.SSO_INTERNAL_SECRET:
-        raise HTTPException(status_code=404, detail="SSO ไม่ได้เปิดใช้งาน")
-    # ⚠️ compare_digest กัน timing attack — secret ว่างถูกดักข้างบนแล้ว
-    if not hmac.compare_digest(x_internal_service_key, settings.SSO_INTERNAL_SECRET):
-        raise HTTPException(status_code=403, detail="Invalid internal service key")
+# ทุก route ผ่าน shared-secret gate ตัวเดียวกับ internal roster
+internal_router = APIRouter(
+    prefix="/internal/sso",
+    tags=["SSO Internal"],
+    dependencies=[Depends(require_internal_service_key)],
+)
 
 
 @router.post("/ticket", response_model=SsoTicketResponse)
@@ -53,13 +47,8 @@ async def issue_ticket(
 
 
 @internal_router.post("/exchange", response_model=SsoIdentity)
-async def exchange_ticket(
-    body: SsoExchangeRequest,
-    x_internal_service_key: str = Header(default="", alias="X-Internal-Service-Key"),
-):
+async def exchange_ticket(body: SsoExchangeRequest):
     """แลก ticket เป็น identity — เรียกโดย backend ของ Pixel เท่านั้น (ไม่ใช้ JWT)"""
-    _verify_internal_key(x_internal_service_key)
-
     identity = await sso_service.exchange_pixel_ticket(body.ticket)
     if identity is None:
         raise HTTPException(status_code=401, detail="Invalid or expired ticket")
@@ -72,12 +61,9 @@ async def search_users(
     q: str = Query(..., description="คำค้น (อย่างน้อย 2 ตัวอักษร)"),
     scope: str = Query("students", description="students | all"),
     limit: int = Query(15),
-    x_internal_service_key: str = Header(default="", alias="X-Internal-Service-Key"),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ):
     """ค้นผู้ใช้ขั้นต่ำให้ Pixel (anti-dump) — ต้อง internal service key ทุกคำขอ"""
-    _verify_internal_key(x_internal_service_key)
-
     if scope not in ("students", "all"):
         raise HTTPException(status_code=400, detail="scope ต้องเป็น 'students' หรือ 'all'")
 
@@ -88,12 +74,9 @@ async def search_users(
 @internal_router.get("/users/{pirivoice_user_id}", response_model=SsoIdentity)
 async def get_user_identity(
     pirivoice_user_id: int,
-    x_internal_service_key: str = Header(default="", alias="X-Internal-Service-Key"),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ):
     """ตรวจตัวตนจริงของ user (Pixel ใช้ก่อน pre-provision) — ถูกลบ/ระงับ → 404"""
-    _verify_internal_key(x_internal_service_key)
-
     try:
         return await sso_service.get_identity_by_user_id(pool, pirivoice_user_id)
     except ForbiddenError:
