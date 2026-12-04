@@ -79,11 +79,12 @@ echo "🏷️ ตรวจพบ Commit ล่าสุด: ${IMAGE_TAG}"
 # cp .env frontend/.env
 
 # 4. Build Image (ใช้เลข Commit เป็น Tag แทน latest)
+# ใช้ BuildKit cache ปกติ (Dockerfile วาง ARG VITE_* หลัง npm install → เปลี่ยน env/โค้ดยัง rebuild ถูกชั้น ไม่ต้อง --no-cache)
 echo "🔨 กำลังสร้าง Docker Image เวอร์ชัน: ${IMAGE_TAG}..."
 docker build \
   --build-arg GIT_SHA=${IMAGE_TAG} \
   -t pirivoice-${ENV_NAME}-backend:${IMAGE_TAG} ./backend
-docker build --no-cache \
+docker build \
   --build-arg VITE_API_BASE_URL=${VITE_API_BASE_URL} \
   --build-arg VITE_APP_ENV="${VITE_APP_ENV:-production}" \
   --build-arg VITE_PIXEL_ORIGIN="${VITE_PIXEL_ORIGIN:-https://pixel.pirivoice.com}" \
@@ -92,5 +93,10 @@ docker build --no-cache \
 # 5. Deploy อัปเดตระบบแบบ Zero Downtime
 echo "🚀 กำลังสลับสวิตช์ระบบ $ENV_NAME แบบ Zero Downtime (เวอร์ชัน ${IMAGE_TAG})..."
 docker stack deploy -c docker-compose.app.yml ${ENV_NAME}_app
+
+# 6. ล้าง image / build cache เก่า (>7 วัน) กันพื้นที่ Docker โตไม่หยุด (best-effort ไม่ทำให้ deploy พัง)
+echo "🧹 กำลังล้าง Docker image/cache เก่ากว่า 7 วัน..."
+docker image prune -af --filter "until=168h" >/dev/null 2>&1 || true
+docker builder prune -af --filter "until=168h" --keep-storage 5GB >/dev/null 2>&1 || true
 
 echo "✅ อัปเดตเสร็จสมบูรณ์ ระบบทำงานต่อเนื่องไม่มีสะดุด!"

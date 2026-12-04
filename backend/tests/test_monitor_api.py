@@ -295,3 +295,62 @@ async def test_health_unhealthy_running_is_warn_not_critical(client, db_pool, co
     assert body["status"] == "warn"
     assert any("สุขภาพไม่ดี" in i for i in body["issues"])
     assert not any("old" in i for i in body["issues"])
+
+
+@pytest.mark.asyncio
+async def test_monitor_container_samples_has_ts_index_and_bounded_fallback(client, db_pool, collector):
+    """ต้องมี index บน ts DESC และ fallback ต้องกรองช่วงเวลาล่าสุดไม่สแกนข้อมูลค้างเก่า"""
+    _, token = await _make_user(db_pool)
+    now = datetime.now(timezone.utc)
+    collector(None)
+    async with db_pool.acquire() as conn:
+        idx_exists = await conn.fetchval(
+            "SELECT EXISTS (SELECT 1 FROM pg_indexes "
+            "WHERE tablename = 'monitor_container_samples' "
+            "AND indexname = 'idx_monitor_container_samples_ts')"
+        )
+        assert idx_exists is True
+
+        # ancient orphan (> 10 นาทีก่อน max_ts) ต้องถูกตัดออก ไม่ถูก scan ทั้งตาราง
+        await conn.execute(
+            "INSERT INTO monitor_container_samples (ts, container_id, name, state) "
+            "VALUES ($1, $2, 'ancient-exited', 'exited')",
+            now - timedelta(hours=3), "e" * 64,
+        )
+        await conn.execute(
+            "INSERT INTO monitor_container_samples (ts, container_id, name, state) "
+            "VALUES ($1, $2, 'current-running', 'running')",
+            now, "f" * 64,
+        )
+
+    res = client.get("/api/monitor/containers", headers=_headers(token))
+    assert res.status_code == 200, res.text
+    names = [c["name"] for c in res.json()["items"]]
+    assert names == ["current-running"]
+
+    health = client.get("/api/monitor/health", headers=_headers(token))
+    assert health.status_code == 200
+    assert health.json()["containers_running"] == 1
+    assert health.json()["containers_exited"] == 0
+
+
+@pytest.mark.asyncio
+async def test_health_skips_db_container_query_when_live(client, db_pool, collector, monkeypatch):
+    """เมื่อได้ live snapshot แล้ว get_health ต้องไม่ยิง query นับ container จาก DB ซ้ำ"""
+    from services import monitor_service
+
+    _, token = await _make_user(db_pool)
+    collector(lambda req: httpx.Response(200, json=SNAPSHOT))
+
+    called = False
+
+    async def _boom(_conn):
+        nonlocal called
+        called = True
+        return []
+
+    monkeypatch.setattr(monitor_service, "_container_state_counts", _boom)
+    res = client.get("/api/monitor/health", headers=_headers(token))
+    assert res.status_code == 200, res.text
+    assert called is False
+    assert res.json()["containers_running"] == 1

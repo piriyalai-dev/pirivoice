@@ -170,13 +170,39 @@ async def _latest_host(conn: asyncpg.Connection) -> Optional[dict]:
     return _host_row_to_live(row) if row else None
 
 
+async def _container_samples_cutoff(conn: asyncpg.Connection) -> Optional[datetime]:
+    """คืนขอบล่างของช่วง snapshot ล่าสุด (max_ts - 10 นาที) ด้วย O(1) index probe บน ts DESC"""
+    max_ts = await conn.fetchval("SELECT MAX(ts) FROM monitor_container_samples")
+    if max_ts is None:
+        return None
+    return max_ts - timedelta(minutes=10)
+
+
+async def _container_state_counts(conn: asyncpg.Connection) -> list[asyncpg.Record]:
+    cutoff = await _container_samples_cutoff(conn)
+    if cutoff is None:
+        return []
+    return await conn.fetch(
+        "SELECT state, COUNT(*) AS n FROM ("
+        "  SELECT DISTINCT ON (container_id) state FROM monitor_container_samples"
+        "  WHERE ts >= $1 ORDER BY container_id, ts DESC"
+        ") t GROUP BY state",
+        cutoff,
+    )
+
+
 async def _latest_containers(conn: asyncpg.Connection, restarts: dict[str, int]) -> list[dict]:
+    cutoff = await _container_samples_cutoff(conn)
+    if cutoff is None:
+        return []
     rows = await conn.fetch(
         """
         SELECT DISTINCT ON (container_id) *
         FROM monitor_container_samples
+        WHERE ts >= $1
         ORDER BY container_id, ts DESC
-        """
+        """,
+        cutoff,
     )
     return [_container_row_to_item(r, restarts) for r in rows]
 
@@ -250,14 +276,12 @@ def _disk_pct(host: dict) -> Optional[float]:
 
 async def get_health(pool: asyncpg.Pool, client: Optional[httpx.AsyncClient]) -> dict:
     live = await _collector_get(client, "/snapshot")
+    latest: Optional[dict] = None
+    counts: list[asyncpg.Record] = []
     async with pool.acquire() as conn:
-        latest = await _latest_host(conn)
-        counts = await conn.fetch(
-            "SELECT state, COUNT(*) AS n FROM ("
-            "  SELECT DISTINCT ON (container_id) state FROM monitor_container_samples"
-            "  ORDER BY container_id, ts DESC"
-            ") t GROUP BY state"
-        )
+        if live is None:
+            latest = await _latest_host(conn)
+            counts = await _container_state_counts(conn)
         p95 = await conn.fetchval(
             "SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms) "
             "FROM monitor_probe_samples WHERE target = 'backend_health' AND ok "

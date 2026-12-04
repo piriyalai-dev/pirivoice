@@ -92,7 +92,7 @@ if [ -d "$BACKUP_ROOT" ]; then
     du -sh "$BACKUP_ROOT"/* 2>/dev/null | sed 's/^/    /' || true
 fi
 log "🐳 docker system df:"
-docker system df 2>/dev/null | sed 's/^/    /' || log "ALERT WARN อ่าน docker system df ไม่ได้"
+timeout 30 docker system df 2>/dev/null | sed 's/^/    /' || log "ALERT WARN อ่าน docker system df ไม่ได้ (หรือ timeout 30s)"
 
 # ---------- 4) rclone quota ----------
 if [ -f "$RCLONE_CONFIG" ]; then

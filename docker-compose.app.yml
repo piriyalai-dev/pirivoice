@@ -1,8 +1,15 @@
 version: "3.8"
 
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "20m"
+    max-file: "3"
+
 services:
   backend:
     image: pirivoice-${ENV_NAME}-backend:${IMAGE_TAG:-latest}
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -50,6 +57,7 @@ services:
 
   frontend:
     image: pirivoice-${ENV_NAME}-frontend:${IMAGE_TAG:-latest}
+    logging: *default-logging
     networks:
       - traefik-public
     deploy:
@@ -71,6 +79,7 @@ services:
   # - max_jobs=1 → ประมวลผลทีละงาน กันชนกันสร้างข้อมูลซ้ำ
   worker:
     image: pirivoice-${ENV_NAME}-backend:${IMAGE_TAG:-latest}
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -100,6 +109,7 @@ services:
   #    แต่ต้องออก HTTPS ได้ เพราะยิงไป FCM/APNs (network `shared_network` มี gateway ออกเน็ตอยู่แล้ว)
   push_worker:
     image: pirivoice-${ENV_NAME}-backend:${IMAGE_TAG:-latest}
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -129,6 +139,7 @@ services:
   # ⚠️ อยู่บน shared_network เท่านั้น (ไม่มี traefik label) — backend เข้าถึงผ่าน collector
   docker_socket_proxy:
     image: ghcr.io/tecnativa/docker-socket-proxy:v0.5.0
+    logging: *default-logging
     environment:
       - CONTAINERS=1
       - IMAGES=1
@@ -173,6 +184,7 @@ services:
   #    (ไม่รองรับใน swarm stack mode)
   monitor:
     image: pirivoice-${ENV_NAME}-backend:${IMAGE_TAG:-latest}
+    logging: *default-logging
     env_file:
       - .env
     environment:
@@ -187,6 +199,7 @@ services:
       - MONITOR_HOST_PROC=/host/proc
       - MONITOR_HOST_ROOT=/host/root
       - MONITOR_HOST_RUN=/host/run
+      - MONITOR_DF_SECONDS=${MONITOR_DF_SECONDS:-900}
     volumes:
       - type: bind
         source: /proc

@@ -3,10 +3,16 @@
 ครอบ: CPU%, meminfo, vmstat, diskstats, net/dev, TCP states, log demux, สูตร docker stats
 """
 import struct
+from datetime import datetime, timezone
+
+import pytest
 
 from monitor import logstream, procs
+from monitor.collector import Collector
 from monitor.docker_api import (
+    DockerAPI,
     compute_cpu_pct,
+    compute_cpu_pct_with_prev,
     compute_memory,
     compute_net,
     normalize_container,
@@ -259,3 +265,75 @@ def test_system_df_docker29_singular_usage_keys():
     assert out["images"] == {"bytes": 47_029_830_153, "reclaimable": 29_701_966_942, "count": 520}
     assert out["build_cache"]["bytes"] == 36_107_086_240
     assert out["containers"]["count"] == 176
+
+
+def test_docker_cpu_from_previous_one_shot_sample():
+    """one-shot=true คืน precpu_stats=0 ⇒ ต้องคำนวณ delta จาก tick ก่อนหน้าได้"""
+    s1 = {
+        "cpu_stats": {"cpu_usage": {"total_usage": 1000}, "system_cpu_usage": 10000, "online_cpus": 4},
+        "precpu_stats": {"cpu_usage": {"total_usage": 0}, "system_cpu_usage": 0},
+    }
+    s2 = {
+        "cpu_stats": {"cpu_usage": {"total_usage": 3000}, "system_cpu_usage": 20000, "online_cpus": 4},
+        "precpu_stats": {"cpu_usage": {"total_usage": 0}, "system_cpu_usage": 0},
+    }
+    pct1, cur1 = compute_cpu_pct_with_prev(s1, None)
+    assert pct1 is None
+    assert cur1 == (1000, 10000)
+
+    pct2, cur2 = compute_cpu_pct_with_prev(s2, cur1)
+    assert pct2 == 80.0
+    assert cur2 == (3000, 20000)
+
+
+@pytest.mark.asyncio
+async def test_collector_skips_repeating_exited_containers():
+    """container ที่ exited แล้วบันทึกแค่รอบเดียว ไม่บันทึกซ้ำทุก 30 วิ (ลด bloat 77%)"""
+    import pytest
+
+    class _FakeConn:
+        def __init__(self, calls):
+            self._calls = calls
+
+        async def executemany(self, sql, rows):
+            self._calls.append([r[2] for r in rows])
+
+    class _FakeAcquire:
+        def __init__(self, calls):
+            self._calls = calls
+
+        async def __aenter__(self):
+            return _FakeConn(self._calls)
+
+        async def __aexit__(self, *args):
+            return False
+
+    class _FakePool:
+        def __init__(self):
+            self.calls = []
+
+        def acquire(self):
+            return _FakeAcquire(self.calls)
+
+    pool = _FakePool()
+    col = Collector(pool, DockerAPI("http://unused"))
+    col._merged = {
+        "r1": {"full_id": "r" * 64, "name": "web", "state": "running"},
+        "e1": {"full_id": "e" * 64, "name": "old", "state": "exited"},
+    }
+    now = datetime(2026, 12, 4, 3, 0, tzinfo=timezone.utc)
+    await col._persist_containers(now)
+    await col._persist_containers(now)
+    assert pool.calls[0] == ["web", "old"]
+    assert pool.calls[1] == ["web"]
+
+    # ถ้ากลับมา running แล้ว exited อีกรอบ ต้องบันทึกตอนเปลี่ยนกลับได้
+    col._merged["e1"]["state"] = "running"
+    await col._persist_containers(now)
+    assert pool.calls[2] == ["web", "old"]
+    col._merged["e1"]["state"] = "exited"
+    await col._persist_containers(now)
+    assert pool.calls[3] == ["web", "old"]
+    await col._persist_containers(now)
+    assert pool.calls[4] == ["web"]
+    await col.docker.close()

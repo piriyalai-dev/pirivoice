@@ -1297,10 +1297,12 @@ async def init_db(pool: asyncpg.Pool):
                 CREATE INDEX IF NOT EXISTS idx_users_account_type_active
                     ON users(account_type) WHERE deleted_at IS NULL;
 
-                -- 🖥️ Server monitoring (migration 036) — mirror ของ migrations/036_monitor_foundation.py
+                -- 🖥️ Server monitoring (migration 036 + 038) — mirror ของ migrations/
                 -- คิวรีหลักของประวัติราย container = "ค่าล่าสุดของ container นี้"
                 CREATE INDEX IF NOT EXISTS idx_monitor_container_samples_container
                     ON monitor_container_samples(container_id, ts DESC);
+                CREATE INDEX IF NOT EXISTS idx_monitor_container_samples_ts
+                    ON monitor_container_samples(ts DESC);
                 -- timeline ของเหตุการณ์ (หน้า triage เรียงใหม่→เก่า)
                 CREATE INDEX IF NOT EXISTS idx_monitor_events_ts
                     ON monitor_events(ts DESC);

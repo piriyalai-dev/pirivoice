@@ -19,7 +19,7 @@ import httpx
 
 from monitor import procs
 from monitor.probes import parse_targets, probe_url
-from monitor.docker_api import DockerAPI, normalize_container, parse_system_df
+from monitor.docker_api import DockerAPI, compute_cpu_pct_with_prev, normalize_container, parse_system_df
 from monitor.rollups import run_retention
 
 logger = logging.getLogger("MONITOR_COLLECTOR")
@@ -27,7 +27,7 @@ logger = logging.getLogger("MONITOR_COLLECTOR")
 TICK_SECONDS = 5.0
 HOST_PERSIST_SECONDS = 10.0
 CONTAINER_PERSIST_SECONDS = 30.0
-DF_SECONDS = 900.0  # /system/df กิน CPU 20-80 วิ/รอบบน host นี้ (517 images) — ไม่ต้องถี่กว่านี้
+DF_SECONDS = float(os.environ.get("MONITOR_DF_SECONDS", "900.0"))  # 0 = ปิด /system/df (เช่น staging บนเครื่องเดียวกับ prod)
 HOST_INFO_SECONDS = 300.0
 PROBE_SECONDS = 10.0
 RETENTION_SECONDS = 300.0
@@ -85,6 +85,8 @@ class Collector:
         self.containers: dict[str, dict] = {}
         self._inspected_at: dict[str, float] = {}
         self._stats_at: dict[str, float] = {}
+        self._prev_container_cpu: dict[str, tuple[int, int]] = {}
+        self._persisted_terminal: set[str] = set()
         self.df: Optional[dict] = None
         self._df_task: Optional[asyncio.Task] = None
         self.host_info: dict = {}
@@ -197,6 +199,10 @@ class Collector:
             self._stats_at[cid] = now_mono
             entry = self.containers.setdefault(cid, {})
             entry["stats"] = stats
+            cpu_pct, cur_sample = compute_cpu_pct_with_prev(stats, self._prev_container_cpu.get(cid))
+            if cur_sample is not None:
+                self._prev_container_cpu[cid] = cur_sample
+            entry["cpu_pct"] = cpu_pct
 
         by_id = {item.get("Id"): item for item in listings if item.get("Id")}
         # ตัด container ที่ถูกลบออกไปแล้ว
@@ -205,11 +211,15 @@ class Collector:
                 self.containers.pop(cid, None)
                 self._inspected_at.pop(cid, None)
                 self._stats_at.pop(cid, None)
+                self._prev_container_cpu.pop(cid, None)
+                self._persisted_terminal.discard(cid)
 
         merged = {}
         for cid, item in by_id.items():
             entry = self.containers.get(cid, {})
-            merged[cid] = normalize_container(item, entry.get("inspect"), entry.get("stats"))
+            merged[cid] = normalize_container(
+                item, entry.get("inspect"), entry.get("stats"), cpu_pct_override=entry.get("cpu_pct")
+            )
         self._merged = merged
 
     # ------------------------------------------------------------------
@@ -413,10 +423,21 @@ class Collector:
         if not self.pool:
             return
         rows = []
+        active_states = {"running", "restarting", "paused", "created"}
+        newly_terminal: list[str] = []
         for c in (getattr(self, "_merged", {}) or {}).values():
+            cid = c["full_id"]
+            state = c.get("state") or "unknown"
+            if state in active_states:
+                self._persisted_terminal.discard(cid)
+            else:
+                # container ที่หยุดทำงานแล้วบันทึกแค่ครั้งเดียว ลด bloat ของ exited history
+                if cid in self._persisted_terminal:
+                    continue
+                newly_terminal.append(cid)
             rows.append((
-                now, c["full_id"], c["name"], c.get("stack"), c.get("project"), c.get("service"),
-                c.get("state"), c.get("health"), c.get("exit_code"), bool(c.get("oom_killed")),
+                now, cid, c["name"], c.get("stack"), c.get("project"), c.get("service"),
+                state, c.get("health"), c.get("exit_code"), bool(c.get("oom_killed")),
                 c.get("restart_count"), c.get("image"), c.get("image_id"),
                 c.get("cpu_pct"), c.get("mem_used"), c.get("mem_limit"), c.get("mem_pct"),
                 c.get("net_rx"), c.get("net_tx"), c.get("blk_read"), c.get("blk_write"),
@@ -440,6 +461,7 @@ class Collector:
                     """,
                     rows,
                 )
+            self._persisted_terminal.update(newly_terminal)
         except Exception as e:  # noqa: BLE001
             logger.warning("เขียน container samples ล้มเหลว: %s", e)
 
@@ -476,8 +498,8 @@ class Collector:
             self._last_persist["containers"] = mono
             await self._persist_containers(now)
         # ⚠️ /system/df ใช้ ~80 วิบน host นี้ ⇒ รันเป็น background task ไม่ await
-        #    (tick ต้องกลับภายใน ~5 วิเพื่อให้ host sample เดินต่อ)
-        if (
+        #    (tick ต้องกลับภายใน ~5 วิเพื่อให้ host sample เดินต่อ; MONITOR_DF_SECONDS<=0 = ปิด)
+        if DF_SECONDS > 0 and (
             mono - self._last_persist["df"] >= DF_SECONDS
             or (self.df is None and mono - self._last_persist["df"] >= 120)
         ) and (self._df_task is None or self._df_task.done()):

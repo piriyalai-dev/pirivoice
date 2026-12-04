@@ -125,6 +125,32 @@ def compute_cpu_pct(stats: Optional[dict]) -> Optional[float]:
     return round((cpu_delta / sys_delta) * online * 100, 2)
 
 
+def compute_cpu_pct_with_prev(
+    stats: Optional[dict],
+    prev: Optional[tuple[int, int]],
+) -> tuple[Optional[float], Optional[tuple[int, int]]]:
+    """คำนวณ CPU% รองรับทั้ง 2-sample ปกติและ one-shot=true (เทียบกับ tick ก่อนหน้า)"""
+    if not stats:
+        return None, prev
+    cpu = stats.get("cpu_stats") or {}
+    total = (cpu.get("cpu_usage") or {}).get("total_usage")
+    sys_total = cpu.get("system_cpu_usage")
+    cur_sample = (total, sys_total) if (total is not None and sys_total is not None) else prev
+
+    pct = compute_cpu_pct(stats)
+    if pct is not None:
+        return pct, cur_sample
+    if prev is None or total is None or sys_total is None:
+        return None, cur_sample
+    prev_total, prev_sys = prev
+    cpu_delta = total - prev_total
+    sys_delta = sys_total - prev_sys
+    if cpu_delta < 0 or sys_delta <= 0:
+        return None, cur_sample
+    online = cpu.get("online_cpus") or len((cpu.get("cpu_usage") or {}).get("percpu_usage") or []) or 1
+    return round((cpu_delta / sys_delta) * online * 100, 2), cur_sample
+
+
 def compute_memory(stats: Optional[dict]) -> tuple[Optional[int], Optional[int], Optional[float]]:
     """คืน (used, limit, pct) — used หัก cache/inactive_file ตาม cgroup v1/v2"""
     if not stats:
@@ -185,7 +211,12 @@ def _parse_health(inspect: Optional[dict], status_text: str, state: str) -> Opti
     return None
 
 
-def normalize_container(listing: dict, inspect: Optional[dict], stats: Optional[dict]) -> dict:
+def normalize_container(
+    listing: dict,
+    inspect: Optional[dict],
+    stats: Optional[dict],
+    cpu_pct_override: Optional[float] = None,
+) -> dict:
     """รวมข้อมูล listing + inspect + stats → รูปแบบที่หน้าเว็บใช้ (ทุก container บนเครื่อง)"""
     cid = listing.get("Id") or ""
     labels = listing.get("Labels") or {}
@@ -196,7 +227,7 @@ def normalize_container(listing: dict, inspect: Optional[dict], stats: Optional[
     stack = labels.get("com.docker.stack.namespace")
     project = labels.get("com.docker.compose.project")
     service = labels.get("com.docker.swarm.service.name") or labels.get("com.docker.compose.service")
-    cpu = compute_cpu_pct(stats)
+    cpu = cpu_pct_override if cpu_pct_override is not None else compute_cpu_pct(stats)
     mem_used, mem_limit, mem_pct = compute_memory(stats)
     net_rx, net_tx = compute_net(stats)
     blk_read, blk_write = compute_blkio(stats)
