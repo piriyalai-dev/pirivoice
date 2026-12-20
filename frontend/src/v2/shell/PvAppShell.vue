@@ -39,6 +39,10 @@ const railPlans = computed(() =>
     ? railData.plans.value.filter((plan) => plan.id !== 0)
     : railData.plans.value,
 )
+const activeStudentTab = computed(() =>
+  import.meta.env.VITE_UI_FIXTURE === '1' && route.name === 'board-detail'
+    ? 'today' : nav.activeStudentTab.value,
+)
 const isFullscreen = computed(() => route.meta.fullscreen === true)
 
 const fixtureIdentity = computed(() =>
@@ -220,7 +224,7 @@ function openAnnouncement(id: number) {
         <PvStudentNav
           v-else
           :items="nav.studentItems"
-          :active-key="nav.activeStudentTab.value"
+          :active-key="activeStudentTab"
           :has-work-access="hasWorkAccess"
           @navigate="router.push($event)"
           @open-create="createSheetOpen = true"
@@ -242,7 +246,7 @@ function openAnnouncement(id: number) {
           :queue-badge-count="queueBadgeCount"
           @select-area="onSelectWorkArea"
         />
-        <RouterView @open-pixel="openPixelSheet" />
+        <RouterView v-on="route.name === 'home' ? { openPixel: openPixelSheet } : {}" />
       </main>
 
       <aside id="side" class="side sticky">

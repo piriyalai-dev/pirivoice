@@ -34,12 +34,15 @@ const router = createRouter({
     {
       path: '/boards/:id',
       name: 'public-board-detail',
-      component: () => import('@/views/boards/BoardDetail.vue'),
+      component: resolveUiView(
+        () => import('@/v2/views/boards/PvBoardDetailView.vue'),
+        () => import('@/views/boards/BoardDetail.vue'),
+      ),
       meta: { requiresAuth: false },
       beforeEnter: (to) => {
         const authStore = useAuthStore()
         if (authStore.isAuthenticated) {
-          return { name: 'board-detail', params: { id: to.params.id } }
+          return { name: 'board-detail', params: { id: to.params.id }, query: to.query, hash: to.hash }
         }
       },
     },
@@ -198,7 +201,10 @@ const router = createRouter({
         {
           path: 'boards',
           name: 'boards',
-          component: () => import('@/views/boards/PiriBoards.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/boards/PvBoardsView.vue'),
+            () => import('@/views/boards/PiriBoards.vue'),
+          ),
           // ➕ FAB "เสนอไอเดีย" — ไม่ต้องมี permission (ใครก็เสนอได้) ต่างจาก FAB กิจกรรม
           meta: { navTab: 'boards', headerBack: false, fab: 'board' },
         },
@@ -216,7 +222,10 @@ const router = createRouter({
           // ✍️ ฟอร์มเสนอไอเดีย — **หน้าเต็ม ไม่ใช่ modal** (`.agents/skills/frontend/references/forms-and-navigation.md`) · เป็นปลายทางของ FAB
           path: 'boards/new',
           name: 'board-new',
-          component: () => import('@/views/boards/NewSuggestion.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/boards/PvBoardNewView.vue'),
+            () => import('@/views/boards/NewSuggestion.vue'),
+          ),
           meta: {
             // ⚠️ ไม่ประกาศ `requiresAuth` — สืบทอดจาก route แม่ `/app` เหมือน `boards`
             //    และ `board-detail` · ไม่มี gate เพิ่มเพราะข้อเสนอเปิดให้ทุกคนส่งได้
@@ -229,7 +238,10 @@ const router = createRouter({
         {
           path: 'boards/:id',
           name: 'board-detail',
-          component: () => import('@/views/boards/BoardDetail.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/boards/PvBoardDetailView.vue'),
+            () => import('@/views/boards/BoardDetail.vue'),
+          ),
           meta: { navTab: 'boards', headerBack: { name: 'boards' } },
         },
         // 📅 กิจกรรม (D1) — สองระดับสิทธิ์: นักเรียน (สาธารณะ) กับสภา (จัดการ/ฉบับร่าง)

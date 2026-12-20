@@ -70,13 +70,16 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
     expect(violations).toEqual([])
   })
 
-  it('Home and Pixel embed resolve no transitive legacy visual imports', () => {
+  it('Home, Pixel and Boards resolve no transitive legacy visual imports', () => {
     const root = path.resolve(__dirname, '..')
     const visited = new Set<string>()
     const pending = [
       'v2/shell/PvAppShell.vue',
       'v2/views/student/PvTodayView.vue',
       'v2/views/sso/PvPixelEmbedView.vue',
+      'v2/views/boards/PvBoardsView.vue',
+      'v2/views/boards/PvBoardDetailView.vue',
+      'v2/views/boards/PvBoardNewView.vue',
     ].map((source) => path.join(root, source))
     while (pending.length) {
       const file = pending.pop()!

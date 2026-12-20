@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { getHomeSummary } from '@/services/home'
 import { getBoardShareUrl, listBoards, shareBoard, toggleBoardReaction } from '@/services/board'
 import { createBookmark, deleteBookmark } from '@/services/bookmark'
@@ -71,6 +71,25 @@ const bookmarkIds = reactive<Record<number, number>>({})
 const pickedVotes = reactive<Record<number, number>>({})
 const castVotes = reactive<Record<number, number>>({})
 let touchStartX = 0
+const historyPosition = window.history.state?.position
+const homeEntry = !isFixtureMode ? window.history.state?.piriToday : null
+let restoreHomeY = 0
+if (homeEntry?.owner === localStorage.getItem('user_id_str') && typeof homeEntry.y === 'number') {
+  restoreHomeY = homeEntry.y
+  if (homeEntry.slides) Object.assign(slideIndices, homeEntry.slides)
+}
+
+if (!isFixtureMode) {
+  onBeforeRouteLeave((to) => {
+    const state = window.history.state
+    if (to.name === 'board-detail' && state?.position === historyPosition) {
+      window.history.replaceState({
+        ...state,
+        piriToday: { owner: localStorage.getItem('user_id_str'), y: window.scrollY, slides: { ...slideIndices } },
+      }, '')
+    }
+  })
+}
 
 // สถานะข้อมูลจริงเมื่อไม่ได้รันโหมด VITE_UI_FIXTURE=1
 const isLoading = ref(!isFixtureMode)
@@ -190,7 +209,14 @@ async function loadRealToday() {
     liveSummary.value = null
     liveBoards.value = null
   } finally {
-    if (seq === fetchSeq) isLoading.value = false
+    if (seq === fetchSeq) {
+      isLoading.value = false
+      if (!hasError.value && restoreHomeY > 0) {
+        await nextTick()
+        if (seq === fetchSeq) window.scrollTo(0, restoreHomeY)
+        restoreHomeY = 0
+      }
+    }
   }
 }
 

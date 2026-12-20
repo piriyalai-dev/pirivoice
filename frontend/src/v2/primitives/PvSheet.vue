@@ -20,6 +20,7 @@ const emit = defineEmits<{
 const fallbackId = `pv-dt-${useId()}`
 const dialogEl = ref<HTMLDialogElement | null>(null)
 let triggerEl: HTMLElement | null = null
+let notifiedClose = false
 
 function openDialog(el: HTMLDialogElement) {
   if (!el.open) {
@@ -32,20 +33,22 @@ function openDialog(el: HTMLDialogElement) {
   el.scrollTop = 0
 }
 
+function notifyClose() {
+  if (notifiedClose || !props.modelValue) return
+  notifiedClose = true
+  emit('update:modelValue', false)
+}
+
 function closeSheet() {
   const el = dialogEl.value
   if (el?.open && typeof el.close === 'function') {
     el.close()
   }
-  if (props.modelValue) {
-    emit('update:modelValue', false)
-  }
+  notifyClose()
 }
 
 function onNativeClose() {
-  if (props.modelValue) {
-    emit('update:modelValue', false)
-  }
+  notifyClose()
   if (triggerEl && typeof triggerEl.focus === 'function' && document.contains(triggerEl)) {
     triggerEl.focus()
   }
@@ -62,6 +65,7 @@ watch(
   () => props.modelValue,
   async (isOpen) => {
     if (isOpen) {
+      notifiedClose = false
       if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
         triggerEl = document.activeElement
       }

@@ -244,7 +244,17 @@ for (const target of selectedTargets) {
       if (target.script) await page.evaluate(target.script)
     } else {
       const url = new URL(target.appRoute, baseUrl).href
+      if (target.appEmptyBookmarks) {
+        await page.route('**/api/**', async (route) => {
+          const pathname = new URL(route.request().url()).pathname
+          const emptyPage = { items: [], total: 0, page: 1, page_size: 20, pages: 0 }
+          const body = pathname === '/api/bookmarks' || pathname.startsWith('/api/me/')
+            ? emptyPage : { counts: {}, total: 0 }
+          await route.fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
+        })
+      }
       await page.goto(url, { waitUntil: 'domcontentloaded' })
+      for (const selector of target.appClicks ?? []) await page.locator(selector).first().evaluate((el) => el.click())
       if (target.appClick) await page.locator(target.appClick).press('Enter')
       if (target.appInput) await page.locator(target.appInput.selector).fill(target.appInput.value)
       if (target.appWait) await page.locator(target.appWait).first().waitFor()
