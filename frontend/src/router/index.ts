@@ -145,7 +145,10 @@ const router = createRouter({
         {
           path: 'issues/new',
           name: 'new-issue',
-          component: () => import('@/views/issues/NewIssue.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/issues/PvIssueNewView.vue'),
+            () => import('@/views/issues/NewIssue.vue'),
+          ),
           // ซ่อนแถบล่างเพราะเป็น **ฟอร์ม** (`.agents/skills/frontend/references/forms-and-navigation.md`) — กันนิ้วโป้งชนปุ่มส่ง
           meta: { navTab: 'issues', navHidden: true, headerBack: { name: 'my-issues' } },
         },

@@ -43,7 +43,7 @@ const activeStudentTab = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1' && route.name === 'board-detail'
     ? 'today' : nav.activeStudentTab.value,
 )
-const isFullscreen = computed(() => route.meta.fullscreen === true)
+const isFullscreen = computed(() => route.meta.fullscreen === true || route.name === 'new-issue')
 
 const fixtureIdentity = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode

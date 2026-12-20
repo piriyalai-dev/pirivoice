@@ -140,6 +140,7 @@
       "id": "12-sheet-create-menu",
       "phase": "01",
       "appRoute": "/app/home#create",
+      "appWait": "dialog[open] .linkrow",
       "fragment": "#student",
       "script": "switchTo(0); go(0,0); create();",
       "viewports": ["mobile", "desktop"],
@@ -191,24 +192,43 @@
       "appRoute": "/app/issues/new",
       "fragment": "#issue",
       "script": "switchTo(0); go(0,0); startIssue(0); setCat(2);",
+      "appIssue": { "main": 2 },
+      "appMeasure": { "dialog[open]": ".issue-form" },
       "viewports": ["mobile", "desktop"],
       "measure": ["dialog[open]", ".stepper", ".choice", ".choice.chosen", ".subchoices", ".subpick"]
     },
     {
       "id": "18-sheet-issue-step2-details",
       "phase": "03",
-      "appRoute": "/app/issues/new#step2",
+      "appRoute": "/app/issues/new",
       "fragment": "#issue",
       "script": "switchTo(0); go(0,0); startIssue(0); setCat(2); setSub('complaint'); document.getElementById('it').value='พัดลมเพดานห้อง ม.4/1 ชำรุด'; document.getElementById('ib').value='พัดลมตัวริมหน้าต่างมีเสียงดังและหมุนช้ามากครับ'; uploads=[files[0], files[2]]; paintPics();",
+      "appIssue": {
+        "main": 2,
+        "sub": 0,
+        "title": "พัดลมเพดานห้อง ม.4/1 ชำรุด",
+        "description": "พัดลมตัวริมหน้าต่างมีเสียงดังและหมุนช้ามากครับ",
+        "photos": [810, 720]
+      },
+      "appMeasure": { "dialog[open]": ".issue-form" },
       "viewports": ["mobile", "desktop"],
       "measure": ["dialog[open]", ".stepper", "#it", "#ib", ".thumb", ".switchline", ".foot"]
     },
     {
       "id": "19-sheet-issue-step3-review",
       "phase": "03",
-      "appRoute": "/app/issues/new#step3",
+      "appRoute": "/app/issues/new?dest=talk",
       "fragment": "#issue",
       "script": "switchTo(0); go(0,0); startIssue(1); setCat(0); setSub('activity'); document.getElementById('it').value='ขอเปิดพื้นที่ซ้อมดนตรีหลังเลิกเรียน'; document.getElementById('ib').value='อยากให้เปิดลานหน้าอาคาร 3 วันพุธและศุกร์ครับ'; uploads=[files[0]]; reviewIssue();",
+      "appIssue": {
+        "main": 0,
+        "sub": 2,
+        "title": "ขอเปิดพื้นที่ซ้อมดนตรีหลังเลิกเรียน",
+        "description": "อยากให้เปิดลานหน้าอาคาร 3 วันพุธและศุกร์ครับ",
+        "photos": [810],
+        "review": true
+      },
+      "appMeasure": { "dialog[open]": ".issue-form" },
       "viewports": ["mobile", "desktop"],
       "measure": ["dialog[open]", ".stepper", "#dest", ".note.private", ".foot"]
     },

@@ -9,11 +9,11 @@
 
 | รายการ | ค่าปัจจุบัน |
 |---|---|
-| **Current Phase** | **Phase 02 · Batch 02-B — COMPLETED** ✅ |
-| **Next Assigned Task** | **Phase 03 · Batch 03-A** — 3-Step Issue Wizard |
-| **Active Git Branch / Base** | `feat/ui-rewrite-v2` (แตกจาก `main` @ `f0efd8d`) |
-| **Affected Routes** | `/app/boards`, `/app/boards/:id`, `/boards/:id`, `/app/boards/new` ใช้ v2 ร่วมกับ Home และ Pixel ของ Batch 02-A ใน dev/test ใช้ `?ui=legacy` เพื่อเทียบ |
-| **Backend Modified?** | **NO (0 บรรทัด)** — ไม่ได้แตะต้องโค้ดใน `backend/**` และไม่แก้/ลบไฟล์เดิมที่ค้างอยู่ใน `.agents/skills/**` หรือ `CLAUDE.md` |
+| **Current Phase** | **Phase 03 · Batch 03-A — 3-Step Issue Wizard ตรวจครบแล้ว** |
+| **Next Assigned Task** | **Phase 03 · Batch 03-B** — เรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ ความคิดเห็น และรูปหลักฐาน |
+| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · working tree ของ Batch 03-A ต่อจาก Batch 02-B ที่ `bf4245d` |
+| **Affected Routes** | `/app/issues/new` ชื่อ `new-issue` และ redirect เดิมจาก `/issues/new` รองรับ `dest`, query อื่น และ fragment ใน dev/test ใช้ `?ui=legacy` เพื่อเทียบ |
+| **ขอบเขต Working Tree** | แก้เฉพาะ frontend ของการแจ้งเรื่อง ชุดตรวจภาพและ HTTP จำลอง และไฟล์สถานะ รักษางานค้างใน `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` |
 | **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ |
 
 ---
@@ -274,4 +274,64 @@ node reports/ui_rewrite_visual/compare-visual.mjs --base-url=http://127.0.0.1:51
 - ภาพ 11 จับหน้า `/app/me` รุ่นเดิมในแท็บบันทึกว่าง งาน UI ของเส้นทางนี้อยู่ใน Phase 03-B ภาพ 13 ใช้ฟอร์มหน้าเต็ม ป้องกันข้อมูลหายและเผยแพร่ได้ประเภทข้อเสนอแนะตาม API จึงมีตำแหน่งต่างจาก sheet ที่มีตัวเลือกประเภทในต้นแบบ
 - ภาพ 15 ใช้เมนูแชร์และบันทึก รวมคำสั่งซ่อนบอร์ดสำหรับผู้มีสิทธิ์ จึงสั้นกว่าเมนูต้นแบบที่มีติดตาม รายงานโพสต์ และซ่อนโพสต์เฉพาะตน
 
-งานถัดไปตาม roadmap คือ **Phase 03 · Batch 03-A** สร้าง wizard แจ้งเรื่องสามขั้น เปิดได้จาก `/app/issues/new` และแผ่นสร้างพร้อม `requested_destination` รองรับสามหมวดหลัก เก้าหมวดย่อย รูปหลักฐาน การซ่อนชื่อ ร่าง และขั้นทบทวนก่อนส่ง
+งานที่ส่งต่อเมื่อจบ Batch 02-B คือ **Phase 03 · Batch 03-A** สร้าง wizard แจ้งเรื่องสามขั้น เปิดได้จาก `/app/issues/new` และแผ่นสร้างพร้อม `requested_destination` รองรับสามหมวดหลัก เก้าหมวดย่อย รูปหลักฐาน การซ่อนชื่อ ร่าง และขั้นทบทวนก่อนส่ง
+
+## Phase 03 · Batch 03-A — 3-Step Issue Wizard
+
+ทำงานบน `feat/ui-rewrite-v2` ต่อจาก `bf4245d` ฟอร์ม v2 เป็นหน้าเต็มเมื่อเปิดจาก URL หรือแผ่นสร้าง ใช้ตัวสลับเดิมกับ `new-issue` ทางเข้าปกติใช้ URL เดิม ส่วนขอพูดคุยและขอโหวตใช้ `dest=talk` และ `dest=vote` ตามเดิม ย้อนขั้น เปลี่ยนหมวด หรือเปลี่ยนปลายทางแล้วเก็บข้อความ สวิตช์ซ่อนชื่อ และรูปที่เลือกไว้
+
+### ไฟล์ที่แก้
+
+| ไฟล์ | งาน |
+|---|---|
+| `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts`, `frontend/src/v2/shell/PvAppShell.vue` | เชื่อม route เดิมกับ view v2 ใช้หน้าเต็ม และคง shell เดิมในโหมดเปรียบเทียบ |
+| `frontend/src/v2/views/issues/PvIssueNewView.vue` | ฟอร์มสามขั้น ตรวจข้อความ สรุปผู้รับและความเป็นส่วนตัว ป้องกันข้อมูลหาย แสดงเลขเรื่องและลองแนบรูปที่เหลือ |
+| `frontend/src/v2/views/issues/issueDraft.ts` | ตรวจค่าจาก URL และร่าง กู้ปลายทางที่แก้ไว้เมื่อโหลด URL ทางเข้าเดิม เมื่อเข้าด้วยปลายทางอื่นจะใช้ปลายทางของทางเข้าและกู้ข้อความเดิม |
+| `frontend/src/v2/views/issues/PvIssueAttachments.vue` | เลือกรูปหรือถ่ายภาพ ดูรูปเต็ม เอารูปออก และจำกัดรูปตามค่าเดิม |
+| `frontend/src/__tests__/v2Batch03A.spec.ts` | เทสต์ UI ทั้ง 27 คู่หมวดและปลายทาง รวมการย้อนขั้น ระดับเริ่มต้นตามบทบาท ร่าง guard และ retry |
+| `reports/ui_rewrite_visual/targets.json`, `reports/ui_rewrite_visual/compare-visual.mjs` | เปิดเป้าหมาย 17–19 ด้วยปฏิสัมพันธ์จริงใน wizard สร้าง PNG หลักฐานในตัวตรวจภาพ และวัดกรอบหน้าเต็มกับกรอบ dialog ต้นแบบ |
+| `reports/ui_rewrite_visual/check-batch-03-a.mjs` | ตรวจทางเข้าสามแบบ ลิงก์เดิม login redirect, multipart, retry และทางเข้าข้อเสนอแนะบน Chromium |
+| `UI-REWRITE-STATE.md` | บันทึกสถานะ Batch 03-A และหลักฐาน |
+
+### สัญญา API และสิทธิ์ที่ตรวจ
+
+- `POST /api/issues` ใช้ `main_category`, `category`, `title`, `description`, `requested_destination` และ `is_anonymous` ตรวจคู่หมวดด้วย `MAIN_CATEGORIES` และ trim ข้อความก่อนส่ง `IssueCreateRequest` กำหนดค่าเริ่มต้น `start_level=room` จึงส่ง `start_level` เพิ่มเมื่อเลือกเริ่มที่ระดับชั้นหรือสภาด้วยสิทธิ์เดิมและปลายทางเป็น `normal` อ่าน `NewIssue.vue`, `issue_schemas.py`, `issue_router.py` และ `issue_service.py`
+- การแจ้งตามสายงานเริ่มที่ห้องตามข้อมูลนักเรียนของ backend ผู้มีบทบาทตาม view เดิมเลือกเริ่มที่ระดับชั้นหรือสภาได้ตามสิทธิ์ คำขอ `talk` และ `vote` เริ่มที่สภาและต้องได้รับการอนุมัติก่อนขึ้นบอร์ด หากอนุมัติ backend ใช้หัวข้อและรายละเอียดจากเรื่อง รูปหลักฐานอยู่ในเรื่องเดิม
+- ขณะเปิดซ่อนชื่อ `_issue_to_dict` ซ่อน `reporter_name` และ `reporter_room` แต่ยังคืน `room_name` ของเรื่องและ `reporter_id` ผู้แจ้งและผู้ที่ผ่าน `assert_can_view` ตามระดับ ขอบเขตระดับชั้น หรือความเกี่ยวข้อง เปิดเรื่องและรูปได้ตามสิทธิ์ คอมเมนต์คืนชื่อจริงของผู้เขียน `image_service.py` ออก signed URL สำหรับรูปและส่ง receipt เฉพาะผู้แจ้งหรือแอดมิน
+- `POST /api/issues/{id}/images` ใช้ multipart `files` กับ `kind=report` และย่อด้วยตัวช่วยเดิม Preview เก็บในหน่วยความจำ ตรวจได้สูงสุด 3 รูป ขนาดตามค่าเริ่มต้น 10 MB ต่อรูป Backend กำหนดประเภทตามผู้แจ้งและผู้รับปัจจุบัน ใช้หนึ่งคำขอต่อรูปเพื่อรักษาผลสำเร็จรายไฟล์ เมื่อบางรูปล้มเหลวจะใช้ ID เดิมลองเฉพาะไฟล์ที่ยังไม่ได้รับผลสำเร็จ กรณีการเชื่อมต่อขาดหลังเซิร์ฟเวอร์รับไฟล์แล้วไม่สามารถยืนยันผลจาก response ที่หายไปได้
+- ป้องกันข้อมูลหายด้วย `onBeforeRouteLeave`, `beforeunload` และร่าง `sessionStorage` แยกตามบัญชี ร่างเก็บข้อความ หมวด ปลายทาง ระดับเริ่มต้นและสถานะซ่อนชื่อ การรีเฟรชต้องเลือกรูปใหม่ตามพฤติกรรมเดิม ร่าง legacy ที่ใช้คีย์รวมยังอยู่ในโหมดเดิม ความสำเร็จลบร่างเมื่อได้เลขเรื่อง และยังเตือนออกจากหน้าขณะที่รูปค้างอยู่
+
+### ภาพเทียบและความต่างที่เหลือ
+
+เปิดตรวจ `--sbs.png` และ `--diff.png` ครบ 6 คู่ของเป้าหมาย 17–19 ที่ 390×844 และ 1366×768 ใช้ภาพต้นแบบใน [reference](reports/screenshot_capture/out/ui-rewrite/reference/) ภาพจริงอยู่ที่ [actual](reports/screenshot_capture/out/ui-rewrite/batch-03-a/actual/) และภาพเทียบอยู่ที่ [diff](reports/screenshot_capture/out/ui-rewrite/batch-03-a/diff/) พิกัดทั้งสองฝั่งและผลต่างอยู่ใน [comparison-report.json](reports/screenshot_capture/out/ui-rewrite/batch-03-a/comparison-report.json) ใช้ Chromium, DPR 1, `th-TH` และ `Asia/Bangkok` ภาพทั้งหกตรงกันระดับไบต์เมื่อรันซ้ำ ไม่มีการ mask
+
+| เป้าหมาย | พิกเซลต่าง 390×844 | พิกเซลต่าง 1366×768 |
+|---|---:|---:|
+| 17 เลือกหมวด | 180,891 | 725,666 |
+| 18 กรอกรายละเอียด | 151,704 | 706,557 |
+| 19 ทบทวน | 151,192 | 702,740 |
+
+ผลต่างจริงลบอ้างอิงตามลำดับ `x / y / width / height` หน่วย CSS px แสดงทุก selector ที่ต่างเกิน 2 px
+
+| ภาพ / ขนาด | Selector และผลต่าง |
+|---|---|
+| 17 · 390×844 | `dialog[open]` → `.issue-form` 0 / −160.75 / 0 / +160.75<br>`.stepper`, `.choice`, `.choice.chosen`, `.subchoices`, `.subpick` 0 / −160.75 / 0 / 0 |
+| 18 · 390×844 | `dialog[open]` → `.issue-form` 0 / −84.41 / 0 / +84.41<br>`.stepper`, `#it` 0 / −84.41 / 0 / 0<br>`#ib`, `.thumb`, `.switchline` 0 / −84.40 / 0 / 0<br>`.foot` 0 / −38.34 / 0 / 0 |
+| 19 · 390×844 | `dialog[open]` → `.issue-form` 0 / −139.14 / 0 / +139.14<br>`.stepper`, `#dest`, `.note.private`, `.foot` 0 / −139.14 / 0 / 0 |
+| 18 · 1366×768 | `dialog[open]` → `.issue-form` 0 / −0.02 / 0 / +93.64<br>`.foot` 0 / +38.41 / 0 / 0 |
+
+ที่ 1366×768 ทุก selector ของภาพ 17 และ 19 อยู่ในเกณฑ์ 2 CSS px ฟอร์มหน้าเต็มเริ่มจากขอบบนในมือถือ ส่วนต้นแบบใช้แผ่นลอยชิดล่างและมีหน้า Today อยู่ด้านหลัง ภาพ 18 แสดงแถวซ่อนชื่อพร้อมข้อความจริงและมีคำสั่งถ่ายรูป ปุ่มท้ายฟอร์มจึงมีตำแหน่งต่างจากแผ่นลอย ตรวจจอเสริม 15 ขนาดจาก 320×740 ถึง 1366×650 รวมสองด้านของ breakpoint ทั้งหก ยืนยันว่าไปถึงปุ่มส่งได้และไม่มีการล้นแนวนอน ดู [responsive.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/responsive.log)
+
+ภาพ 12 ของแผ่นสร้างตรงทุกพิกเซลทั้งสองขนาด ภาพ 13 ของหน้าสร้างข้อเสนอแนะตรงกับภาพ actual ของ Batch 02-B ทุกไบต์ ดู [visual.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/visual.log) และ [integrity.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/integrity.log)
+
+### หลักฐานการทำงานและขอบเขตการตรวจ
+
+- Chromium บน Vite dev ใช้ **HTTP responses จำลอง** ครบทั้งสองขนาด ตรวจทางเข้าจากแผ่นสร้างสามแบบ กู้ร่างเมื่อเปิดลิงก์ตรง รักษา query และ fragment ผ่าน redirect เดิมและหน้า login ตรวจ request body และ multipart จริงจาก frontend จำลองแนบรูปแรกไม่สำเร็จและรูปสองสำเร็จ จากนั้นลองเฉพาะรูปแรก รวม 1 POST สร้าง + 3 POST แนบรูปที่ ID เดิม ทั้งสองขนาดพบ legacy visual module requests เป็นศูนย์ในโหมด v2 และยืนยันการเปิดโหมด legacy ใน dev ดู [browser-dev.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/browser-dev.log)
+- Regression ของ Batch 02-B ผ่านใน Chromium ทั้งสองขนาดด้วย HTTP responses จำลอง การสร้างข้อเสนอแนะหนึ่งครั้งและ retry รูปปกยังทำงาน ดู [boards-regression-dev.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/boards-regression-dev.log)
+- เทสต์ retry ล้มตามคาดในสำเนาทดสอบเมื่อจงใจเก็บรูปที่อัปโหลดสำเร็จไว้ในคิว เทสต์ตรวจพบว่า request ครั้งสุดท้ายส่งไฟล์คนละไฟล์กับที่ล้มเหลวจริง ดู [mutation.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/mutation.log)
+- ตรวจสัญญาและขอบเขตสิทธิ์จากซอร์ส backend ของระบบ เบราว์เซอร์ใช้ข้อมูลสังเคราะห์กับ HTTP responses จำลองตลอดการทดสอบ ไม่มีการทดสอบกับฐานข้อมูล บัญชี staging หรือ production
+- จาก `frontend/` ผ่าน `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ทั้งสี่ด่าน เทสต์ผ่าน 901 รายการใน 55 ไฟล์ ตรงกับจำนวนที่ Vitest รวบรวมไว้ รวม 34 รายการของ Batch 03-A ดู [frontend-gates.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/frontend-gates.log) และ [unit-collection.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/unit-collection.log)
+- Chromium บน production preview ผ่านการตรวจเหมือน dev ทั้งสองขนาดด้วย HTTP responses จำลอง รวม regression การสร้างข้อเสนอแนะและ retry รูปปก ดู [browser-production.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/browser-production.log) และ [boards-regression-production.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/boards-regression-production.log)
+- สแกน production `frontend/dist/` ครบ 483 ไฟล์ด้วยตัวระบุ fixture 40 รายการ พบ 0 รายการ ตรวจ SHA-256 ภาพอ้างอิง 141 PNG และไฟล์งานค้างทุกไฟล์ตามรายการก่อนเริ่ม ดู [fixture-scan.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/fixture-scan.log) และ [integrity.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/integrity.log)
+
+งานถัดไปคือ **Phase 03 · Batch 03-B** ย้ายหน้าเรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ ความคิดเห็น และรูปหลักฐาน ยึด `assert_can_view`, signed URL และขอบเขต receipt ของ backend และตรวจภาพเป้าหมาย 10 กับ 20

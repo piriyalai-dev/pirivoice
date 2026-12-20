@@ -60,6 +60,30 @@ if (!selfTest && !baseUrl) {
 fs.mkdirSync(ACT_DIR, { recursive: true })
 fs.mkdirSync(DIFF_DIR, { recursive: true })
 
+async function prepareIssue(page, details) {
+  await page.locator('.issue-form .choice').nth(details.main).click()
+  if (details.sub === undefined) return
+  await page.locator('.issue-form .subpick').nth(details.sub).click()
+  await page.locator('#it').fill(details.title)
+  await page.locator('#ib').fill(details.description)
+  const photos = await page.evaluate((heights) => heights.map((height) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1080
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#e4e7ec'
+    ctx.fillRect(0, 0, canvas.width, height)
+    return canvas.toDataURL('image/png').split(',')[1]
+  }), details.photos)
+  await page.getByLabel('เลือกภาพหลักฐาน').setInputFiles(photos.map((photo, index) => ({
+    name: `evidence-${index + 1}.png`,
+    mimeType: 'image/png',
+    buffer: Buffer.from(photo, 'base64'),
+  })))
+  if (details.review) await page.getByRole('button', { name: 'ตรวจสอบก่อนส่ง' }).click()
+  else await page.locator('#ib').blur()
+}
+
 async function settlePage(page) {
   await page.addStyleTag({
     content: `
@@ -254,6 +278,7 @@ for (const target of selectedTargets) {
         })
       }
       await page.goto(url, { waitUntil: 'domcontentloaded' })
+      if (target.appIssue) await prepareIssue(page, target.appIssue)
       for (const selector of target.appClicks ?? []) await page.locator(selector).first().evaluate((el) => el.click())
       if (target.appClick) await page.locator(target.appClick).press('Enter')
       if (target.appInput) await page.locator(target.appInput.selector).fill(target.appInput.value)
@@ -267,13 +292,14 @@ for (const target of selectedTargets) {
 
     // Measure actual bounding rects & compare against 2 CSS px triage threshold
     const geomDiffs = await page.evaluate(
-      ({ sels, expected, threshold }) => {
+      ({ sels, expected, threshold, appSelectors }) => {
         const diffs = []
         const r2 = (n) => Math.round(n * 100) / 100
         for (const sel of sels) {
           const exp = expected?.[sel]
           if (!exp?.present) continue
-          const els = Array.from(document.querySelectorAll(sel))
+          const actualSelector = appSelectors[sel] ?? sel
+          const els = Array.from(document.querySelectorAll(actualSelector))
           const el =
             els.find((e) => {
               const cs = getComputedStyle(e)
@@ -281,7 +307,7 @@ for (const target of selectedTargets) {
               return cs.display !== 'none' && r.width > 0 && r.height > 0
             }) || els[0]
           if (!el) {
-            diffs.push({ selector: sel, issue: 'missing_in_actual', expectedRect: exp.rect })
+            diffs.push({ selector: sel, actualSelector, issue: 'missing_in_actual', expectedRect: exp.rect })
             continue
           }
           const r = el.getBoundingClientRect()
@@ -300,6 +326,7 @@ for (const target of selectedTargets) {
           ) {
             diffs.push({
               selector: sel,
+              actualSelector,
               issue: 'geometry_exceeds_2px_triage',
               expectedRect: exp.rect,
               actualRect: actRect,
@@ -311,6 +338,7 @@ for (const target of selectedTargets) {
       },
       {
         sels: target.measure || [],
+        appSelectors: selfTest ? {} : target.appMeasure ?? {},
         expected: baseTarget?.captures?.[vpKey]?.elements || {},
         threshold: CONFIG.pinned.geometryTriagePx,
       },

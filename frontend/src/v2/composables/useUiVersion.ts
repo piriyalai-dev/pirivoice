@@ -6,11 +6,11 @@ export const UI_VERSION_STORAGE_KEY = 'piri_ui_version'
 
 /**
  * รายชื่อ route name ที่ย้ายขึ้นระบบแสดงผล v2 แล้วในเฟสปัจจุบัน
- * Phase 02: Student Home, Pixel SSO และ PIRI Boards
+ * Phase 03-A: Student Home, Pixel SSO, PIRI Boards และฟอร์มแจ้งเรื่อง
  * (ในโหมดทดสอบภาพ `VITE_UI_FIXTURE=1` เปิด `dashboard` สำหรับตรวจแผ่น `#staff-menu` ของ `PvWorkNav`)
  */
 const V2_READY_ROUTES = new Set([
-  'home', 'sso-pixel', 'boards', 'board-new', 'board-detail', 'public-board-detail',
+  'home', 'sso-pixel', 'boards', 'board-new', 'board-detail', 'public-board-detail', 'new-issue',
 ])
 if (import.meta.env.VITE_UI_FIXTURE === '1') V2_READY_ROUTES.add('dashboard')
 
@@ -91,6 +91,7 @@ export function syncInitialUiMode(): UiVersion {
     path === '/app' ||
     path === '/app/home' ||
     path === '/app/sso/pixel' ||
+    path === '/app/issues/new' ||
     path === '/app/boards' ||
     (/^\/(?:app\/)?boards\/[^/]+$/.test(path) && !path.endsWith('/reports')) ||
     (import.meta.env.VITE_UI_FIXTURE === '1' && path === '/app/dashboard')
