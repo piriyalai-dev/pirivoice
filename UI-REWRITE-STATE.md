@@ -9,10 +9,10 @@
 
 | รายการ | ค่าปัจจุบัน |
 |---|---|
-| **Current Phase** | **Phase 03 · Batch 03-A — 3-Step Issue Wizard ตรวจครบแล้ว** |
-| **Next Assigned Task** | **Phase 03 · Batch 03-B** — เรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ ความคิดเห็น และรูปหลักฐาน |
-| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · working tree ของ Batch 03-A ต่อจาก Batch 02-B ที่ `bf4245d` |
-| **Affected Routes** | `/app/issues/new` ชื่อ `new-issue` และ redirect เดิมจาก `/issues/new` รองรับ `dest`, query อื่น และ fragment ใน dev/test ใช้ `?ui=legacy` เพื่อเทียบ |
+| **Current Phase** | **Phase 03 · Batch 03-B — เรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ และความคิดเห็น ตรวจครบแล้ว** |
+| **Next Assigned Task** | **Phase 04 · Batch 04-A** — คิวห้อง รองฝ่าย และประธานระดับ (เรื่องที่รับผิดชอบ) |
+| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · working tree ของ Batch 03-B ต่อจาก Batch 03-A ที่ `9799959` |
+| **Affected Routes** | `/app/issues/mine` (`my-issues`), `/app/me` (`my-activity`), `/app/issues/:id` (`issue-detail`), `/app/issues/:id/edit` (`issue-edit`) ใช้สวิตช์ UI เดิมและ `?ui=legacy` เพื่อเทียบ |
 | **ขอบเขต Working Tree** | แก้เฉพาะ frontend ของการแจ้งเรื่อง ชุดตรวจภาพและ HTTP จำลอง และไฟล์สถานะ รักษางานค้างใน `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` |
 | **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ |
 
@@ -335,3 +335,55 @@ node reports/ui_rewrite_visual/compare-visual.mjs --base-url=http://127.0.0.1:51
 - สแกน production `frontend/dist/` ครบ 483 ไฟล์ด้วยตัวระบุ fixture 40 รายการ พบ 0 รายการ ตรวจ SHA-256 ภาพอ้างอิง 141 PNG และไฟล์งานค้างทุกไฟล์ตามรายการก่อนเริ่ม ดู [fixture-scan.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/fixture-scan.log) และ [integrity.log](reports/screenshot_capture/out/ui-rewrite/batch-03-a/integrity.log)
 
 งานถัดไปคือ **Phase 03 · Batch 03-B** ย้ายหน้าเรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ ความคิดเห็น และรูปหลักฐาน ยึด `assert_can_view`, signed URL และขอบเขต receipt ของ backend และตรวจภาพเป้าหมาย 10 กับ 20
+
+
+## Phase 03 · Batch 03-B — My Issues, Detail, Edit, Cancel, Timeline & Comments
+
+ทำงานบน `feat/ui-rewrite-v2` ต่อจาก `9799959` (Batch 03-A) โดยไม่แตะ backend ยังคงงานค้าง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ตามเดิม หน้าใหม่ทั้งหมดอยู่ใต้ `frontend/src/v2/**` ไม่ import หรือ wrap คอมโพเนนต์ภาพ legacy และยังสลับกลับด้วย `?ui=legacy` ได้
+
+### ไฟล์ที่สร้างและแก้
+
+| ไฟล์ | งาน |
+|---|---|
+| `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts` | ผูก route เดิม 4 เส้นทางกับ view v2 ผ่าน `resolveUiView` และเพิ่มชื่อ route ใน `V2_READY_ROUTES` คง path, name, query และ redirect `/issues/*` เดิม |
+| `frontend/src/v2/views/me/PvMeHub.vue`, `PvMyActivityView.vue`, `frontend/src/v2/views/issues/PvMyIssuesView.vue` | หน้า `ของฉัน` มีการ์ดโปรไฟล์ แท็บ `เรื่องที่แจ้ง / กิจกรรมของฉัน / บันทึกไว้` ตัวกรองสถานะและค้นหาในแผ่นกรอง คง `?status=` ไว้ในลิงก์เรื่องและส่งกลับจากรายละเอียด กิจกรรมและรายการที่บันทึกไว้ใช้ API เดิม |
+| `frontend/src/v2/views/issues/PvIssueDetailView.vue`, `PvIssueImages.vue` | รายละเอียดแบบแผ่น ใช้ `PvSheet` แสดงสถานะ เนื้อเรื่อง รูปผ่าน signed URL และ receipt ตาม response จัดการเรื่อง ยกเลิก ยืนยันด้วยแผ่น ไทม์ไลน์จาก `status_history` + `escalations` เช็กลิสต์อ่านอย่างเดียว ความคิดเห็นแก้/ลบของตัวเอง ช่องความคิดเห็นข้อความล้วน และคำเตือนชื่อจริงก่อนตอบ |
+| `frontend/src/v2/views/issues/PvIssueEditView.vue`, `issueEditDraft.ts` | ฟอร์มแก้ไขหน้าเต็ม แก้หมวดหลัก/หมวดย่อย หัวข้อ รายละเอียด สวิตช์ซ่อนชื่อ ส่งเฉพาะฟิลด์ที่เปลี่ยนด้วย `PATCH /api/issues/{id}` กันข้อมูลหาย 3 ชั้น (`onBeforeRouteLeave`, `beforeunload`, ร่าง `sessionStorage` แยกเรื่อง+บัญชี) และกู้ร่าง |
+| `frontend/src/v2/views/issues/issueAccess.ts`, `issueTimeline.ts`, `issuePresentation.ts`, `PvIssueTickets.vue` | ตรรกะสิทธิ์ผู้ดู/ผู้แก้ไข/ผู้ยกเลิก/ผู้ตอบ ความเห็น ข้อความ receipt ไทม์ไลน์ และแถวรายการที่ใช้ร่วมกัน |
+| `frontend/src/v2/fixtures/issueReference.ts` | ข้อมูล deterministic สำหรับ `VITE_UI_FIXTURE=1` เรื่อง 109/108/105/101 รายการว่าง และภาพว่าง ไม่ถูก import เข้า production build |
+| `frontend/src/__tests__/v2Batch03B.spec.ts`, `v2Phase01.spec.ts` | เทสต์ Batch 03-B 18 รายการ และปรับ route ตัวอย่างที่ยังไม่ย้ายใน Phase 01 เป็น `received-issues` |
+| `reports/ui_rewrite_visual/compare-visual.mjs`, `targets.json`, `check-batch-03-b.mjs` | รองรับ `appRouteParams` ของเป้าหมาย 20 (`id=108`) และตัวรันเทียบภาพ Batch 03-B รวม regression 17–19 |
+
+### สัญญา API และสิทธิ์ที่ตรวจ
+
+- ตรวจ `backend/routers/issue_router.py`, `backend/services/issue_service.py`, `backend/services/image_service.py`, `frontend/src/services/issue.ts` และ legacy views `MyIssues.vue`, `IssueDetail.vue`, `EditIssue.vue`, `MyActivity.vue`
+- `GET /api/issues?mine=true` รับ `status`, `q`, `sort`, `limit`, `offset`; `GET /api/issues/summary`; `GET /api/me/activity`; `GET /api/bookmarks` — ตัวกรองสถานะอ่าน/เขียนที่ URL และส่งต่อไปยังลิงก์รายละเอียด
+- `GET /api/issues/{id}` + `GET /api/issues/{id}/images` — รูปใช้ signed URL (`thumb_url`/`url` ผ่าน `absoluteMediaUrl`) และโหลดใหม่ได้ receipt แสดงจากฟิลด์ `receipt` ของ response เท่านั้น (backend คืนเฉพาะผู้แจ้ง/แอดมิน; ผู้รับได้ `null`) ไม่เดาสิทธิ์จาก client
+- `PATCH /api/issues/{id}` — ผู้แจ้งหรือ admin และเรื่องต้องยังไม่ปิด (`resolved/cancelled/rejected` ห้ามแก้) ส่งเฉพาะฟิลด์ที่เปลี่ยน ไม่มี patch ว่าง
+- `POST /api/issues/{id}/cancel` — ฝั่งผู้แจ้งเท่านั้นใน Batch นี้ เรื่องที่ปิดแล้วไม่แสดงปุ่ม; คำสั่งผู้รับ/ปฏิเสธ/ส่งต่อ/รับเรื่อง/อนุมัติขึ้นบอร์ดอยู่ใน Phase 04
+- `POST/PATCH/DELETE /api/issues/{id}/comments` — คอมเมนต์ข้อความล้วน ไม่มีช่องแนบรูปตามสัญญา API ชื่อผู้เขียนเป็นชื่อจริงแม้เรื่องซ่อนชื่อผู้แจ้ง จึงแสดงคำเตือนก่อนตอบสำหรับผู้แจ้งที่ซ่อนชื่อ ปิดช่องตอบเมื่อเรื่องปิด
+- `GET /api/bookmarks/status`, `POST /api/bookmarks`, `DELETE /api/bookmarks/{id}` — ปุ่มบันทึกในรายละเอียดใช้ endpoint เดิม
+
+### ภาพเทียบและความต่างที่เหลือ
+
+เปิดตรวจ `--sbs.png` และ `--diff.png` ครบ 6 คู่ของเป้าหมาย 10, 11, 20 ที่ 390×844 และ 1366×768 ใช้ภาพต้นแบบ immutable ใน [reference](reports/screenshot_capture/out/ui-rewrite/reference/) ภาพจริงอยู่ที่ [actual](reports/screenshot_capture/out/ui-rewrite/batch-03-b/actual/) ภาพเทียบอยู่ที่ [diff](reports/screenshot_capture/out/ui-rewrite/batch-03-b/diff/) พิกัดทั้งสองฝั่งและผลต่างอยู่ใน [comparison-report.json](reports/screenshot_capture/out/ui-rewrite/batch-03-b/comparison-report.json) พร้อมรายงานแยกต่อเป้าหมาย `comparison-<target>.json` ใช้ Chromium, DPR 1, `th-TH`, `Asia/Bangkok`, `VITE_UI_FIXTURE=1` และไม่มีการ mask
+
+| เป้าหมาย | พิกเซลต่าง 390×844 | พิกเซลต่าง 1366×768 | Geometry เกิน 2 px |
+|---|---:|---:|---:|
+| 10 เรื่องของฉัน | 38,017 | 36,293 | 0 |
+| 11 บันทึกไว้ (ว่าง) | 11,509 | 11,482 | 0 |
+| 20 รายละเอียดเรื่อง 108 | 26,453 | 34,491 | 0 |
+
+- ทุก selector หลัก (`.paper.row`, `.tabs`, `.paper.empty`, `dialog[open]`, `.ticketTitle`, `.history`, `.note.private`, `.replybox`) อยู่ในเกณฑ์ 2 CSS px ทั้งหกภาพ หลังย้าย `.paper.empty` ออกจาก paper ซ้อนและปรับระยะ `.history` ให้ตรงต้นแบบ
+- ความต่างระดับพิกเซลที่เหลือเป็นเนื้อหาและรูปแบบที่ตั้งใจ: แท็บของระบบมี 3 แท็บ (`เรื่องที่แจ้ง / กิจกรรมของฉัน / บันทึกไว้`) ไม่มีแท็บ `โพสต์` และ `ติดตาม` เพราะ backend ไม่มี follow, มีปุ่มตัวกรองเพิ่มในหัวข้อ และข้อความว่างใช้ "ยังไม่มีเรื่องที่บันทึกไว้" ตามสัญญา test, รายละเอียดใช้ปุ่มแก้ไข/ยกเลิกตาม v2, แสดงวันที่ในไทม์ไลน์เป็น tooltip แทนข้อความ และ side rail/โปรไฟล์มาจาก shell v2 เดิม
+- Regression ของ wizard: ภาพ 17–19 ทั้งสองขนาดตรงกับ Batch 03-A ทุกไบต์ (`cmp` ผ่านทั้ง 6 ไฟล์) และตัวเลข pixel diff ตรงกับรายงาน Batch 03-A ทุกค่า ดู [visual.log](reports/screenshot_capture/out/ui-rewrite/batch-03-b/visual.log)
+
+### หลักฐานการทำงานและขอบเขตการตรวจ
+
+- เทสต์ `frontend/src/__tests__/v2Batch03B.spec.ts` 18 รายการ ครอบสิทธิ์ผู้ดู/ผู้แก้ไข/ผู้ยกเลิก, คำสั่งยกเลิกพร้อมเหตุผล, ขอบเขตรูป signed URL + receipt จาก response, คำเตือนชื่อจริงก่อนตอบ, ร่างและ dirty guard ของหน้าแก้ไข, การกลับจากรายละเอียดพร้อม `?status=` เดิม, ปุ่มออกจาก wizard สองปุ่ม และ route v2-ready — ใช้ **mock ของ service layer (HTTP responses จำลอง)** ไม่มี backend/DB จริง
+- จาก `frontend/` ผ่าน `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ทั้งสี่ด่าน เทสต์ผ่าน 919 รายการใน 56 ไฟล์ (เพิ่ม 18 รายการจาก Batch 03-A ที่ 901) ดู [frontend-gates.log](reports/screenshot_capture/out/ui-rewrite/batch-03-b/frontend-gates.log)
+- ตรวจภาพและการโต้ตอบด้วย Chromium บน Vite dev โหมด `VITE_UI_FIXTURE=1` (client fixture deterministic) ไม่ใช่ HTTP จริง และไม่ได้ตรวจบน staging/production
+- สแกน `frontend/dist/` 498 ไฟล์ด้วยตัวระบุ fixture 6 รายการ (`พัดลมตัวที่ 3`, `อยากให้เพิ่มจุดคัดแยกขยะ`, `FIXTURE_MY_ISSUES`, `FIXTURE_ISSUE_IMAGES`, `FIXTURE_BOOKMARKS_EMPTY`, `issueReference`) พบ 0 รายการ ดู [fixture-scan.log](reports/screenshot_capture/out/ui-rewrite/batch-03-b/fixture-scan.log)
+- ไม่มีการแก้ backend, ไม่เขียนทับภาพ reference และไม่ลบ/ย้ายงานค้าง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs`
+
+งานถัดไปคือ **Phase 04 · Batch 04-A** คิวห้อง รองฝ่าย และประธานระดับ (`/app/issues/received`) พร้อมรับเรื่อง ตั้งเวลา ขั้นตอน ส่งต่อ ปิด/ปฏิเสธ และตรวจขอบเขตผู้กระทำกับ handoff

@@ -267,7 +267,11 @@ for (const target of selectedTargets) {
       await page.goto(`${protoUri}${target.fragment || ''}`, { waitUntil: 'load' })
       if (target.script) await page.evaluate(target.script)
     } else {
-      const url = new URL(target.appRoute, baseUrl).href
+      const routePath = Object.entries(target.appRouteParams ?? {}).reduce(
+        (path, [key, value]) => path.replace(`:${key}`, encodeURIComponent(String(value))),
+        target.appRoute,
+      )
+      const url = new URL(routePath, baseUrl).href
       if (target.appEmptyBookmarks) {
         await page.route('**/api/**', async (route) => {
           const pathname = new URL(route.request().url()).pathname

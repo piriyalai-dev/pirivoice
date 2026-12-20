@@ -11,6 +11,7 @@ export const UI_VERSION_STORAGE_KEY = 'piri_ui_version'
  */
 const V2_READY_ROUTES = new Set([
   'home', 'sso-pixel', 'boards', 'board-new', 'board-detail', 'public-board-detail', 'new-issue',
+  'my-issues', 'my-activity', 'issue-detail', 'issue-edit',
 ])
 if (import.meta.env.VITE_UI_FIXTURE === '1') V2_READY_ROUTES.add('dashboard')
 

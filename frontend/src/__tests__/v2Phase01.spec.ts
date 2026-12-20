@@ -132,7 +132,7 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
     expect(document.documentElement.dataset.ui).toBe('v2')
 
     // หน้าอื่นที่ยังไม่ย้ายใน Phase 01 ต้องตกไปใช้ legacy theme โดยอัตโนมัติ
-    expect(resolveEffectiveUi('my-issues', undefined)).toBe('legacy')
+    expect(resolveEffectiveUi('received-issues', undefined)).toBe('legacy')
   })
 
   it('PvStudentNav จัดลำดับปุ่ม "สร้าง" ไว้ตรงกลาง (index 2) ที่ <=760px และท้ายสุด (index 4) ที่ >=761px', () => {

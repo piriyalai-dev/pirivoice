@@ -123,7 +123,10 @@ const router = createRouter({
           //    (ตัวตนคือสิทธิ์ — backend เอา user_id จาก JWT เท่านั้น)
           path: 'me',
           name: 'my-activity',
-          component: () => import('@/views/me/MyActivity.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/me/PvMyActivityView.vue'),
+            () => import('@/views/me/MyActivity.vue'),
+          ),
           meta: { navTab: 'more' },
         },
         {
@@ -155,7 +158,10 @@ const router = createRouter({
         {
           path: 'issues/mine',
           name: 'my-issues',
-          component: () => import('@/views/issues/MyIssues.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/issues/PvMyIssuesView.vue'),
+            () => import('@/views/issues/MyIssues.vue'),
+          ),
           meta: { navTab: 'issues', segmentGroup: 'issues', headerBack: false, fab: 'issue' },
         },
         {
@@ -188,7 +194,10 @@ const router = createRouter({
         {
           path: 'issues/:id',
           name: 'issue-detail',
-          component: () => import('@/views/issues/IssueDetail.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/issues/PvIssueDetailView.vue'),
+            () => import('@/views/issues/IssueDetail.vue'),
+          ),
           // ⚠️ **ไม่ใส่ `navHidden`** — หน้านี้เป็นปลายทางของ push notification
           //    ⇒ ต้องเหลือทางออกมากกว่าลูกศร ← เดียว และแถบที่ซ่อนอยู่ highlight แท็บแม่ไม่ได้
           meta: { navTab: 'issues', headerBack: { name: 'my-issues' } },
@@ -196,7 +205,10 @@ const router = createRouter({
         {
           path: 'issues/:id/edit',
           name: 'issue-edit',
-          component: () => import('@/views/issues/EditIssue.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/issues/PvIssueEditView.vue'),
+            () => import('@/views/issues/EditIssue.vue'),
+          ),
           // ฟอร์ม ⇒ ซ่อนแถบ · ไม่ประกาศ `headerBack` เพราะปลายทางต้องรู้ `:id`
           // ซึ่ง meta เป็นค่าสถิต ⇒ ปล่อยให้ตกไปที่รากของแท็บ "เรื่อง" แทน
           meta: { navTab: 'issues', navHidden: true },

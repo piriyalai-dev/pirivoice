@@ -236,6 +236,7 @@
       "id": "20-sheet-ticket-student-own",
       "phase": "03",
       "appRoute": "/app/issues/:id",
+      "appRouteParams": { "id": 108 },
       "fragment": "#mine",
       "script": "switchTo(0); go(3,0); ticket(108);",
       "viewports": ["mobile", "desktop"],
