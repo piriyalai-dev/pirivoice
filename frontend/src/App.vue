@@ -13,8 +13,8 @@ const route = useRoute();
 </template>
 
 <style>
-/* Global Styles can go here */
-body {
+/* Global Styles ของธีมเดิม — จำกัดไว้เฉพาะโหมด legacy เพื่อไม่ให้รั่วเข้า v2 */
+html[data-ui='legacy'] body {
   /* #FAFAF9 = stone-50 โทนกระดาษเดียวกับ Landing (แทน #FAFAFC แบบเดิม) */
   @apply bg-[#FAFAF9] text-stone-900;
   margin: 0;

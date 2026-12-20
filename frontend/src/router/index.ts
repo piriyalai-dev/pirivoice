@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { REDIRECT_QUERY } from '@/router/redirect'
+import { AppShellSwitch, resolveUiView } from '@/router/uiSwitch'
 import { useAuthStore } from '@/stores/auth'
-import MainLayout from '@/layouts/MainLayout.vue'
+import { applyDocumentUiMode, resolveEffectiveUi } from '@/v2/composables/useUiVersion'
 
 /**
  * หน้าแรกหลัง login = หน้า Welcome/Home กลางเดียว (ทุกบทบาท)
@@ -60,14 +61,17 @@ const router = createRouter({
     },
     {
       path: '/app',
-      component: MainLayout,
+      component: AppShellSwitch,
       meta: { requiresAuth: true },
       redirect: () => getHomeRoute(),
       children: [
         {
           path: 'home',
           name: 'home',
-          component: () => import('@/views/Home.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/student/PvTodayView.vue'),
+            () => import('@/views/Home.vue'),
+          ),
           // 🏠 `headerBack: false` ที่ **แท็บรากทุกตัว** จำเป็น ไม่ใช่ของประดับ —
           //    ถ้าไม่ใส่ `useAppChrome` จะตกไปใช้ fallback "รากของแท็บตัวเอง"
           //    ⇒ ได้ลูกศร ← ที่กดแล้วไปหน้าเดิม (ดู `useAppChrome.ts`)
@@ -86,7 +90,13 @@ const router = createRouter({
         {
           path: 'dashboard',
           name: 'dashboard',
-          component: () => import('@/views/Dashboard.vue'),
+          component:
+            import.meta.env.VITE_UI_FIXTURE === '1'
+              ? resolveUiView(
+                  () => import('@/v2/fixtures/PvFixtureWorkStub.vue'),
+                  () => import('@/views/Dashboard.vue'),
+                )
+              : () => import('@/views/Dashboard.vue'),
           meta: { requiresAuth: true, requiresPermission: 'VIEW_DASHBOARD', navTab: 'more' },
         },
         {
@@ -546,7 +556,10 @@ const router = createRouter({
           //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
           path: 'sso/pixel',
           name: 'sso-pixel',
-          component: () => import('@/views/sso/PixelEmbed.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/sso/PvPixelEmbedView.vue'),
+            () => import('@/views/sso/PixelEmbed.vue'),
+          ),
           meta: { requiresAuth: true, fullscreen: true, navTab: 'more' },
         },
         {
@@ -655,6 +668,7 @@ router.beforeEach(async (to) => {
     return getHomeRoute()
   }
 
+  applyDocumentUiMode(resolveEffectiveUi(to.name, to.query.ui))
   return true
 })
 

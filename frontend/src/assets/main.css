@@ -4,7 +4,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+html[data-ui='legacy'] {
   /* ฟอนต์หลัก (body) Noto Sans Thai — fallback sans-serif เสมอ กันหลุดไป serif */
   font-family: 'Noto Sans Thai', Tahoma, Arial, system-ui, -apple-system, sans-serif;
   /* Accent กลางของระบบ (Cardinal Red) — แทนที่ #dc2626 เดิม */
@@ -15,15 +15,11 @@
 }
 
 /* พาดหัว/หัวข้อใหญ่ใช้ Anuphan (จับคู่กับ Landing) — ร่างกายยังเป็น Noto Sans Thai */
-h1,
-h2,
-h3,
-h4,
-h5 {
+html[data-ui='legacy'] :is(h1, h2, h3, h4, h5) {
   font-family: 'Anuphan', 'Noto Sans Thai', Tahoma, Arial, system-ui, -apple-system, sans-serif;
 }
 
-body {
+html[data-ui='legacy'] body {
   margin: 0;
   min-height: 100vh;
   /* ใช้ font-sans จาก Tailwind config (Noto Sans Thai) + anti-aliasing ตัวหนังสือเรียบ */
@@ -36,9 +32,7 @@ body {
       `!important` ชนะ utility class) — อาการคือ "แก้สีช่องกรอกแล้วไม่เปลี่ยน" ซึ่งหาเหตุยากมาก
    ✅ ตอนนี้เป็นค่า *เริ่มต้น* เฉย ๆ ⇒ หน้าที่ต้องการอย่างอื่นเขียนทับด้วย utility ได้ตามปกติ
       · specificity ยังชนะ preflight ของ Tailwind (`input` 0,0,1 > `*` 0,0,0) */
-input,
-textarea,
-select {
+html[data-ui='legacy'] :is(input, textarea, select) {
   background-color: #ffffff;
   color: #1c1917; /* stone-900 */
   border-color: #d6d3d1; /* stone-300 */
@@ -48,33 +42,34 @@ select {
    ⚠️ เดิมเป็น stone-400 (#a8a29e) = **2.52:1** — ต่ำกว่า AA และ **ไม่ตรงกับ `.field`**
       ที่ประกาศ `placeholder:text-ink-3` ไว้แล้ว ⇒ ช่องกรอกที่ใช้ `.field` กับที่ไม่ใช้
       ได้สี placeholder คนละค่ากัน (R5.3 · R5.5) */
-input::placeholder,
-textarea::placeholder {
+html[data-ui='legacy'] :is(input, textarea)::placeholder {
   color: #6b6f76; /* ink-3 */
 }
 
 /* ✨ Focus ring Cardinal Red */
-input:focus,
-textarea:focus,
-select:focus {
+html[data-ui='legacy'] :is(input, textarea, select):focus {
   border-color: #b91c1c;
   box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.16);
   outline: none;
 }
 
 /* ✨ Scrollbar (desktop) */
-::-webkit-scrollbar {
+html[data-ui='legacy']::-webkit-scrollbar,
+html[data-ui='legacy'] ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-::-webkit-scrollbar-track {
+html[data-ui='legacy']::-webkit-scrollbar-track,
+html[data-ui='legacy'] ::-webkit-scrollbar-track {
   background: transparent;
 }
-::-webkit-scrollbar-thumb {
+html[data-ui='legacy']::-webkit-scrollbar-thumb,
+html[data-ui='legacy'] ::-webkit-scrollbar-thumb {
   background: #d6d3d1; /* stone-300 */
   border-radius: 8px;
 }
-::-webkit-scrollbar-thumb:hover {
+html[data-ui='legacy']::-webkit-scrollbar-thumb:hover,
+html[data-ui='legacy'] ::-webkit-scrollbar-thumb:hover {
   background: #a8a29e; /* stone-400 */
 }
 
@@ -82,14 +77,15 @@ select:focus {
    (นิ้วบังอยู่แล้ว) แต่กินเนื้อที่ 8px และโผล่เป็นแถบเทา ๆ กลางการ์ดขาว
    ⇒ ยังเลื่อนได้ปกติทุกทิศ แค่ไม่มีแถบให้เห็น */
 @media (pointer: coarse) {
-  ::-webkit-scrollbar {
+  html[data-ui='legacy']::-webkit-scrollbar,
+  html[data-ui='legacy'] ::-webkit-scrollbar {
     width: 0;
     height: 0;
   }
 }
 
 /* ✨ tap highlight เลือนบน mobile */
-* {
+html[data-ui='legacy'] * {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -147,9 +143,7 @@ select:focus {
 /* 📱 iOS Safari: ป้องกัน auto-zoom ตอนแตะช่องกรอก (ต้อง font-size ≥ 16px บนมือถือ)
    — ตัว text-sm (14px) ของ Tailwind ทำให้ iOS ซูมจอทุกครั้งที่แตะ input → กันไว้เลย */
 @media (max-width: 640px) {
-  input,
-  textarea,
-  select {
+  html[data-ui='legacy'] :is(input, textarea, select) {
     font-size: 16px !important;
   }
 }
@@ -176,8 +170,17 @@ select:focus {
    ⚠️ `outline` เป็นคนละพร็อพกับ `ring` (box-shadow) ⇒ ริงเดิมยังอยู่ ไม่ได้ถูกแทนที่
       ผลคือโฟกัสได้ทั้งเส้นขอบทึบ 2px (ชัด) และริงจาง ๆ (กลมกลืน) — ตั้งใจ
    ============================================================ */
-:where(a, button, [role='button'], input, select, textarea, summary,
-       [tabindex]:not([tabindex='-1'])):focus-visible {
+html[data-ui='legacy']
+  :where(
+    a,
+    button,
+    [role='button'],
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex='-1'])
+  ):focus-visible {
   outline: 2px solid #b91c1c !important;
   outline-offset: 2px;
 }

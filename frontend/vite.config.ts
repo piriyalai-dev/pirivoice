@@ -43,7 +43,16 @@ export default defineConfig({
   plugins: [
     vue(),
     vueJsx(),
-    vueDevTools(),
+    ...(process.env.VITE_UI_FIXTURE === '1'
+      ? [
+          {
+            name: 'pin-local-thai-font-for-fixture',
+            transformIndexHtml(html: string) {
+              return html.replace(/<link[^>]*fonts\.googleapis\.com[^>]*>/g, '')
+            },
+          },
+        ]
+      : [vueDevTools()]),
   ],
   define: {
     __BUILD_ID__: JSON.stringify(buildId()),

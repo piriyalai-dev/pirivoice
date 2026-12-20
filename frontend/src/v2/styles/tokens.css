@@ -1,0 +1,54 @@
+/* PIRIvoice v2 Design Tokens — ถอดค่า computed :root จริงจาก PIRIvoice-Lite.html */
+html[data-ui='v2'] {
+  --pv-red: #bc1e37;
+  --pv-red-hover: #9c1528;
+  --pv-red-create-hover: #a5182e;
+  --pv-red-logo: #bc2339;
+  --pv-red-bar: #ba2338;
+  --pv-ink: #1d2130;
+  --pv-dim: #666e7c;
+  --pv-line: #e3e6ed;
+  --pv-pale: #fbebed;
+  --pv-bg: #f5f6f9;
+  --pv-green: #10765e;
+  --pv-focus: #5989da;
+
+  --pv-surface: #ffffff;
+  --pv-light-bg: #f1f2f6;
+  --pv-check-blue: #3473cb;
+
+  /* Status & Tag surfaces */
+  --pv-tag-mint-bg: #e3f5ed;
+  --pv-tag-grey-bg: #eff1f6;
+  --pv-tag-grey-fg: #555e70;
+  --pv-tag-blue-bg: #e7f1ff;
+  --pv-tag-blue-fg: #245798;
+  --pv-tag-yellow-bg: #fff0da;
+  --pv-tag-yellow-fg: #92520e;
+  --pv-tag-pink-bg: #fce5e9;
+  --pv-tag-pink-fg: #a92236;
+  --pv-tag-purple-bg: #f0ebff;
+  --pv-tag-purple-fg: #6943a4;
+
+  /* Badge & Note surfaces */
+  --pv-badge-bg: #e7f2ff;
+  --pv-badge-fg: #305e9c;
+  --pv-mint-bg: #dcf3ea;
+  --pv-mint-fg: #087457;
+  --pv-sand-bg: #fff0de;
+  --pv-sand-fg: #a15311;
+  --pv-note-bg: #f3f5fa;
+  --pv-private-bg: #fff3e2;
+  --pv-private-fg: #74401f;
+  --pv-urgent-bg: #ffedef;
+  --pv-urgent-line: #f3ced5;
+
+  /* Aliases ภายใน scope v2 เพื่อความเข้ากันได้ 1:1 กับกฎต้นแบบ */
+  --red: var(--pv-red);
+  --ink: var(--pv-ink);
+  --dim: var(--pv-dim);
+  --line: var(--pv-line);
+  --pale: var(--pv-pale);
+  --bg: var(--pv-bg);
+  --green: var(--pv-green);
+}

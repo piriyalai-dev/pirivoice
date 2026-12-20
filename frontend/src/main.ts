@@ -1,14 +1,52 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import './assets/main.css'
+import './v2/styles/tokens.css'
+import './v2/styles/base.css'
 
 import App from './App.vue'
 import router from './router'
 import { registerPwa } from './pwa'
+import { useAuthStore } from './stores/auth'
+import { syncInitialUiMode } from './v2/composables/useUiVersion'
+
+syncInitialUiMode()
 
 const app = createApp(App)
+const pinia = createPinia()
 
-app.use(createPinia())
+app.use(pinia)
+
+// เฉพาะโหมดทดสอบเทียบภาพ (VITE_UI_FIXTURE=1) เท่านั้น — ห้ามทำงานใน production เด็ดขาด
+if (import.meta.env.VITE_UI_FIXTURE === '1') {
+  const authStore = useAuthStore(pinia)
+  authStore.setToken('fixture-visual-test-token')
+  authStore.setUser({
+    id: 1,
+    username: 'fixture_student',
+    full_name: 'ต้นกล้า',
+    first_name: 'ต้นกล้า',
+    is_admin: false,
+    permissions: ['VIEW_DASHBOARD'],
+    must_change_password: false,
+    account_type: 'student',
+    roles: [
+      {
+        role: 'student',
+        room_id: 401,
+        room_name: 'ม.4/1',
+        student_no: 1,
+        first_name: 'ต้นกล้า',
+        level: 'ม.4',
+        staff_level: null,
+        is_admin: false,
+        permissions: [],
+        responsibilities: [],
+      },
+    ],
+  })
+}
+
 app.use(router)
 
 app.mount('#app')
