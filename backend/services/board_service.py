@@ -116,6 +116,10 @@ def _board_to_dict(row) -> dict:
         "is_anonymous": row["is_anonymous"],
         "comment_count": row["comment_count"],
         "view_count": row["view_count"],
+        "share_count": row.get("share_count", 0) or 0,
+        "reaction_count": 0,
+        "reaction_counts": {},
+        "my_reaction": None,
         "status": row["status"],
         "tags": _parse_json(row["tags"], []),
         "total_votes": row.get("total_votes", 0),
@@ -184,15 +188,22 @@ async def list_public_boards(
             ) or 0
 
         # 🖼️ รูปปก — คิวรีเดียวสำหรับทั้งหน้า (กัน N+1) · signed URL ผูกกับผู้ดูคนนี้
+        board_ids = [r["id"] for r in rows]
         covers = await media_service.signed_media_map(
-            conn, "board", [r["id"] for r in rows], user_id, kind="cover"
+            conn, "board", board_ids, user_id, kind="cover"
         )
+        reactions_map = await _reaction_summary_map(conn, "board", board_ids, user_id)
 
     items = []
     for r in rows:
         item = _board_to_dict(r)
         imgs = covers.get(r["id"])
         item["cover_image"] = imgs[0] if imgs else None
+        rx = reactions_map.get(r["id"])
+        if rx:
+            item["reaction_count"] = rx["reaction_count"]
+            item["reaction_counts"] = rx["reaction_counts"]
+            item["my_reaction"] = rx["my_reaction"]
         items.append(item)
 
     return {
@@ -207,13 +218,15 @@ async def list_public_boards(
 # ============================================================
 # 🔍 2) get_board_detail — vote: choices + my_vote; talk: comments (threaded)
 # ============================================================
-async def get_board_detail(pool: asyncpg.Pool, user_id: int, board_id: int) -> dict:
+async def get_board_detail(pool: asyncpg.Pool, user_id: Optional[int], board_id: int) -> dict:
     """
     รายละเอียด board:
     - vote board → choices (พร้อม vote_count) + my_vote_choice_id (user โหวตตัวไหนอยู่)
     - talk / suggestion board → comments แบบ threaded (replies ซ้อนได้ลึกเท่าไหร่ก็ได้)
+    - user_id=None (Guest/สาธารณะ): อ่านได้อย่างเดียว ไม่นับ view_count, my_vote/my_reaction=None
     hidden board (แอดมินซ่อน) → 404 (ไม่มีข้อมูลรั่ว — เหมือนซอฟต์ดีลีต)
     """
+    viewer_id = user_id or 0
     async with pool.acquire() as conn:
         row = await conn.fetchrow(
             f"""
@@ -234,20 +247,19 @@ async def get_board_detail(pool: asyncpg.Pool, user_id: int, board_id: int) -> d
 
         detail = _board_to_dict(row)
         detail["allow_comments"] = row["allow_comments"]
+        # ❤️ ยอดความรู้สึกของบอร์ด
+        board_rx = (await _reaction_summary_map(conn, "board", [board_id], viewer_id)).get(board_id)
+        if board_rx:
+            detail["reaction_count"] = board_rx["reaction_count"]
+            detail["reaction_counts"] = board_rx["reaction_counts"]
+            detail["my_reaction"] = board_rx["my_reaction"] if user_id else None
         # 🖼️ ปกของโพสต์นี้ (policy: board ที่ hidden ถูกตัดไปแล้วข้างบน)
         covers = await media_service.signed_media_map(
-            conn, "board", [board_id], user_id, kind="cover"
+            conn, "board", [board_id], viewer_id, kind="cover"
         )
         detail["cover_image"] = (covers.get(board_id) or [None])[0]
-        # 🖼️ ผู้ใช้คนนี้เปลี่ยน/ลบรูปปกได้ไหม — **คำนวณฝั่ง server**
-        # ⚠️ ห้ามให้ frontend เทียบ `author_id === ฉัน` เอง: บอร์ด anonymous ถูกทำให้
-        #    `author_id = None` ไปแล้ว (กัน deanonymize) ⇒ UI จะซ่อนปุ่มจากเจ้าของตัวจริง
-        #    · ที่นี่อ่าน `row["author_id"]` ดิบแล้วตอบเป็น boolean — ไม่เปิดเผยตัวตน
-        #    ⚠️ ใช้กติกาเดียวกับ `BoardPolicy` (เจ้าของโพสต์ หรือมีอำนาจระดับสภา)
-        #       แต่ **ไม่เรียก `assert_can_upload`** เพราะมัน `FOR UPDATE` แถวบอร์ด
-        #       (ล็อกเขียนใน GET = คนดูสองคนแย่งกัน)
-        detail["cover_editable"] = (
-            user_id == row["author_id"] or await _has_council_authority(conn, user_id)
+        detail["cover_editable"] = bool(
+            user_id and (user_id == row["author_id"] or await _has_council_authority(conn, user_id))
         )
 
         if row["board_type"] in VOTABLE_BOARD_TYPES:
@@ -270,14 +282,18 @@ async def get_board_detail(pool: asyncpg.Pool, user_id: int, board_id: int) -> d
             ]
             # สถานะโหวตของ user นี้ (row ยัง active — partial unique index)
             # JOIN ตัวเลือกที่ยัง active — กัน my_vote_choice_id ชี้ choice ที่ soft-delete แล้ว (หาใน choices ไม่เจอ)
-            my_vote = await conn.fetchval(
-                """
-                SELECT v.choice_id
-                FROM piri_votes v
-                JOIN piri_vote_choices c ON c.id = v.choice_id AND c.deleted_at IS NULL
-                WHERE v.board_id = $1 AND v.user_id = $2 AND v.deleted_at IS NULL
-                """,
-                board_id, user_id
+            my_vote = (
+                await conn.fetchval(
+                    """
+                    SELECT v.choice_id
+                    FROM piri_votes v
+                    JOIN piri_vote_choices c ON c.id = v.choice_id AND c.deleted_at IS NULL
+                    WHERE v.board_id = $1 AND v.user_id = $2 AND v.deleted_at IS NULL
+                    """,
+                    board_id, user_id
+                )
+                if user_id
+                else None
             )
             detail["my_vote_choice_id"] = my_vote
         else:
@@ -298,44 +314,46 @@ async def get_board_detail(pool: asyncpg.Pool, user_id: int, board_id: int) -> d
                 board_id
             )
             # 🖼️ รูปในคอมเมนต์ — คิวรีเดียวทั้งเธรด แล้วแปะตอนสร้าง tree
+            comment_ids = [c["id"] for c in comment_rows]
             comment_media = await media_service.signed_media_map(
-                conn, "board_comment", [c["id"] for c in comment_rows], user_id,
+                conn, "board_comment", comment_ids, viewer_id,
                 kind="attachment",
             )
-            detail["comments"] = _thread_comments(comment_rows, comment_media)
+            comment_reactions = await _reaction_summary_map(conn, "comment", comment_ids, viewer_id)
+            detail["comments"] = _thread_comments(comment_rows, comment_media, comment_reactions)
 
-        # 👁️ นับ view_count — dedup ต่อ user (กัน F5 ปั่นยอด): user 1 คน นับ 1 ครั้ง
-        # ต่อ VIEW_DEDUP_WINDOW ต่อ board ผ่าน piri_board_views (board_id,user_id PK)
-        # INSERT..ON CONFLICT..WHERE viewed_at < NOW()-window → คืน 1 เฉพาะ "ยังไม่เคยดู" หรือ
-        # "เลย window แล้ว" → ถึงจะ +1; ภายใน window (refresh รัวๆ) ไม่นับ
-        # ไม่ audit (กัน noise — การดู board ถูก audit ผ่าน log_read ใน router แล้ว)
-        VIEW_DEDUP_WINDOW = "10 minutes"
-        # ⚠️ ต้องเป็น data-modifying CTE (WITH ... INSERT ... RETURNING) —
-        # วาง INSERT ตรงๆ ใน FROM ของ subquery → PostgresSyntaxError 'syntax error at or near INTO'
-        counted = await conn.fetchval(
-            f"""
-            WITH ins AS (
-                INSERT INTO piri_board_views (board_id, user_id, viewed_at)
-                VALUES ($1, $2, NOW())
-                ON CONFLICT (board_id, user_id)
-                DO UPDATE SET viewed_at = NOW()
-                WHERE piri_board_views.viewed_at < NOW() - INTERVAL '{VIEW_DEDUP_WINDOW}'
-                RETURNING 1
+        # 👁️ นับ view_count — dedup ต่อ user (กัน F5 ปั่นยอด) เฉพาะผู้ใช้ที่ล็อกอิน
+        if user_id:
+            VIEW_DEDUP_WINDOW = "10 minutes"
+            counted = await conn.fetchval(
+                f"""
+                WITH ins AS (
+                    INSERT INTO piri_board_views (board_id, user_id, viewed_at)
+                    VALUES ($1, $2, NOW())
+                    ON CONFLICT (board_id, user_id)
+                    DO UPDATE SET viewed_at = NOW()
+                    WHERE piri_board_views.viewed_at < NOW() - INTERVAL '{VIEW_DEDUP_WINDOW}'
+                    RETURNING 1
+                )
+                SELECT COUNT(*) FROM ins
+                """,
+                board_id, user_id
             )
-            SELECT COUNT(*) FROM ins
-            """,
-            board_id, user_id
-        )
-        if counted:
-            await conn.execute(
-                "UPDATE piri_boards SET view_count = view_count + 1, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
-                board_id
-            )
+            if counted:
+                await conn.execute(
+                    "UPDATE piri_boards SET view_count = view_count + 1, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL",
+                    board_id
+                )
+                detail["view_count"] += 1
 
     return detail
 
 
-def _thread_comments(rows, media_map: Optional[dict] = None) -> List[dict]:
+def _thread_comments(
+    rows,
+    media_map: Optional[dict] = None,
+    reaction_map: Optional[dict] = None,
+) -> List[dict]:
     """แปลงแถวคอมเมนต์ (เรียงตามเวลา) → tree แบบ threaded:
     คอมเมนต์หลักที่ root, reply ซ้อนใน replies ของ parent (เรียงตามเวลาภายในกลุ่ม)
     - parent ที่ถูก soft delete → ลูกย้ายขึ้นระดับบน (ยังแสดงต่อได้ ไม่หายทั้งต้น)
@@ -354,6 +372,9 @@ def _thread_comments(rows, media_map: Optional[dict] = None) -> List[dict]:
             "commenter_first_name": r.get("first_name"),
             "body": r["body"],
             "is_edited": r["is_edited"],
+            "reaction_count": (reaction_map or {}).get(r["id"], {}).get("reaction_count", 0),
+            "reaction_counts": (reaction_map or {}).get(r["id"], {}).get("reaction_counts", {}),
+            "my_reaction": (reaction_map or {}).get(r["id"], {}).get("my_reaction"),
             "created_at": r["created_at"],
             "updated_at": r["updated_at"],
             # 🖼️ รูปที่แนบกับคอมเมนต์นี้ (None = ไม่มี) — map มาจาก get_board_detail
@@ -709,3 +730,180 @@ async def get_comment(pool: asyncpg.Pool, board_id: int, comment_id: int) -> dic
             "updated_at": row["updated_at"],
             "replies": [],
         }
+
+
+async def _reaction_summary_map(
+    conn: asyncpg.Connection,
+    target_type: str,
+    target_ids: List[int],
+    user_id: int,
+) -> dict:
+    """สรุปยอด reaction (total, per-type counts, my_reaction) แบบ batch — 1 query ไม่เกิด N+1"""
+    if not target_ids:
+        return {}
+    rows = await conn.fetch(
+        """
+        SELECT target_id,
+               reaction_type,
+               COUNT(*)::int AS cnt,
+               MAX(CASE WHEN user_id = $3 THEN reaction_type END) AS mine
+        FROM piri_board_reactions
+        WHERE target_type = $1
+          AND target_id = ANY($2::int[])
+          AND deleted_at IS NULL
+        GROUP BY target_id, reaction_type
+        """,
+        target_type, target_ids, user_id,
+    )
+    out: dict = {}
+    for r in rows:
+        tid = r["target_id"]
+        entry = out.setdefault(tid, {"reaction_count": 0, "reaction_counts": {}, "my_reaction": None})
+        cnt = r["cnt"]
+        entry["reaction_count"] += cnt
+        entry["reaction_counts"][r["reaction_type"]] = cnt
+        if r["mine"]:
+            entry["my_reaction"] = r["mine"]
+    return out
+
+
+# ============================================================
+# ❤️ 6) toggle_reaction — กด/เปลี่ยน/ยกเลิกความรู้สึกต่อ board หรือ comment
+# ============================================================
+async def toggle_reaction(
+    pool: asyncpg.Pool,
+    user_id: int,
+    target_type: str,
+    target_id: int,
+    reaction_type: str,
+    *,
+    board_id: Optional[int] = None,
+) -> dict:
+    """
+    กด/เปลี่ยน/ยกเลิก reaction (semantic key เท่านั้น):
+    - ยังไม่เคยกด → INSERT
+    - กดชนิดเดิมซ้ำ → soft delete (ยกเลิก)
+    - กดชนิดใหม่ → UPDATE reaction_type
+    """
+    from core.logger import AuditLogger
+
+    async with pool.acquire() as conn:
+        async with conn.transaction():
+            if target_type == "board":
+                board = await conn.fetchrow(
+                    "SELECT id, status FROM piri_boards WHERE id = $1 AND deleted_at IS NULL",
+                    target_id,
+                )
+                if not board or board["status"] == "hidden":
+                    raise NotFoundError("ไม่พบ board นี้")
+                entity_type = "piri_board"
+                audit_react = "REACT_BOARD"
+                audit_unreact = "UNREACT_BOARD"
+            elif target_type == "comment":
+                comment = await conn.fetchrow(
+                    """
+                    SELECT c.id, c.board_id, b.status AS board_status
+                    FROM piri_board_comments c
+                    JOIN piri_boards b ON b.id = c.board_id AND b.deleted_at IS NULL
+                    WHERE c.id = $1 AND c.board_id = $2
+                      AND c.deleted_at IS NULL AND c.is_hidden_by_admin = FALSE
+                    """,
+                    target_id, board_id,
+                )
+                if not comment or comment["board_status"] == "hidden":
+                    raise NotFoundError("ไม่พบคอมเมนต์นี้")
+                entity_type = "piri_board_comment"
+                audit_react = "REACT_COMMENT"
+                audit_unreact = "UNREACT_COMMENT"
+            else:
+                raise ValidationError("target_type ไม่ถูกต้อง")
+
+            existing = await conn.fetchrow(
+                """
+                SELECT id, reaction_type
+                FROM piri_board_reactions
+                WHERE target_type = $1 AND target_id = $2 AND user_id = $3 AND deleted_at IS NULL
+                FOR UPDATE
+                """,
+                target_type, target_id, user_id,
+            )
+
+            if existing is None:
+                await conn.execute(
+                    """
+                    INSERT INTO piri_board_reactions (target_type, target_id, user_id, reaction_type)
+                    VALUES ($1, $2, $3, $4)
+                    """,
+                    target_type, target_id, user_id, reaction_type,
+                )
+                action = audit_react
+                old_vals = None
+                new_vals = {"target_type": target_type, "target_id": target_id, "reaction_type": reaction_type}
+            elif existing["reaction_type"] == reaction_type:
+                await conn.execute(
+                    """
+                    UPDATE piri_board_reactions
+                    SET deleted_at = NOW(), updated_at = NOW()
+                    WHERE id = $1
+                    """,
+                    existing["id"],
+                )
+                action = audit_unreact
+                old_vals = {"target_type": target_type, "target_id": target_id, "reaction_type": existing["reaction_type"]}
+                new_vals = None
+            else:
+                await conn.execute(
+                    """
+                    UPDATE piri_board_reactions
+                    SET reaction_type = $1, updated_at = NOW()
+                    WHERE id = $2
+                    """,
+                    reaction_type, existing["id"],
+                )
+                action = audit_react
+                old_vals = {"target_type": target_type, "target_id": target_id, "reaction_type": existing["reaction_type"]}
+                new_vals = {"target_type": target_type, "target_id": target_id, "reaction_type": reaction_type}
+
+            await AuditLogger("board_service").log(
+                conn=conn,
+                action=action,
+                actor_identifier=str(user_id),
+                client_source="web",
+                user_id=user_id,
+                entity_type=entity_type,
+                entity_id=str(target_id),
+                old_values=old_vals,
+                new_values=new_vals,
+            )
+
+            summary = (await _reaction_summary_map(conn, target_type, [target_id], user_id)).get(
+                target_id, {"reaction_count": 0, "reaction_counts": {}, "my_reaction": None}
+            )
+
+    return {
+        "target_type": target_type,
+        "target_id": target_id,
+        "my_reaction": summary["my_reaction"],
+        "reaction_count": summary["reaction_count"],
+        "reaction_counts": summary["reaction_counts"],
+    }
+
+
+# ============================================================
+# 🔗 7) record_share — บันทึกยอดแชร์บอร์ด
+# ============================================================
+async def record_share(pool: asyncpg.Pool, board_id: int) -> dict:
+    """เพิ่ม share_count ของบอร์ดที่ยัง active"""
+    async with pool.acquire() as conn:
+        share_count = await conn.fetchval(
+            """
+            UPDATE piri_boards
+            SET share_count = share_count + 1, updated_at = NOW()
+            WHERE id = $1 AND deleted_at IS NULL AND status != 'hidden'
+            RETURNING share_count
+            """,
+            board_id,
+        )
+        if share_count is None:
+            raise NotFoundError("ไม่พบ board นี้")
+    return {"board_id": board_id, "share_count": share_count}

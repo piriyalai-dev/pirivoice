@@ -9,6 +9,7 @@ from models.board_schemas import (
     ReportCreateRequest, HideCommentRequest, HideBoardRequest,
     ResolveReportRequest, ReportOut, ReportListOut,
     SuggestionCreateRequest, SuggestionCreatedOut,
+    ReactionToggleRequest, ReactionResultOut, ShareResultOut,
 )
 from services import board_service
 from services import board_moderation_service
@@ -201,6 +202,57 @@ async def add_comment(
     except (NotFoundError, ForbiddenError, ValidationError) as e:
         raise _err(e)
     return BoardCommentOut(**comment)
+
+
+# ===================== Reaction (ถูกใจ / ความรู้สึก) =====================
+@router.post("/{board_id}/reaction", response_model=ReactionResultOut)
+async def toggle_board_reaction(
+    board_id: int,
+    req: ReactionToggleRequest,
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """❤️ กด/เปลี่ยน/ยกเลิกความรู้สึกต่อ board (semantic key เท่านั้น)"""
+    uid = _ensure_user(user_ctx)
+    try:
+        return await board_service.toggle_reaction(
+            pool, uid, "board", board_id, req.reaction_type
+        )
+    except (NotFoundError, ValidationError) as e:
+        raise _err(e)
+
+
+@router.post("/{board_id}/comments/{comment_id}/reaction", response_model=ReactionResultOut)
+async def toggle_comment_reaction(
+    board_id: int,
+    comment_id: int,
+    req: ReactionToggleRequest,
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """❤️ กด/เปลี่ยน/ยกเลิกความรู้สึกต่อคอมเมนต์"""
+    uid = _ensure_user(user_ctx)
+    try:
+        return await board_service.toggle_reaction(
+            pool, uid, "comment", comment_id, req.reaction_type, board_id=board_id
+        )
+    except (NotFoundError, ValidationError) as e:
+        raise _err(e)
+
+
+# ===================== Share (บันทึกยอดแชร์) =====================
+@router.post("/{board_id}/share", response_model=ShareResultOut)
+async def share_board(
+    board_id: int,
+    user_ctx: dict = Depends(get_current_user),
+    pool: asyncpg.Pool = Depends(get_db_pool),
+):
+    """🔗 นับยอดแชร์บอร์ด"""
+    _ensure_user(user_ctx)
+    try:
+        return await board_service.record_share(pool, board_id)
+    except NotFoundError as e:
+        raise _err(e)
 
 
 # ===================== Report (นักเรียนแจ้งความไม่เหมาะสม) =====================

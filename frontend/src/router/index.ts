@@ -30,7 +30,18 @@ const router = createRouter({
     { path: '/issues/:id/edit', redirect: '/app/issues/:id/edit' },
     { path: '/issues/:id', redirect: '/app/issues/:id' },
     { path: '/boards/reports', redirect: '/app/boards/reports' },
-    { path: '/boards/:id', redirect: '/app/boards/:id' },
+    {
+      path: '/boards/:id',
+      name: 'public-board-detail',
+      component: () => import('@/views/boards/BoardDetail.vue'),
+      meta: { requiresAuth: false },
+      beforeEnter: (to) => {
+        const authStore = useAuthStore()
+        if (authStore.isAuthenticated) {
+          return { name: 'board-detail', params: { id: to.params.id } }
+        }
+      },
+    },
     { path: '/boards', redirect: '/app/boards' },
     { path: '/playbooks/:id', redirect: '/app/playbooks/:id' },
     { path: '/playbooks', redirect: '/app/playbooks' },

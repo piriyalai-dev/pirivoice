@@ -199,6 +199,9 @@ class Settings(BaseSettings):
     # Discord/Slack-compatible webhook — ว่าง = ปิดการแจ้งเตือนอัตโนมัติ
     MONITOR_ALERT_WEBHOOK: str = ""
 
+    # 🔗 Origin ของหน้าเว็บ (ใช้สร้างลิงก์ redirect จากหน้า share Open Graph)
+    WEB_ORIGIN: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

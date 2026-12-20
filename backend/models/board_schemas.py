@@ -7,7 +7,7 @@ PIRI Boards — Pydantic v2 Schemas (PIRI Vote + PIRI Talk)
 
 หมายเหตุ: `response_model` ทำหน้าที่กรอง field หวงห้าม (เช่น อย่าให้ secret รั่ว) ตามกฎ backend.md
 """
-from typing import Optional, List
+from typing import Optional, List, Dict
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime
 
@@ -15,6 +15,9 @@ from models.media_schemas import MediaImageOut
 
 # หมวดเหตุผลที่แจ้งความไม่เหมาะสมได้ (ตรงกับ piri_board_reports.reason CHECK + service)
 REPORT_REASONS = ("bullying", "profanity", "spam", "privacy", "other")
+
+# รหัสความรู้สึก (semantic keys เท่านั้น — ห้ามเก็บ emoji/icon ลงฐานข้อมูล)
+BOARD_REACTIONS = ("like", "love", "haha", "wow", "sad")
 
 
 # ===================== Request =====================
@@ -27,6 +30,18 @@ class CommentCreateRequest(BaseModel):
     """คอมเมนต์/รีพลายใน board (PIRI Talk + ข้อเสนอแนะ)"""
     body: str = Field(..., min_length=1, max_length=1000)
     parent_id: Optional[int] = Field(None, description="reply ต่อคอมเมนต์ (id ของคอมเมนต์ต้นทาง)")
+
+
+class ReactionToggleRequest(BaseModel):
+    """กด/เปลี่ยน/ยกเลิกความรู้สึกต่อ board หรือ comment — รับเฉพาะ semantic key"""
+    reaction_type: str = Field("like", description="like / love / haha / wow / sad")
+
+    @field_validator("reaction_type")
+    @classmethod
+    def _check_reaction_type(cls, v: str) -> str:
+        if v not in BOARD_REACTIONS:
+            raise ValueError(f"ชนิดความรู้สึกไม่ถูกต้อง: {v} (ต้องเป็นหนึ่งใน {', '.join(BOARD_REACTIONS)})")
+        return v
 
 
 class SuggestionCreateRequest(BaseModel):
@@ -81,6 +96,9 @@ class BoardCommentOut(BaseModel):
     # 🖼️ รูปที่แนบมาพร้อมคอมเมนต์ (media_images owner_type='board_comment') — None = ไม่มี
     image: Optional[MediaImageOut] = None
     is_edited: bool = False
+    reaction_count: int = 0
+    reaction_counts: Dict[str, int] = {}
+    my_reaction: Optional[str] = None
     created_at: datetime
     updated_at: Optional[datetime] = None
     replies: List["BoardCommentOut"] = []
@@ -101,6 +119,10 @@ class BoardSummaryOut(BaseModel):
     is_anonymous: bool
     comment_count: int
     view_count: int
+    share_count: int = 0
+    reaction_count: int = 0
+    reaction_counts: Dict[str, int] = {}
+    my_reaction: Optional[str] = None
     status: str
     tags: List[str] = []
     total_votes: int = 0                       # เฉพาะ vote board (รวมทุก choice) — ให้การ์ดโชว์ยอด
@@ -140,6 +162,21 @@ class SuggestionCreatedOut(BaseModel):
     board_type: str
     title: str
     created_at: datetime
+
+
+class ReactionResultOut(BaseModel):
+    """ผลหลัง toggle reaction — คืนยอดล่าสุดของ target นั้น"""
+    target_type: str
+    target_id: int
+    my_reaction: Optional[str] = None
+    reaction_count: int = 0
+    reaction_counts: Dict[str, int] = {}
+
+
+class ShareResultOut(BaseModel):
+    """ผลหลังบันทึกยอดแชร์บอร์ด"""
+    board_id: int
+    share_count: int
 
 
 # ===================== Moderation / Report (Phase 5) =====================

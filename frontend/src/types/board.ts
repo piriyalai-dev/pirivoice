@@ -6,6 +6,22 @@ import type { MediaImage } from './media'
 // ⚠️ ค่าทุกตัวต้องอยู่ใน `chk_piri_boards_type` ฝั่ง DB (migration 022) ไม่งั้น INSERT จะล้ม
 export type BoardType = 'vote' | 'talk' | 'suggestion'
 
+// รหัสความรู้สึก (semantic keys — ตรงกับ BOARD_REACTIONS ฝั่ง backend, ห้ามเก็บ emoji ใน DB)
+export type ReactionType = 'like' | 'love' | 'haha' | 'wow' | 'sad'
+
+export interface ReactionResult {
+  target_type: 'board' | 'comment'
+  target_id: number
+  my_reaction: ReactionType | null
+  reaction_count: number
+  reaction_counts: Partial<Record<ReactionType, number>>
+}
+
+export interface ShareResult {
+  board_id: number
+  share_count: number
+}
+
 // ชนิด board ที่ **สายอนุมัติของสภา** สร้างได้ (`approve_to_public`)
 // ⚠️ ไม่รวม 'suggestion' โดยเจตนา — ตรงกับ `PUBLIC_BOARD_TYPES` ฝั่ง backend
 //    ข้อเสนอจากผู้ใช้ไม่ได้มาจาก issue และไม่มีผู้อนุมัติ ⇒ ใช้ `BoardType` แทนไม่ได้
@@ -36,6 +52,9 @@ export interface BoardComment {
    */
   image?: MediaImage | null
   is_edited: boolean
+  reaction_count?: number
+  reaction_counts?: Partial<Record<ReactionType, number>>
+  my_reaction?: ReactionType | null
   created_at: string
   updated_at: string | null
   replies: BoardComment[]
@@ -57,6 +76,10 @@ export interface BoardSummary {
   is_anonymous: boolean
   comment_count: number
   view_count: number
+  share_count?: number
+  reaction_count?: number
+  reaction_counts?: Partial<Record<ReactionType, number>>
+  my_reaction?: ReactionType | null
   status: string
   tags: string[]
   total_votes: number // เฉพาะ vote board (รวมทุก choice)

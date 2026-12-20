@@ -3,7 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Swal from 'sweetalert2'
 import { BRAND } from '@/constants/brand'
-import { getBoard, submitVote, addComment, hideBoard } from '@/services/board'
+import { getBoard, getPublicBoard, getBoardShareUrl, submitVote, addComment, hideBoard, shareBoard } from '@/services/board'
 import { uploadMedia, deleteMedia } from '@/services/media'
 import { compressImages } from '@/utils/imageCompress'
 import { DEFAULT_MEDIA_LIMITS } from '@/types/media'
@@ -12,14 +12,18 @@ import {
   boardTypeHeading,
   boardAuthorFallback,
   type BoardDetail,
+  type ReactionResult,
 } from '@/types/board'
 import type { ApiError } from '@/services/api'
 import { goUnavailable } from '@/router/unavailable'
 import { fmtDateShort } from '@/datetime'
 import { absoluteMediaUrl } from '@/utils/media'
+import { avatarCharOf } from '@/utils/avatar'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import CommentThread from '@/components/boards/CommentThread.vue'
+import ReactionPickerButton from '@/components/boards/ReactionPickerButton.vue'
+import ReactionSummaryBadges from '@/components/boards/ReactionSummaryBadges.vue'
 import BookmarkButton from '@/components/BookmarkButton.vue'
 import ImagePicker from '@/components/media/ImagePicker.vue'
 import MediaThumb from '@/components/media/MediaThumb.vue'
@@ -29,6 +33,12 @@ import AppEmptyState from '@/components/ui/AppEmptyState.vue'
 
 const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
+const isGuest = computed(() => !authStore.isAuthenticated)
+const guestRedirectPath = computed(() => `/app/boards/${route.params.id}`)
+const loginRoute = computed(() => ({
+  name: 'login',
+  query: { redirect: guestRedirectPath.value },
+}))
 
 /**
  * 📄 PIRI Board — รองรับ 2 เลย์เอาต์:
@@ -60,6 +70,10 @@ function choicePercent(c: { vote_count: number }): number {
 }
 
 async function handleVote() {
+  if (isGuest.value) {
+    await router.push(loginRoute.value)
+    return
+  }
   if (!board.value || selectedChoice.value === null || myVoted.value) return
   voting.value = true
   try {
@@ -203,13 +217,14 @@ async function load() {
   isLoading.value = true
   loadError.value = ''
   try {
-    board.value = await getBoard(Number(route.params.id))
+    const id = Number(route.params.id)
+    board.value = isGuest.value ? await getPublicBoard(id) : await getBoard(id)
     // รูปเก่าอาจเป็นบอร์ดคนละอันหลัง reload — ต้องให้มีโอกาสลองโหลดใหม่
     legacyCoverBroken.value = false
     // รีเซ็ตตัวเลือกที่เลือก (หลังโหวตแล้ว reload — ป้องกัน select ตัวเดิมหลงเหลือ)
     if (board.value?.my_vote_choice_id) selectedChoice.value = null
     // 🔔 เปิดบอร์ดแล้ว → mark notification ของบอร์ดนี้ว่าอ่านแล้ว (badge ลด)
-    if (board.value) void notificationsStore.read({ board_id: board.value.id })
+    if (board.value && !isGuest.value) void notificationsStore.read({ board_id: board.value.id })
   } catch (e) {
     // 🚪 404 = บอร์ด "เปิดดูไม่ได้แล้ว" มีสองทางที่อยู่คนละคอลัมน์ — `deleted_at IS NOT NULL`
     //    (ถูกลบ) และ `status = 'hidden'` (สภาฯ กดซ่อน) · backend ตอบ 404 เหมือนกันทั้งคู่
@@ -279,11 +294,48 @@ onMounted(load)
 
 // คอมเมนต์ root (parent_comment_id = null) — backend ส่ง tree ที่ roots อยู่ระดับบน
 const rootComments = computed(() => board.value?.comments ?? [])
+const commentInputEl = ref<HTMLInputElement | null>(null)
+
+function onBoardReactionUpdated(res: ReactionResult) {
+  if (!board.value) return
+  board.value.my_reaction = res.my_reaction
+  board.value.reaction_count = res.reaction_count
+  board.value.reaction_counts = res.reaction_counts
+}
+
+function focusCommentInput() {
+  commentInputEl.value?.focus()
+  commentInputEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+
+async function handleShare() {
+  if (!board.value) return
+  const shareUrl = getBoardShareUrl(board.value.id)
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title: board.value.title, url: shareUrl })
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl)
+      Swal.fire({
+        icon: 'success',
+        title: 'คัดลอกลิงก์แล้ว',
+        timer: 1200,
+        showConfirmButton: false,
+      })
+    }
+    if (!isGuest.value) {
+      const res = await shareBoard(board.value.id)
+      board.value.share_count = res.share_count
+    }
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return
+  }
+}
 </script>
 
 <template>
   <!-- โหลด: skeleton เนื้อหา -->
-  <div v-if="isLoading" class="max-w-3xl mx-auto space-y-5">
+  <div v-if="isLoading" class="max-w-2xl mx-auto space-y-5">
     <div class="page-card p-5 space-y-3">
       <div class="flex items-center justify-between">
         <div class="h-5 w-24 bg-stone-100 animate-pulse rounded-md"></div>
@@ -303,7 +355,7 @@ const rootComments = computed(() => board.value?.comments ?? [])
   </div>
 
   <!-- ข้อผิดพลาด — 「ไม่มีการ์ดเส้นประ」 (AppEmptyState ไม่มี border-dashed โดยเจตนา) -->
-  <AppCard v-else-if="loadError" :padded="false" class="max-w-3xl mx-auto py-4">
+  <AppCard v-else-if="loadError" :padded="false" class="max-w-2xl mx-auto py-4">
     <AppEmptyState icon="bi-file-earmark-x" title="เปิดกระทู้นี้ไม่สำเร็จ" :description="loadError">
       <div class="flex flex-wrap items-center justify-center gap-2">
         <AppButton variant="secondary" @click="load">
@@ -315,23 +367,61 @@ const rootComments = computed(() => board.value?.comments ?? [])
     </AppEmptyState>
   </AppCard>
 
-  <div v-else-if="board" class="max-w-3xl mx-auto space-y-5">
+  <div v-else-if="board" class="max-w-2xl mx-auto space-y-4 pb-6" :class="isGuest ? 'px-3 pt-4 sm:px-4' : ''">
+    <!-- แถบนำทางสำหรับผู้เยี่ยมชมที่ยังไม่ล็อกอิน -->
+    <div
+      v-if="isGuest"
+      data-testid="guest-topbar"
+      class="flex items-center justify-between gap-3 rounded-card border border-line bg-surface px-4 py-2.5 shadow-sm"
+    >
+      <RouterLink :to="{ name: 'landing' }" class="flex items-center gap-2 font-bold text-ink-1">
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-xs text-white">P</span>
+        <span class="text-sm">PIRIvoice</span>
+      </RouterLink>
+      <AppButton size="sm" :to="loginRoute" data-testid="guest-login-btn">
+        เข้าสู่ระบบ
+      </AppButton>
+    </div>
+
     <!-- 🔴 ไม่มีปุ่มย้อนที่นี่ — `AppHeader` วาดปุ่ม ← (จาก `meta.headerBack` = `boards`) ให้แล้ว (R0.3) -->
 
-    <!-- Header -->
-    <div class="page-card p-5">
-      <div class="flex items-center justify-between gap-3 mb-2">
-        <span
-          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 text-[11px] font-semibold"
-        >
-          <i :class="boardTypeIcon(board.board_type)"></i> {{ boardTypeHeading(board.board_type) }}
-        </span>
-        <div class="flex items-center gap-2">
-          <span class="text-xs text-ink-3">{{ fmtDateShort(board.created_at) }}</span>
+    <!-- Post Card สไตล์ Facebook -->
+    <div class="page-card p-4 sm:p-5">
+      <!-- Author Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-2.5">
+          <div
+            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+          >
+            {{
+              board.is_anonymous
+                ? '?'
+                : avatarCharOf(board.author_name || boardAuthorFallback(board.board_type))
+            }}
+          </div>
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold text-ink-1">
+              {{
+                board.is_anonymous
+                  ? 'ไม่ระบุชื่อ'
+                  : board.author_name || boardAuthorFallback(board.board_type)
+              }}
+            </p>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-3">
+              <span>{{ fmtDateShort(board.created_at) }}</span>
+              <span aria-hidden="true">·</span>
+              <span class="inline-flex items-center gap-1 font-medium text-ink-2">
+                <i :class="boardTypeIcon(board.board_type)" aria-hidden="true" />
+                {{ boardTypeHeading(board.board_type) }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
           <!-- 🔖 บันทึกไว้อ่านทีหลัง (C2) -->
-          <BookmarkButton entity-type="board" :entity-id="board.id" size="sm" />
+          <BookmarkButton v-if="!isGuest" entity-type="board" :entity-id="board.id" size="sm" />
           <button
-            v-if="authStore.isCouncilAuthority"
+            v-if="!isGuest && authStore.isCouncilAuthority"
             type="button"
             @click="handleHideBoard"
             :disabled="hidingBoard"
@@ -343,7 +433,23 @@ const rootComments = computed(() => board.value?.comments ?? [])
           </button>
         </div>
       </div>
+
       <!-- ⚠️ `<h2>` ไม่ใช่ `<h1>` — `<h1>` ของหน้าอยู่ที่ `AppHeader` แล้ว (R0.3.1) -->
+      <h2 class="mt-3.5 text-lg sm:text-xl font-bold text-stone-900 leading-snug break-words">
+        {{ board.title }}
+      </h2>
+      <p class="text-stone-700 mt-2 whitespace-pre-wrap break-words leading-relaxed">
+        {{ board.description }}
+      </p>
+      <div v-if="board.tags.length" class="flex flex-wrap gap-1.5 mt-3">
+        <span
+          v-for="tag in board.tags"
+          :key="tag"
+          class="px-2.5 py-0.5 bg-stone-100 text-stone-600 text-[11px] rounded-full"
+          >#{{ tag }}</span
+        >
+      </div>
+
       <!-- 🖼️ รูปปก — รูปใหม่ (media_images) ก่อน · ถ้าไม่มีค่อยใช้ลิงก์เก่าที่คัดลอกมาจากเรื่อง -->
       <MediaThumb
         v-if="board.cover_image"
@@ -351,35 +457,79 @@ const rootComments = computed(() => board.value?.comments ?? [])
         alt="รูปปกกระทู้"
         aspect="aspect-[16/9]"
         rounded="rounded-xl"
-        class="mt-3"
+        class="mt-3.5"
       />
       <img
         v-else-if="board.cover_image_url && !legacyCoverBroken"
         :src="absoluteMediaUrl(board.cover_image_url)"
         alt="รูปปกกระทู้"
-        class="mt-3 w-full rounded-xl border border-line object-cover"
+        class="mt-3.5 w-full rounded-xl border border-line object-cover"
         loading="lazy"
         @error="legacyCoverBroken = true"
       />
-      <h2 class="mt-3 text-lg sm:text-xl font-bold text-stone-900 leading-snug break-words">
-        {{ board.title }}
-      </h2>
-      <p class="text-stone-500 text-sm mt-1">
-        โดย
-        {{
-          board.is_anonymous
-            ? 'ไม่ระบุชื่อ'
-            : board.author_name || boardAuthorFallback(board.board_type)
-        }}
-      </p>
-      <p class="text-stone-700 mt-3 whitespace-pre-wrap break-words">{{ board.description }}</p>
-      <div v-if="board.tags.length" class="flex flex-wrap gap-1.5 mt-3">
-        <span
-          v-for="tag in board.tags"
-          :key="tag"
-          class="px-2 py-0.5 bg-stone-100 text-stone-600 text-[11px] rounded-full"
-          >#{{ tag }}</span
+
+      <!-- Engagement Summary Bar (สไตล์ YouTube + Facebook: ยอดวิว · ความรู้สึก · คอมเมนต์ · แชร์) -->
+      <div
+        class="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-ink-3"
+      >
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center gap-1 tabular-nums" data-testid="board-view-count">
+            <i class="bi bi-eye" aria-hidden="true" />
+            การดู {{ board.view_count.toLocaleString('en-US') }} ครั้ง
+          </span>
+          <ReactionSummaryBadges
+            :reaction-count="board.reaction_count ?? 0"
+            :reaction-counts="board.reaction_counts"
+          />
+        </div>
+        <div class="flex items-center gap-3 tabular-nums">
+          <span v-if="board.board_type === 'vote'">
+            {{ board.total_votes.toLocaleString('en-US') }} โหวต
+          </span>
+          <span v-else-if="board.comment_count > 0">
+            {{ board.comment_count.toLocaleString('en-US') }} ความคิดเห็น
+          </span>
+          <span v-if="(board.share_count ?? 0) > 0">
+            แชร์ {{ (board.share_count ?? 0).toLocaleString('en-US') }} ครั้ง
+          </span>
+        </div>
+      </div>
+
+      <!-- Action Bar สไตล์ Facebook -->
+      <div class="mt-2 grid grid-cols-3 border-t border-line pt-1">
+        <ReactionPickerButton
+          target-type="board"
+          :board-id="board.id"
+          :my-reaction="board.my_reaction ?? null"
+          :reaction-count="board.reaction_count ?? 0"
+          :reaction-counts="board.reaction_counts"
+          :guest-redirect="isGuest ? guestRedirectPath : undefined"
+          @updated="onBoardReactionUpdated"
+        />
+        <button
+          v-if="board.board_type !== 'vote'"
+          type="button"
+          class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          @click="focusCommentInput"
         >
+          <i class="bi bi-chat-left" aria-hidden="true" />
+          <span>แสดงความเห็น</span>
+        </button>
+        <div
+          v-else
+          class="inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-sm font-medium text-ink-3"
+        >
+          <i class="bi bi-bar-chart" aria-hidden="true" />
+          <span>โหวตด้านล่าง</span>
+        </div>
+        <button
+          type="button"
+          class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          @click="handleShare"
+        >
+          <i class="bi bi-share" aria-hidden="true" />
+          <span>แชร์</span>
+        </button>
       </div>
 
       <!-- 🖼️ จัดการรูปปก (เจ้าของโพสต์ หรือสภา/แอดมิน) — `cover_editable` มาจาก server -->
@@ -501,7 +651,7 @@ const rootComments = computed(() => board.value?.comments ?? [])
       <p v-if="!board.choices.length" class="text-sm text-ink-3 py-2">ยังไม่มีตัวเลือกโหวต</p>
 
       <button
-        v-if="!myVoted"
+        v-if="!myVoted && !isGuest"
         type="button"
         :disabled="selectedChoice === null || voting"
         data-testid="vote-submit"
@@ -516,6 +666,9 @@ const rootComments = computed(() => board.value?.comments ?? [])
               : 'ส่งเสียงโหวต'
         }}
       </button>
+      <AppButton v-else-if="isGuest" class="mt-4 w-full" :to="loginRoute" data-testid="guest-vote-login">
+        เข้าสู่ระบบเพื่อส่งเสียงโหวต
+      </AppButton>
     </div>
 
     <!-- ===================== Talk layout ===================== -->
@@ -535,16 +688,26 @@ const rootComments = computed(() => board.value?.comments ?? [])
         <i class="bi bi-lock mr-1"></i> บอร์ดนี้ปิดคอมเมนต์ (อ่านอย่างเดียว)
       </div>
 
-      <!-- ช่องคอมเมนต์ root -->
-      <div v-if="board.allow_comments" class="mb-5 space-y-2">
+      <!-- ช่องคอมเมนต์ root (หรือชวนเข้าสู่ระบบสำหรับ Guest) -->
+      <div
+        v-if="isGuest && board.allow_comments"
+        class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-canvas px-4 py-3 text-sm"
+      >
+        <span class="text-ink-2">เข้าสู่ระบบเพื่อร่วมแสดงความคิดเห็น</span>
+        <AppButton size="sm" :to="loginRoute" data-testid="guest-comment-login">
+          เข้าสู่ระบบ
+        </AppButton>
+      </div>
+      <div v-else-if="board.allow_comments" class="mb-5 space-y-2">
         <div class="flex gap-2">
           <input
+            ref="commentInputEl"
             v-model="commentBody"
             type="text"
             data-testid="comment-input"
             placeholder="ร่วมแสดงความเห็น..."
             maxlength="1000"
-            class="flex-1 px-3 py-2.5 border border-stone-300 rounded-xl text-sm focus:ring-2 focus:ring-brand"
+            class="flex-1 px-4 py-2.5 bg-canvas border border-line rounded-full text-sm focus:bg-surface focus:ring-2 focus:ring-brand focus:outline-none"
             @keyup.enter="submitComment"
           />
           <button
@@ -574,6 +737,7 @@ const rootComments = computed(() => board.value?.comments ?? [])
           :key="c.id"
           :board-id="board.id"
           :comment="c"
+          :guest-redirect="isGuest ? guestRedirectPath : undefined"
           @refresh="load"
         />
       </div>

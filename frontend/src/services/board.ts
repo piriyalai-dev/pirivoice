@@ -4,9 +4,12 @@ import type {
   BoardDetail,
   BoardListResponse,
   BoardType,
+  ReactionResult,
+  ReactionType,
   ReportItem,
   ReportListResponse,
   ReportReason,
+  ShareResult,
   VoteResult,
 } from '@/types/board'
 
@@ -23,6 +26,17 @@ export async function listBoards(params: {
 
 export async function getBoard(id: number): Promise<BoardDetail> {
   return (await api.get(`/api/boards/${id}`)) as BoardDetail
+}
+
+/** 🔍 อ่านรายละเอียดบอร์ดสาธารณะ (ไม่ต้องล็อกอิน) */
+export async function getPublicBoard(id: number): Promise<BoardDetail> {
+  return (await api.get(`/api/v1/public/boards/${id}`)) as BoardDetail
+}
+
+/** 🔗 ลิงก์แชร์ที่มี Open Graph (สำหรับแอพแชท LINE / Facebook / Discord) */
+export function getBoardShareUrl(id: number): string {
+  const base = (import.meta.env.VITE_API_BASE_URL || window.location.origin).replace(/\/+$/, '')
+  return `${base}/api/v1/public/boards/${id}/share`
 }
 
 // ===== E1: เสนอไอเดีย (ผู้ใช้ทั่วไป — ขึ้นบอร์ดทันที ไม่ผ่านด่านสภา) =====
@@ -64,6 +78,28 @@ export async function addComment(
     body,
     parent_id: parent_id ?? null,
   })) as BoardComment
+}
+
+// ===== Reaction (ถูกใจ / ความรู้สึก — semantic key เท่านั้น) =====
+export async function toggleBoardReaction(
+  boardId: number,
+  reaction_type: ReactionType = 'like',
+): Promise<ReactionResult> {
+  return (await api.post(`/api/boards/${boardId}/reaction`, { reaction_type })) as ReactionResult
+}
+
+export async function toggleCommentReaction(
+  boardId: number,
+  commentId: number,
+  reaction_type: ReactionType = 'like',
+): Promise<ReactionResult> {
+  return (await api.post(`/api/boards/${boardId}/comments/${commentId}/reaction`, {
+    reaction_type,
+  })) as ReactionResult
+}
+
+export async function shareBoard(boardId: number): Promise<ShareResult> {
+  return (await api.post(`/api/boards/${boardId}/share`)) as ShareResult
 }
 
 // ===== Report (แจ้งความไม่เหมาะสม — ทุกคน) =====

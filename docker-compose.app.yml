@@ -18,6 +18,7 @@ services:
       #    override ตรงนี้ → เปลี่ยน ENV_NAME ใน .env แล้วระบบชี้ service ตัวใหม่ให้อัตโนมัติ
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${ENV_NAME}_infra_db:5432/${POSTGRES_DB}
       - REDIS_URL=redis://${ENV_NAME}_infra_redis:6379/0
+      - WEB_ORIGIN=https://${WEB_DOMAIN}
       - IMPORT_STORAGE_DIR=/data/imports
       # 🖼️ รูปภาพของเรื่อง — shared ระหว่าง backend 3 replica (worker ไม่ต้องใช้)
       - MEDIA_STORAGE_DIR=/data/media
@@ -85,6 +86,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${ENV_NAME}_infra_db:5432/${POSTGRES_DB}
       - REDIS_URL=redis://${ENV_NAME}_infra_redis:6379/0
+      - WEB_ORIGIN=https://${WEB_DOMAIN}
       - IMPORT_STORAGE_DIR=/data/imports
     volumes:
       - imports_data:/data/imports
@@ -115,6 +117,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${ENV_NAME}_infra_db:5432/${POSTGRES_DB}
       - REDIS_URL=redis://${ENV_NAME}_infra_redis:6379/0
+      - WEB_ORIGIN=https://${WEB_DOMAIN}
     networks:
       - shared_network
     command: ["python", "-m", "arq", "workers.push_worker.WorkerSettings"]
@@ -190,6 +193,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${ENV_NAME}_infra_db:5432/${POSTGRES_DB}
       - REDIS_URL=redis://${ENV_NAME}_infra_redis:6379/0
+      - WEB_ORIGIN=https://${WEB_DOMAIN}
       - MONITOR_SECRET=${MONITOR_SECRET:-}
       - MONITOR_ENV_NAME=${ENV_NAME}
       - MONITOR_LOGS_SCOPE=${MONITOR_LOGS_SCOPE:-env}

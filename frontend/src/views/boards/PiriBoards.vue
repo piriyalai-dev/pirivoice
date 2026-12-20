@@ -1,8 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted } from 'vue'
-import { listBoards } from '@/services/board'
-import { BOARD_TYPE_LABELS, boardTypeIcon, type BoardSummary, type BoardType } from '@/types/board'
+import Swal from 'sweetalert2'
+import { getBoardShareUrl, listBoards, shareBoard } from '@/services/board'
+import {
+  BOARD_TYPE_LABELS,
+  boardAuthorFallback,
+  boardTypeIcon,
+  type BoardSummary,
+  type BoardType,
+  type ReactionResult,
+} from '@/types/board'
+import { useAuthStore } from '@/stores/auth'
+import { avatarCharOf } from '@/utils/avatar'
 import PaginationBar from '@/components/PaginationBar.vue'
+import ReactionPickerButton from '@/components/boards/ReactionPickerButton.vue'
+import ReactionSummaryBadges from '@/components/boards/ReactionSummaryBadges.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppChip from '@/components/ui/AppChip.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -11,38 +23,19 @@ import { fmtRelative } from '@/datetime'
 import { absoluteMediaUrl } from '@/utils/media'
 
 /**
- * 📋 PIRI Boards — รายการบอร์ดสาธารณะ (PIRI Vote + PIRI Talk + ข้อเสนอแนะ)
- *
- * ⚠️ ชนิดที่กรองได้ต้องเป็นหนึ่งในสามนี้เท่านั้น — backend จำกัดด้วย
- *    `Query(pattern="^(vote|talk|suggestion)$")` ⇒ เพิ่มชนิดใหม่ต้องแก้ backend ก่อน
- *
- * 🔴 **ไม่มี `<h1>` และไม่มี eyebrow ในไฟล์นี้** — `<h1>` ของหน้าอยู่ที่ `AppHeader`
- *    (R0.3) และ `routeTitles.boards = 'บอร์ด'` แสดงอยู่แล้ว ⇒ ชื่อเรื่องซ้ำสองที่
- *    ⚠️ และ **ห้ามใส่ `uppercase tracking-*` กับข้อความไทย** — ภาษาไทยไม่มีตัวพิมพ์ใหญ่
- *    และ letter-spacing ทำให้สระ/วรรณยุกต์ลอยห่างจากพยัญชนะ
- *
- * ➕ **ปุ่มเสนอไอเดียมีสองที่ ตามขนาดจอ — ไม่ใช่ของซ้ำกัน:**
- *    · มือถือ → **FAB** หลอดไฟมุมขวาล่าง (`fab: 'board'` ใน `route.meta` ⇒ `MainLayout` วาดให้)
- *      เพราะโซนนิ้วโป้งอยู่ล่าง และแถวเครื่องมือบนสุดเลื่อนหายไปแล้วตอนเลื่อนดูการ์ด
- *    · เดสก์ท็อป → ปุ่มในหัวหน้า (ด้านล่าง) เพราะ `AppFab` เป็น `lg:hidden` โดยตัวมันเอง
- *    ⇒ ทั้งคู่ชี้ `board-new` เหมือนกัน และผู้ใช้เห็นเพียงอันเดียวในแต่ละขนาดจอ
- *
- * 🗂️ ของเดิมเป็น modal (`QuickSuggestionModal`) — เปลี่ยนเป็นหน้าเต็มในรอบ 4 เพราะ
- *    ฟอร์มที่ต้องพิมพ์ต้องไม่ใช่ modal ที่กดฉากหลังแล้วทิ้งข้อความ (`.agents/skills/frontend/references/forms-and-navigation.md`)
- *    และเพราะเหตุผลเชิงสถาปัตยกรรม: `AppFab` เป็น `RouterLink` เปิด modal จาก shell ไม่ได้
+ * 📋 PIRI Boards — ฟีดบอร์ดสาธารณะสไตล์ Facebook (แนวตั้งคอลัมน์เดียว max-w-2xl)
  */
+const authStore = useAuthStore()
 const boards = ref<BoardSummary[]>([])
-// 🔄 อ่าน total จาก envelope proxy ให้ตรงกับ background revalidate
 const lastPage = ref<{ total: number } | null>(null)
 const total = computed(() => lastPage.value?.total ?? 0)
 const isLoading = ref(true)
 const error = ref('')
-const typeFilter = ref<'' | BoardType>('') // '' = ทั้งหมด
+const typeFilter = ref<'' | BoardType>('')
 const q = ref('')
 const page = ref(1)
 const pageSize = 12
 
-/** ตัวกรองประเภท — **ไม่มีไอคอน** (ชิปมีที่จำกัด และป้ายไทยอ่านออกอยู่แล้ว) */
 const TYPE_FILTERS: Array<{ value: '' | BoardType; label: string }> = [
   { value: '', label: 'ทั้งหมด' },
   { value: 'vote', label: 'โหวต' },
@@ -50,12 +43,12 @@ const TYPE_FILTERS: Array<{ value: '' | BoardType; label: string }> = [
   { value: 'suggestion', label: 'ข้อเสนอแนะ' },
 ]
 
-/** มีตัวกรอง/คำค้นค้างอยู่ไหม — ใช้เลือกข้อความของ empty state */
 const isFiltered = ref(false)
+
+const myAvatarChar = computed(() => avatarCharOf(authStore.user?.full_name, 'ส'))
 
 onMounted(load)
 
-// ค้นหา (debounce 300ms) → กลับหน้า 1
 let timer: ReturnType<typeof setTimeout> | undefined
 watch(q, () => {
   clearTimeout(timer)
@@ -102,72 +95,107 @@ async function load() {
     isLoading.value = false
   }
 }
+
+function onBoardReactionUpdated(boardId: number, res: ReactionResult) {
+  const target = boards.value.find((item) => item.id === boardId)
+  if (!target) return
+  target.my_reaction = res.my_reaction
+  target.reaction_count = res.reaction_count
+  target.reaction_counts = res.reaction_counts
+}
+
+async function handleShare(b: BoardSummary) {
+  const shareUrl = getBoardShareUrl(b.id)
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title: b.title, url: shareUrl })
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      await navigator.clipboard.writeText(shareUrl)
+      Swal.fire({
+        icon: 'success',
+        title: 'คัดลอกลิงก์แล้ว',
+        timer: 1200,
+        showConfirmButton: false,
+      })
+    }
+    const res = await shareBoard(b.id)
+    b.share_count = res.share_count
+  } catch (e) {
+    // ผู้ใช้กดยกเลิก Web Share API เอง ไม่ต้องแจ้ง error
+    if (e instanceof DOMException && e.name === 'AbortError') return
+  }
+}
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl space-y-4 pb-4">
-    <div class="flex items-start justify-between gap-4">
-      <!-- คำอธิบายหน้าอยู่ที่ `AppHeader` แล้ว ⇒ เหลือบรรทัดเดียวที่บอกว่า "ที่นี่มีอะไร" -->
-      <p class="text-sm text-ink-2">
-        โหวต + พูดคุยสาธารณะที่สภานักเรียนอนุมัติแล้ว · ข้อเสนอแนะจากทุกคน
-      </p>
-      <!-- 💡 เดสก์ท็อปเท่านั้น — มือถือได้ FAB แทน (ปุ่มเดียวกันสองที่ = ของซ้ำ)
-           ⚠️ `data-testid` คงไว้ — เป็น hook ที่อ้างอิงได้ และการย้ายปุ่มไม่ควรทำ hook หาย -->
-      <AppButton
-        data-testid="open-suggestion"
-        class="hidden lg:inline-flex"
-        :to="{ name: 'board-new' }"
-      >
-        <template #icon><i class="bi bi-lightbulb" aria-hidden="true" /></template>
-        เสนอไอเดีย
-      </AppButton>
-    </div>
+  <div class="mx-auto max-w-2xl space-y-4 pb-6">
+    <!-- กล่องสร้างโพสต์สไตล์ Facebook (เดสก์ท็อป + แท็บเล็ต; มือถือมี FAB ด้วย) -->
+    <AppCard :padded="false" class="p-3.5 sm:p-4">
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+        >
+          {{ myAvatarChar }}
+        </div>
+        <RouterLink
+          data-testid="open-suggestion"
+          :to="{ name: 'board-new' }"
+          class="flex min-h-11 flex-1 items-center rounded-full border border-line bg-canvas px-4 text-sm text-ink-3 transition-colors hover:bg-surface focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+        >
+          มีไอเดียหรือเรื่องอยากเสนอสภานักเรียนไหม?
+        </RouterLink>
+      </div>
+    </AppCard>
 
-    <!-- 🏷️ ชิปกรองประเภท — เลื่อนแนวนอน ไม่ตัดบรรทัด (`.chip-row` มีอยู่ใน main.css) -->
-    <div class="chip-row">
-      <AppChip
-        v-for="t in TYPE_FILTERS"
-        :key="t.value"
-        :label="t.label"
-        :active="typeFilter === t.value"
-        @click="switchType(t.value)"
-      />
-    </div>
-
-    <!-- ค้นหา + จำนวน -->
-    <div class="flex items-center gap-3">
-      <div class="relative min-w-0 flex-1 sm:max-w-xs">
-        <i
-          class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-sm text-ink-3"
-          aria-hidden="true"
-        />
-        <input
-          v-model="q"
-          type="search"
-          aria-label="ค้นหาบอร์ด"
-          placeholder="ค้นหาบอร์ด..."
-          class="w-full rounded-control border border-line bg-surface py-2.5 pr-3 pl-9 text-sm text-ink-1 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+    <!-- ตัวกรองประเภท + ค้นหา -->
+    <div class="space-y-3">
+      <div class="chip-row">
+        <AppChip
+          v-for="t in TYPE_FILTERS"
+          :key="t.value"
+          :label="t.label"
+          :active="typeFilter === t.value"
+          @click="switchType(t.value)"
         />
       </div>
-      <span class="shrink-0 text-sm text-ink-3 tabular-nums">
-        {{ total.toLocaleString('en-US') }} บอร์ด
-      </span>
+
+      <div class="flex items-center gap-3">
+        <div class="relative min-w-0 flex-1">
+          <i
+            class="bi bi-search absolute top-1/2 left-3 -translate-y-1/2 text-sm text-ink-3"
+            aria-hidden="true"
+          />
+          <input
+            v-model="q"
+            type="search"
+            aria-label="ค้นหาบอร์ด"
+            placeholder="ค้นหาบอร์ด..."
+            class="w-full rounded-full border border-line bg-surface py-2 pr-4 pl-9 text-sm text-ink-1 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          />
+        </div>
+        <span class="shrink-0 text-xs text-ink-3 tabular-nums">
+          {{ total.toLocaleString('en-US') }} บอร์ด
+        </span>
+      </div>
     </div>
 
-    <!-- โหลด: skeleton การ์ด -->
-    <div v-if="isLoading" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <AppCard v-for="n in 6" :key="n" class="animate-pulse">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="h-5 w-16 rounded bg-canvas"></div>
-          <div class="h-3 w-14 rounded bg-canvas"></div>
+    <!-- โหลด: skeleton ฟีด -->
+    <div v-if="isLoading" class="space-y-4">
+      <AppCard v-for="n in 3" :key="n" class="animate-pulse space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="h-10 w-10 rounded-full bg-canvas" />
+          <div class="space-y-1.5">
+            <div class="h-4 w-32 rounded bg-canvas" />
+            <div class="h-3 w-20 rounded bg-canvas" />
+          </div>
         </div>
-        <div class="mb-2 h-5 w-3/4 rounded bg-canvas"></div>
-        <div class="mb-1.5 h-4 w-full rounded bg-canvas"></div>
-        <div class="h-4 w-5/6 rounded bg-canvas"></div>
+        <div class="h-5 w-3/4 rounded bg-canvas" />
+        <div class="h-4 w-full rounded bg-canvas" />
+        <div class="h-44 w-full rounded-control bg-canvas" />
       </AppCard>
     </div>
 
-    <!-- ผิดพลาด — 「ไม่มีการ์ดเส้นประ」 (R0: empty state ห้ามใช้ border-dashed) -->
+    <!-- ผิดพลาด -->
     <AppCard v-else-if="error" :padded="false" class="py-4">
       <AppEmptyState icon="bi-wifi-off" title="โหลดบอร์ดไม่สำเร็จ" :description="error">
         <AppButton variant="secondary" @click="load">
@@ -177,7 +205,7 @@ async function load() {
       </AppEmptyState>
     </AppCard>
 
-    <!-- ว่าง — แยกข้อความตาม "ยังไม่มีของ" กับ "กรองแล้วไม่เจอ" (คนละสาเหตุ คนละทางออก) -->
+    <!-- ว่าง -->
     <AppCard v-else-if="!boards.length" :padded="false" class="py-4">
       <AppEmptyState
         icon="bi-columns-gap"
@@ -195,73 +223,128 @@ async function load() {
       </AppEmptyState>
     </AppCard>
 
-    <div v-else class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <!-- ⚠️ ทั้งการ์ดเป็นทางเข้าเดียว ⇒ `AppCard interactive` + `<RouterLink>` เป็น *ลูก*
-           ไม่ใช่ปุ่มซ้อนปุ่ม (HTML ไม่รองรับ `<button>` ซ้อน `<button>`) -->
-      <AppCard v-for="b in boards" :key="b.id" :padded="false" interactive>
+    <!-- ฟีดโพสต์สไตล์ Facebook -->
+    <div v-else class="space-y-4">
+      <AppCard
+        v-for="b in boards"
+        :key="b.id"
+        :padded="false"
+        class="overflow-visible"
+        data-testid="board-feed-card"
+      >
+        <!-- Post Header -->
+        <div class="flex items-start justify-between gap-3 px-4 pt-4">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <div
+              class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-sm font-bold text-brand"
+            >
+              {{
+                b.is_anonymous
+                  ? '?'
+                  : avatarCharOf(b.author_name || boardAuthorFallback(b.board_type))
+              }}
+            </div>
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-ink-1">
+                {{
+                  b.is_anonymous ? 'ไม่ระบุชื่อ' : b.author_name || boardAuthorFallback(b.board_type)
+                }}
+              </p>
+              <div class="flex items-center gap-1.5 text-xs text-ink-3">
+                <span>{{ fmtRelative(b.created_at) }}</span>
+                <span aria-hidden="true">·</span>
+                <span class="inline-flex items-center gap-1 font-medium text-ink-2">
+                  <i :class="boardTypeIcon(b.board_type)" aria-hidden="true" />
+                  {{ BOARD_TYPE_LABELS[b.board_type] }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Post Body (ลิงก์เข้าหน้ารายละเอียด — ไม่ซ้อนปุ่มใน <a>) -->
         <RouterLink
           :to="{ name: 'board-detail', params: { id: b.id } }"
-          class="flex h-full flex-col rounded-card p-4 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none sm:p-5"
+          class="block px-4 pt-3 pb-2 focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
         >
-          <!-- 🖼️ รูปปก (เฉพาะรูปใหม่ใน media_images — ลิงก์ภายนอกเก่าใช้เฉพาะหน้ารายละเอียด)
-               ⚠️ ใช้ `<img>` ตรง ๆ ไม่ใช่ `MediaThumb` — การ์ดทั้งใบเป็น `<a>` และ
-                  `MediaThumb` มี `<button>` อยู่ข้างใน (ปุ่มซ้อนลิงก์ = HTML ไม่รองรับ)
-               ⚠️ URL มีลายเซ็นอายุ 15 นาที — การ์ดสร้างใหม่ทุกครั้งที่ `load()` เท่านั้น
-                  ถ้าผู้ใช้ค้างหน้านานจนหมดอายุ รูปจะขึ้น "รูปเสีย" ⇒ ตั้งใจให้เป็นข้อจำกัด
-                  ที่ยอมรับได้ ดีกว่าแคช URL หมดอายุไว้ใน memory store -->
+          <h3 class="text-base leading-snug font-bold text-ink-1 break-words">{{ b.title }}</h3>
+          <p class="mt-1 line-clamp-3 text-sm leading-relaxed whitespace-pre-line text-ink-2">
+            {{ b.description }}
+          </p>
+          <div v-if="b.tags.length" class="mt-2.5 flex flex-wrap gap-1.5">
+            <span
+              v-for="tag in b.tags.slice(0, 4)"
+              :key="tag"
+              class="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] text-ink-2"
+            >
+              #{{ tag }}
+            </span>
+          </div>
           <img
             v-if="b.cover_image"
             :src="absoluteMediaUrl(b.cover_image.thumb_url)"
             alt=""
-            class="mb-3 h-32 w-full rounded-control border border-line object-cover"
+            class="mt-3 max-h-96 w-full rounded-control border border-line object-cover"
             loading="lazy"
           />
-
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <span
-              class="inline-flex items-center gap-1 rounded-md bg-canvas px-2 py-0.5 text-[11px] font-semibold text-ink-2"
-            >
-              <i :class="boardTypeIcon(b.board_type)" aria-hidden="true" />
-              {{ BOARD_TYPE_LABELS[b.board_type] }}
-            </span>
-            <span class="shrink-0 text-xs text-ink-3">{{ fmtRelative(b.created_at) }}</span>
-          </div>
-
-          <h3 class="mb-1 line-clamp-2 leading-snug font-semibold text-ink-1">{{ b.title }}</h3>
-          <p class="mb-3 line-clamp-2 text-sm text-ink-2">{{ b.description }}</p>
-
-          <div class="mt-auto">
-            <div v-if="b.tags.length" class="mb-3 flex flex-wrap gap-1.5">
-              <span
-                v-for="tag in b.tags.slice(0, 4)"
-                :key="tag"
-                class="rounded-full bg-canvas px-2 py-0.5 text-[11px] text-ink-2"
-              >
-                #{{ tag }}
-              </span>
-            </div>
-            <div
-              class="flex items-center justify-between gap-2 border-t border-line pt-2 text-xs text-ink-2"
-            >
-              <span class="truncate">
-                <i class="bi bi-person mr-1" aria-hidden="true" />
-                {{ b.is_anonymous ? 'ไม่ระบุชื่อ' : b.author_name || 'สภานักเรียน' }}
-              </span>
-              <span class="flex shrink-0 items-center gap-3">
-                <span v-if="b.board_type === 'vote'">
-                  <i class="bi bi-bar-chart mr-1" aria-hidden="true" />{{
-                    b.total_votes.toLocaleString('en-US')
-                  }}
-                </span>
-                <span v-else>
-                  <i class="bi bi-chat-left-text mr-1" aria-hidden="true" />{{
-                    b.comment_count.toLocaleString('en-US')
-                  }}
-                </span>
-              </span>
-            </div>
-          </div>
         </RouterLink>
+
+        <!-- Engagement Summary Row -->
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-ink-3"
+        >
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1 tabular-nums">
+              <i class="bi bi-eye" aria-hidden="true" />
+              การดู {{ b.view_count.toLocaleString('en-US') }} ครั้ง
+            </span>
+            <ReactionSummaryBadges
+              :reaction-count="b.reaction_count ?? 0"
+              :reaction-counts="b.reaction_counts"
+            />
+          </div>
+          <div class="flex items-center gap-3 tabular-nums">
+            <span v-if="b.board_type === 'vote'">
+              {{ b.total_votes.toLocaleString('en-US') }} โหวต
+            </span>
+            <span v-else-if="b.comment_count > 0">
+              {{ b.comment_count.toLocaleString('en-US') }} ความคิดเห็น
+            </span>
+            <span v-if="(b.share_count ?? 0) > 0">
+              แชร์ {{ (b.share_count ?? 0).toLocaleString('en-US') }} ครั้ง
+            </span>
+          </div>
+        </div>
+
+        <!-- Action Bar (ถูกใจ · ความคิดเห็น/โหวต · แชร์) -->
+        <div class="mx-4 grid grid-cols-3 border-t border-line py-1">
+          <ReactionPickerButton
+            target-type="board"
+            :board-id="b.id"
+            :my-reaction="b.my_reaction ?? null"
+            :reaction-count="b.reaction_count ?? 0"
+            :reaction-counts="b.reaction_counts"
+            @updated="(res) => onBoardReactionUpdated(b.id, res)"
+          />
+          <RouterLink
+            :to="{ name: 'board-detail', params: { id: b.id } }"
+            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+          >
+            <i
+              :class="b.board_type === 'vote' ? 'bi bi-bar-chart' : 'bi bi-chat-left'"
+              aria-hidden="true"
+            />
+            <span>{{ b.board_type === 'vote' ? 'โหวต' : 'แสดงความเห็น' }}</span>
+          </RouterLink>
+          <button
+            type="button"
+            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-2 transition-colors hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:outline-none"
+            @click="handleShare(b)"
+          >
+            <i class="bi bi-share" aria-hidden="true" />
+            <span>แชร์</span>
+          </button>
+        </div>
       </AppCard>
     </div>
 
