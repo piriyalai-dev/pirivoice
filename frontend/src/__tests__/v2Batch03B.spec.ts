@@ -23,7 +23,12 @@ import {
 } from '@/services/bookmark'
 import { getMyActivity } from '@/services/me'
 import { useAuthStore } from '@/stores/auth'
-import { DEFAULT_ISSUE_IMAGE_LIMITS, type Issue, type IssueImage, type IssueStatus } from '@/types/issue'
+import {
+  DEFAULT_ISSUE_IMAGE_LIMITS,
+  type Issue,
+  type IssueImage,
+  type IssueStatus,
+} from '@/types/issue'
 import PvIssueDetailView from '@/v2/views/issues/PvIssueDetailView.vue'
 import PvIssueNewView from '@/v2/views/issues/PvIssueNewView.vue'
 import PvIssueEditView from '@/v2/views/issues/PvIssueEditView.vue'
@@ -87,7 +92,12 @@ const baseIssue: Issue = {
   countdown: null,
   escalations: [],
   status_history: [
-    { id: 1, status: 'pending', note: 'รับข้อมูลเข้าระบบ', created_at: '2026-12-21T08:20:00+07:00' },
+    {
+      id: 1,
+      status: 'pending',
+      note: 'รับข้อมูลเข้าระบบ',
+      created_at: '2026-12-21T08:20:00+07:00',
+    },
   ],
   comments: [],
 }
@@ -168,7 +178,10 @@ async function mountDetail(query = '', issue: Issue = baseIssue, images: IssueIm
   login(router, pinia)
   await router.push(`/app/issues/108${query}`)
   await router.isReady()
-  const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [pinia, router] } })
+  const wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: { plugins: [pinia, router] },
+  })
   cleanups.push(() => wrapper.unmount())
   await flushPromises()
   await nextTick()
@@ -253,11 +266,17 @@ describe('issue access and visibility helpers', () => {
     })
   })
 
-  it('registers the four routes as v2-ready', () => {
-    for (const name of ['my-issues', 'my-activity', 'issue-detail', 'issue-edit']) {
+  it('registers the issue routes as v2-ready', () => {
+    for (const name of [
+      'my-issues',
+      'my-activity',
+      'issue-detail',
+      'issue-edit',
+      'received-issues',
+    ]) {
       expect(isRouteV2Ready(name)).toBe(true)
     }
-    expect(isRouteV2Ready('received-issues')).toBe(false)
+    expect(isRouteV2Ready('orphaned-assignments')).toBe(false)
   })
 })
 
@@ -363,7 +382,10 @@ describe('v2 issue edit', () => {
     login(router, pinia)
     await router.push('/app/issues/108/edit')
     await router.isReady()
-    const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [pinia, router] } })
+    const wrapper = mount(RouterView, {
+      attachTo: document.body,
+      global: { plugins: [pinia, router] },
+    })
     cleanups.push(() => wrapper.unmount())
     await flushPromises()
     await nextTick()
@@ -445,7 +467,10 @@ describe('v2 my issues and activity hub', () => {
     login(router, pinia)
     await router.push('/app/issues/mine?status=pending')
     await router.isReady()
-    const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [pinia, router] } })
+    const wrapper = mount(RouterView, {
+      attachTo: document.body,
+      global: { plugins: [pinia, router] },
+    })
     cleanups.push(() => wrapper.unmount())
     await flushPromises()
     expect(listIssues).toHaveBeenCalledWith(
@@ -472,7 +497,10 @@ describe('wizard exits into v2 destinations', () => {
     login(router, pinia)
     await router.push('/app/issues/new?dest=normal')
     await router.isReady()
-    const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [pinia, router] } })
+    const wrapper = mount(RouterView, {
+      attachTo: document.body,
+      global: { plugins: [pinia, router] },
+    })
     cleanups.push(() => wrapper.unmount())
     await flushPromises()
     await wrapper.get('.choice:nth-of-type(3)').trigger('click')

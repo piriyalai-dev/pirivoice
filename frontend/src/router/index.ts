@@ -42,7 +42,12 @@ const router = createRouter({
       beforeEnter: (to) => {
         const authStore = useAuthStore()
         if (authStore.isAuthenticated) {
-          return { name: 'board-detail', params: { id: to.params.id }, query: to.query, hash: to.hash }
+          return {
+            name: 'board-detail',
+            params: { id: to.params.id },
+            query: to.query,
+            hash: to.hash,
+          }
         }
       },
     },
@@ -167,7 +172,10 @@ const router = createRouter({
         {
           path: 'issues/received',
           name: 'received-issues',
-          component: () => import('@/views/issues/ReceivedIssues.vue'),
+          component: resolveUiView(
+            () => import('@/v2/views/issues/PvReceivedIssuesView.vue'),
+            () => import('@/views/issues/ReceivedIssues.vue'),
+          ),
           // 🔴 **ไม่ใส่ `requiresPermission`** โดยเจตนา — `students.permissions` เป็น snapshot
           //    ที่ไม่มีอะไร re-sync ⇒ ผู้มีสิทธิ์จริงแต่ snapshot ตกหล่นจะถูกดีดกลับเงียบ ๆ
           //    ⇒ กรองที่ `useNavItems.segmentsOf()` ซึ่งอ่าน auth store สดแทน (R0.3.3)
@@ -567,7 +575,12 @@ const router = createRouter({
           path: 'admin/special-accounts',
           name: 'special-accounts',
           component: () => import('@/views/admin/SpecialAccounts.vue'),
-          meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more', headerBack: { name: 'home' } },
+          meta: {
+            requiresAuth: true,
+            requiresAdmin: true,
+            navTab: 'more',
+            headerBack: { name: 'home' },
+          },
         },
         {
           // 🖥️ สถานะเซิร์ฟเวอร์ — ดู metric host + **ทุก container บนเครื่อง**

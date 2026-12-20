@@ -9,11 +9,11 @@
 
 | รายการ | ค่าปัจจุบัน |
 |---|---|
-| **Current Phase** | **Phase 03 · Batch 03-B — เรื่องของฉัน รายละเอียด แก้ไข ยกเลิก ไทม์ไลน์ และความคิดเห็น ตรวจครบแล้ว** |
-| **Next Assigned Task** | **Phase 04 · Batch 04-A** — คิวห้อง รองฝ่าย และประธานระดับ (เรื่องที่รับผิดชอบ) |
-| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · working tree ของ Batch 03-B ต่อจาก Batch 03-A ที่ `9799959` |
-| **Affected Routes** | `/app/issues/mine` (`my-issues`), `/app/me` (`my-activity`), `/app/issues/:id` (`issue-detail`), `/app/issues/:id/edit` (`issue-edit`) ใช้สวิตช์ UI เดิมและ `?ui=legacy` เพื่อเทียบ |
-| **ขอบเขต Working Tree** | แก้เฉพาะ frontend ของการแจ้งเรื่อง ชุดตรวจภาพและ HTTP จำลอง และไฟล์สถานะ รักษางานค้างใน `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` |
+| **Current Phase** | **Phase 04 · Batch 04-A — คิวห้อง รองฝ่าย และประธานระดับ (`พื้นที่ทำงาน → เรื่องที่รับผิดชอบ`) ตรวจครบแล้ว** |
+| **Next Assigned Task** | **Phase 04 · Batch 04-B** — รับเรื่องและตั้งเวลานับถอยหลัง เช็กลิสต์ขั้นตอน ส่งต่อ ปิด ปฏิเสธ เปลี่ยนปลายทาง และอนุมัติขึ้นบอร์ดสาธารณะ |
+| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · ต่อจาก Batch 03-B ที่ `54cb66d` |
+| **Affected Routes** | `/app/issues/received` (`received-issues` + legacy redirect `/issues/received`) และทางกลับจาก `/app/issues/:id?from=received` ใช้สวิตช์ UI เดิมและ `?ui=legacy` เพื่อเทียบ |
+| **ขอบเขต Working Tree** | แก้เฉพาะ frontend ของคิวรับเรื่อง ชุดตรวจภาพและ HTTP จำลอง และไฟล์สถานะ รักษางานค้างใน `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` ไม่คอมมิตปน |
 | **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ |
 
 ---
@@ -101,9 +101,9 @@
 1. ที่ `768×1024` (`01-student-home-for-me`) มีความต่าง `1 px` จาก `786,432 px` และที่ `390×844` (`46-work-mobile-staff-menu`) มีความต่าง `22 px` จาก `329,160 px` บริเวณขอบโค้ง anti-aliasing ของ SVG โลโก้ภายใต้เลเยอร์โปร่งแสง `dialog::backdrop` โดย **ไม่มีความคลาดเคลื่อนทางเรขาคณิต (`geometryViolations = 0` ทุก selector)**
 2. ในโหมดใช้งานจริง (ไม่เปิด `VITE_UI_FIXTURE=1`) เบราว์เซอร์จะยังคงโหลด Google Fonts `Noto Sans Thai` จาก `index.html` สำหรับเครื่องผู้ใช้ที่ไม่ได้ติดตั้งฟอนต์ไว้ในระบบปฏิบัติการ ขณะที่โหมด `VITE_UI_FIXTURE=1` จะตรึงฟอนต์ระบบตัวเดียวกับชุดจับภาพ Reference ตามกฎ Visual Acceptance ข้อ 1
 
-### งานถัดไปตาม roadmap **Phase 03 · Batch 03-A**
+### งานถัดไปตาม roadmap **Phase 04 · Batch 04-B**
 
-เริ่ม wizard แจ้งเรื่องสามขั้นตาม [roadmap](docs/4-developer-playbook/ui-rewrite/01-implementation-roadmap.md) โดยอ้างอิงผล Batch 02-B ในหัวข้อ 7
+เชื่อมคำสั่งจัดการเคสในหน้ารายละเอียดเรื่อง (`POST /accept`, `PATCH /countdown`, `POST /steps`, `PATCH /steps/{sid}/complete`, `POST /images` ชนิด `progress`, `POST /escalate`, `POST /resolve`, `POST /cancel` สำหรับผู้ดูแลปัดตก, `PATCH /destination`, `POST /approve-to-public`) ตาม [roadmap](docs/4-developer-playbook/ui-rewrite/01-implementation-roadmap.md) โดยอ้างอิงผล Batch 04-A ด้านล่าง
 
 ---
 
@@ -115,6 +115,9 @@
 | 2026-12-20 | **Phase 01** | ✅ DONE | สร้าง branch `feat/ui-rewrite-v2`, แยก CSS scope `html[data-ui="legacy"]` vs `html[data-ui="v2"]`, สร้าง Design Tokens, Icons (4), Primitives (14), Shell (8), Composables (6), Deterministic Fixture Adapter และ Vertical Slice หน้า `วันนี้` (`PvTodayView.vue`), เทียบภาพผ่านทุกเป้าหมาย (`0px` diff บน 6/8 captures, `geomViolations=0` ทุกจอและครบ 12 ความกว้าง Breakpoints) และผ่านครบ 4 ด่าน (`type-check`, `lint`, `test:unit` 847 tests, `build`) |
 | 2026-12-20 | **Phase 02 · Batch 02-A** | ✅ DONE | Home เรียก API สองชุดและรวมรายการตาม ID, เปิด Pixel SSO และแผ่นค้นหา, ผ่าน 4 ด่านและ geometry ทุกภาพของ Batch 02-A |
 | 2026-12-20 | **Phase 02 · Batch 02-B** | ✅ DONE | ย้ายบอร์ดสี่เส้นทาง เชื่อม API เดิม ผ่านสี่ด่านและตรวจภาพ 33 คู่ ความต่างที่เหลืออยู่ในหัวข้อ 7 |
+| 2026-12-20 | **Phase 03 · Batch 03-A** | ✅ DONE | สร้าง Wizard แจ้งเรื่อง 3 ขั้น (`/app/issues/new`), 9 หมวดย่อย × 3 ปลายทาง, แนบรูปหลักฐาน + retry รายรูป และ dirty guard 3 ชั้น |
+| 2026-12-20 | **Phase 03 · Batch 03-B** | ✅ DONE | ย้ายหน้าเรื่องของฉัน รายละเอียดเรื่อง แก้ไข ยกเลิก ไทม์ไลน์ และความคิดเห็น (`919` tests ผ่านครบ 4 ด่าน) |
+| 2026-12-20 | **Phase 04 · Batch 04-A** | ✅ DONE | ย้ายหน้า `พื้นที่ทำงาน → เรื่องที่รับผิดชอบ` (`/app/issues/received`) รองรับคิวห้อง รอง 4 ฝ่าย ประธานระดับ ครู และสภา/แอดมิน (`941` tests ผ่านครบ 4 ด่าน, `geomViolations=0` ทุกภาพของ targets 27–29) |
 
 ---
 
@@ -387,3 +390,84 @@ node reports/ui_rewrite_visual/compare-visual.mjs --base-url=http://127.0.0.1:51
 - ไม่มีการแก้ backend, ไม่เขียนทับภาพ reference และไม่ลบ/ย้ายงานค้าง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs`
 
 งานถัดไปคือ **Phase 04 · Batch 04-A** คิวห้อง รองฝ่าย และประธานระดับ (`/app/issues/received`) พร้อมรับเรื่อง ตั้งเวลา ขั้นตอน ส่งต่อ ปิด/ปฏิเสธ และตรวจขอบเขตผู้กระทำกับ handoff
+
+---
+
+## Phase 04 · Batch 04-A — Work Queues: Room, Deputy & Grade Queues
+
+ทำงานบน `feat/ui-rewrite-v2` ต่อจาก `54cb66d` (Batch 03-B) โดยไม่แตะ backend รักษางานค้าง `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` ไว้ตามเดิมครบถ้วน หน้าใหม่ทั้งหมดอยู่ใต้ `frontend/src/v2/**` ไม่ import หรือ wrap คอมโพเนนต์ภาพ legacy ไม่ใช้ `Swal` และสลับเทียบด้วย `?ui=legacy` ได้ใน dev/test
+
+### ไฟล์ที่สร้างและแก้จริง
+
+| ไฟล์ | งาน |
+|---|---|
+| `frontend/src/v2/views/issues/receivedQueue.ts` *(ไฟล์ใหม่)* | ตรรกะคิวรับเรื่องแบบบริสุทธิ์: คำนวณหมวดหน้าที่เริ่มต้นของรอง 4 ฝ่าย (`vice_*`) และ `responsibilities` (`level_vice_president` / `council_member`), ป้ายขอบเขตตามบทบาทจริง, การแปลง/คัดกรอง query บน URL แบบ fail-closed (`levels` ไม่เกินระดับผู้ใช้), การสร้างพารามิเตอร์ `GET /api/issues?received=true` และตารางความจริงของสถานะหน้าจอ (`error`, `loading`, `unsupported-due`, `empty-filtered`, `empty`, `ready`) |
+| `frontend/src/v2/views/issues/PvReceivedIssuesView.vue` *(ไฟล์ใหม่)* | หน้า `พื้นที่ทำงาน → เรื่องที่รับผิดชอบ` (`/app/issues/received`): ป้ายขอบเขตงาน, บัตรตัวเลข 4 ช่อง (`ทั้งหมด`, `รอรับ`, `กำลังทำ`, `ใกล้ครบ / เกิน`) + สลับดู `จบแล้ว`, ช่องค้นหา `q` (debounce 300ms + Enter), ตัวกรองหมวดหลัก/หมวดย่อย/หน้าที่ และแผ่นตัวกรองระดับพีระมิด `levels`/สถานะย่อย/การเรียง, ตารางเดสก์ท็อป (`>=761px`) และการ์ด 2 บรรทัดบนมือถือ (`<=760px`), แบ่งหน้า และลิงก์ไป `/app/issues/:id` |
+| `frontend/src/v2/views/issues/issueAccess.ts`, `PvIssueDetailView.vue` | เพิ่ม `canAcceptIssue` (ห้ามรับเรื่องที่ตนเองเป็นผู้แจ้ง `reporter_id === actor.id` และตรวจขอบเขตห้อง/ระดับชั้น/ครู/สภา/แอดมินตรงตาม `issue_service.accept_issue`), `buildQueueDetailQuery` / `selectQueueBackQuery` และการกลับจากรายละเอียดเรื่องสู่ `/app/issues/received` พร้อมคงตัวกรองเดิมโดยไม่ปนสิทธิ์ผู้แจ้งกับผู้รับงาน |
+| `frontend/src/v2/composables/useWorkMode.ts`, `usePvNav.ts`, `frontend/src/v2/shell/PvAppShell.vue` | ซิงก์ `RECEIVER_ROLES` ให้ครบทั้ง 12 บทบาทผู้รับงานตาม `config/roles.json`, แสดงข้อความขอบเขตงานจริงในแถบซ้ายและแถบมือถือของพื้นที่ทำงาน และคงโหมด `พื้นที่ทำงาน (queue)` เมื่อเปิด `/app/issues/:id?from=received` |
+| `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts` | ผูก `received-issues` (`/app/issues/received`) ผ่าน `resolveUiView`, เพิ่มใน `V2_READY_ROUTES` และ `syncInitialUiMode()` พร้อมคง legacy redirect `/issues/received` เดิม |
+| `frontend/src/v2/fixtures/receivedQueueReference.ts` *(ไฟล์ใหม่)*, `referenceAdapter.ts`, `issueReference.ts` | ชุดข้อมูล deterministic ของคิวห้อง (`#room`), รองฝ่ายปฏิคม (`#deputy`) และประธานระดับ (`#grade`) พร้อมตรึงเวลา `FIXTURE_QUEUE_NOW_MS` สำหรับ `VITE_UI_FIXTURE=1` เท่านั้น (ตัดทิ้ง 100% ใน production build) |
+| `frontend/src/__tests__/v2Batch04A.spec.ts` *(ไฟล์ใหม่)*, `v2Phase01.spec.ts`, `v2Batch03B.spec.ts` | เพิ่มเทสต์ Batch 04-A จำนวน 22 รายการ และอัปเดตการตรวจ transitive import graph + สถานะ `received-issues` ในชุดเทสต์เดิม |
+| `reports/ui_rewrite_visual/targets.json`, `reports/ui_rewrite_visual/check-batch-04-a.mjs` *(ไฟล์ใหม่)* | ผูก `appRoute`/`appWait` ของเป้าหมาย `27`, `28`, `29` (และเพิ่ม `appWait` ให้ `10`, `20` รอโหลด chunk นิ่ง) พร้อมสคริปต์ตรวจภาพและ Breakpoint แยกสำหรับ Batch 04-A |
+
+### สัญญา API, ข้อค้นพบ Plan-vs-Code และสิทธิ์ที่ตรวจ
+
+- อ่านและเทียบสัญญากับ `backend/routers/issue_router.py`, `backend/services/issue_service.py` (`list_issues`, `user_level`, `accept_issue`, `_can_manage_issue`, `_teacher_scope`), `backend/config/roles.json`, `frontend/src/views/issues/ReceivedIssues.vue`, `04-api-compatibility-matrix.md` และ `05-permission-matrix.md`
+- **ความสอดคล้องของพารามิเตอร์ `GET /api/issues?received=true`:**
+  - สถานะเริ่มต้นซ่อนเรื่องที่จบแล้วโดยส่ง `status=pending,in_progress,escalated` เหมือน legacy `ReceivedIssues.vue`
+  - บัตร `ทั้งหมด` (ยังไม่เสร็จ) อ่านยอดจาก `res.total` ของ `status=pending,in_progress,escalated`; บัตร `รอรับ` อ่านจาก `res.total` ของ `status=pending,escalated` (ใน state machine ของ backend เรื่องที่เปิดอยู่และยังไม่มีผู้รับคือ `pending` กับ `escalated` เท่านั้น); บัตร `กำลังทำ` อ่านจาก `res.total` ของ `status=in_progress`; ปุ่ม `จบแล้ว (N)` อ่านจาก `res.total` ของ `status=resolved,rejected,cancelled`
+  - ยอดตัวเลขทั้งหมดมาจาก `IssueListResponse.total` ของ API เท่านั้น (ยิง `limit=1` เฉพาะกลุ่มสถานะที่ยังไม่ได้โหลดในขอบเขตตัวกรองเดียวกัน และไม่ยิงซ้ำเมื่อเปลี่ยนหน้าหรือสลับบัตรสถานะ) **ไม่มีการคำนวณยอดจาก `items.length` ของหน้าปัจจุบัน และมียอดคำขอ `GET /api/issues/{id}` รายการ์ดเป็น `0`**
+- **ข้อค้นพบ Plan-vs-Code ของบัตร `ใกล้ครบ / เกิน` (ตามกฎ repo ข้อ 8, 9 และ 11):**
+  - ตรวจสอบ `backend/services/issue_service.py:1152-1174` และ `backend/routers/issue_router.py:93-105` พบว่า `GET /api/issues` ไม่ได้ `JOIN issue_countdowns` ในรายการ (`item.countdown` เป็น `null` เสมอใน list response) และไม่มี query parameter กรองเรื่องใกล้ครบกำหนดหรือเกินกำหนด (ขณะที่ `GET /api/dashboard/summary` ต้องใช้สิทธิ์ `VIEW_DASHBOARD` ซึ่งหัวหน้าห้อง/รองฝ่าย/ประธานระดับไม่มี และไม่ได้กรองตาม `received=true`)
+  - เพื่อไม่แก้ backend ไม่ยิง N+1 ต่อการ์ด และไม่โกหกผู้ใช้ว่าเป็น `0` ในโหมดใช้งานจริง บัตร `ใกล้ครบ / เกิน` จึงแสดง `—` และเมื่อผู้ใช้กดเลือก (`?metric=due`) จะแสดงข้อความแจ้งอย่างตรงไปตรงมาว่ารายการคิวยังไม่รองรับการกรองตามวันครบกำหนดจากเซิร์ฟเวอร์ พร้อมปุ่มสลับไปดู `กำลังทำ` (`status=in_progress`) ทันที ส่วนโหมด `VITE_UI_FIXTURE=1` ใช้ข้อมูลจำลองที่มี `countdown` ตรึงเวลาเพื่อให้เทียบภาพต้นแบบ targets `27`–`29` ได้ตรงพิกเซล
+- **ขอบเขตบทบาทและสิทธิ์ผู้กระทำ:**
+  - รองหัวหน้าห้อง 4 ฝ่าย (`vice_academic`, `vice_discipline`, `vice_activity`, `vice_reception`) และผู้มี `responsibilities` (`level_vice_president`, `council_member`) กรอง `category` ตามหมวดหน้าที่เป็นค่าเริ่มต้น และสลับดูทุกหมวดในห้อง/ระดับของตนได้ (`?duty=all`) โดยให้เกียรติ URL เมื่อเปิดมาจากลิงก์ที่ระบุ `status`/`levels`/`main_category`/`category`
+  - ตัวกรองระดับพีระมิด `levels` เปิดเฉพาะผู้ที่มีระดับเลือกได้มากกว่า 1 ระดับ (`level` → `[room, level]`, `council` → `[room, level, council]`) และตัดค่าระดับใน URL ที่สูงกว่าสิทธิ์ทิ้งแบบ fail-closed เสมอ ส่วนครูทั่วไป (`teacher`) ใช้ขอบเขต `staff_level` จากเซิร์ฟเวอร์โดยตรง
+  - เรื่องที่ผู้ใช้เป็นผู้แจ้งเอง (`issue.reporter_id === authStore.user?.id`) แสดงป้ายกำกับ `เรื่องที่คุณแจ้งเอง` ในแถวคิว ซ่อนสิทธิ์รับเรื่องเสมอใน `canAcceptIssue` และไม่มีปุ่มรับเรื่องใน DOM ทั้งในหน้าคิวและหน้ารายละเอียด (คำสั่ง mutation รับเรื่อง/ตั้งเวลา/ขั้นตอน/ส่งต่อ/ปิด/ปฏิเสธ/เปลี่ยนปลายทาง/อนุมัติขึ้นบอร์ดทั้งหมดแยกไว้ใน Batch 04-B ตามขอบเขตงาน)
+
+### ผลด่านตรวจและชุดเทสต์
+
+| คำสั่งจาก `frontend/` | ผลลัพธ์ |
+|---|---|
+| `npm run type-check` | **PASS** (`vue-tsc --build` — 0 errors, strict TypeScript ไร้ `any`) |
+| `npm run lint` | **PASS** (`oxlint` 0 warnings/0 errors · `eslint` PASS · `lint:colors` 321 ไฟล์ PASS · `lint:palette` 319 ไฟล์ PASS) |
+| `CI=1 npm run test:unit` | **PASS** (**57/57 test files, 941/941 tests passed** — ตรงกับ `npx vitest list` = `941` รายการพอดี ไม่มี skip/xfail; เพิ่ม `v2Batch04A.spec.ts` 22 รายการ) |
+| `npm run build` | **PASS** (`dist/` สร้างสำเร็จใน 10.90s และสแกนไฟล์ใน `frontend/dist/` 504 ไฟล์กับตัวระบุ fixture 18 รายการ พบ **0 hits**) |
+
+- **Fail-First / Mutation Check:** ทดลองถอดเงื่อนไข `if (isIssueReporter(issue, actor)) return false` ใน `issueAccess.ts` ชั่วคราวแล้วรัน `v2Batch04A.spec.ts` เทสต์ล้มทันทีตามคาด และผ่านครบหลังคืนโค้ดกลับ ดู [mutation.log](reports/screenshot_capture/out/ui-rewrite/batch-04-a/mutation.log)
+- หลักฐานบันทึกการรันอยู่ใน [frontend-gates.log](reports/screenshot_capture/out/ui-rewrite/batch-04-a/frontend-gates.log), [unit-collection.log](reports/screenshot_capture/out/ui-rewrite/batch-04-a/unit-collection.log), [fixture-scan.log](reports/screenshot_capture/out/ui-rewrite/batch-04-a/fixture-scan.log) และ [browser-production.log](reports/screenshot_capture/out/ui-rewrite/batch-04-a/browser-production.log)
+
+### ภาพเทียบและค่า Geometry ที่เหลือ
+
+ใช้ภาพต้นแบบคงที่ใน [reference](reports/screenshot_capture/out/ui-rewrite/reference/) (ยืนยัน SHA-256 ครบ 141 PNG ก่อนและหลังรัน `113ffb325a41…` ไม่มีการแก้ไข) ภาพจริงอยู่ที่ [actual](reports/screenshot_capture/out/ui-rewrite/batch-04-a/actual/) ภาพเทียบข้างกัน (`--sbs.png`) และภาพผลต่าง (`--diff.png`) อยู่ที่ [diff](reports/screenshot_capture/out/ui-rewrite/batch-04-a/diff/) รายงานพิกัดอยู่ใน [comparison-report.json](reports/screenshot_capture/out/ui-rewrite/batch-04-a/comparison-report.json) พร้อมไฟล์แยกรายเป้าหมาย `comparison-<target>.json` โดยไม่มีการ mask ภาพใด ๆ
+
+| เป้าหมาย | Viewport | Pixel Diff | Geometry เกิน 2 CSS px |
+|---|---|---:|---:|
+| `27-work-room-queue` (`#room`) | `mobile` (`390×844`) | **0 px** | **0** |
+| `27-work-room-queue` (`#room`) | `smallMobile` (`320×740`) | **0 px** | **0** |
+| `27-work-room-queue` (`#room`) | `tablet` (`768×1024`) | **46 px** | **0** |
+| `27-work-room-queue` (`#room`) | `desktop` (`1366×768`) | **3,391 px** | **0** |
+| `27-work-room-queue` (`#room`) | `shortDesktop` (`1366×650`) | **3,391 px** | **0** |
+| `28-work-deputy-queue` (`#deputy`) | `mobile` (`390×844`) | **16 px** | **0** |
+| `28-work-deputy-queue` (`#deputy`) | `desktop` (`1366×768`) | **4,445 px** | **0** |
+| `29-work-grade-queue` (`#grade`) | `mobile` (`390×844`) | **16 px** | **0** |
+| `29-work-grade-queue` (`#grade`) | `desktop` (`1366×768`) | **3,391 px** | **0** |
+| `10-student-me-issues` *(Regression 03-B)* | `mobile` / `desktop` | `38,017` / `36,293 px` *(เท่ากับ 03-B)* | **0** |
+| `11-student-me-saved-empty` *(Regression 03-B)* | `mobile` / `desktop` | `11,509` / `11,482 px` *(เท่ากับ 03-B)* | **0** |
+| `20-sheet-ticket-student-own` *(Regression 03-B)* | `mobile` / `desktop` | `26,453` / `34,491 px` *(เท่ากับ 03-B)* | **0** |
+| `46-work-mobile-staff-menu` *(Regression 01)* | `mobile` (`390×844`) | `22 px` *(เท่ากับ 01)* | **0** |
+
+- **ค่า Geometry ที่เหลือ:** **0 selector เกินเกณฑ์ 2 CSS px ในทุกภาพและทุกขนาดจอ (`geometryViolations = 0` ทั้ง 16 ภาพ)** โดยทุก selector หลักของคิว (`.work .frame.body`, `.staffMobile`, `.metricrow`, `.metric`, `.queueTools`, `.tr`) ตรงพิกัดต้นแบบทั้งหมด
+- **คำอธิบายความต่างระดับพิกเซลที่เหลือบน Desktop (`3,391` / `4,445 px`):** พื้นที่คอลัมน์เนื้อหา `#main` ทั้งหมด (หัวหน้า ป้ายขอบเขต บัตรตัวเลข ช่องค้นหา ตาราง แถวรายการ ป้ายสถานะ เวลา และส่วนท้าย) มีผลต่าง **0 px**; พิกเซลที่ต่างอยู่ในรางซ้าย `<aside id="left">` เท่านั้น เนื่องจาก `PvWorkNav` ตัดปุ่มจำลอง `สลับบทบาท` ออกตามข้อกำหนดห้ามมีปุ่มสลับบทบาทจำลอง ทำให้ข้อความหมายเหตุท้ายรางซ้ายขยับขึ้น 1 แถว ส่วนบนมือถือ (`28`, `29` ที่ `16 px` และ `27` แท็บเล็ตที่ `46 px`) เป็น subpixel anti-aliasing บนเส้นโค้ง SVG ของอวตาร/โลโก้เท่านั้น
+- **การตรวจสองฝั่งของ CSS Breakpoints ครบ 16 ความกว้าง** (`320`, `365/366`, `390`, `480/481`, `760/761`, `768`, `945/946`, `1080/1081`, `1100/1101`, `1366`): ยืนยันการสลับการ์ด 2 บรรทัด (`<=760px`) ↔ ตาราง 5 คอลัมน์ (`>=761px`), แถบ `เมนูงาน` (`<=945px`) ↔ รางซ้าย `PvWorkNav` + ป้าย `.scope.desk` (`>=946px`), และการซ่อน/แสดง `.metric .badge` (`<=1100px` / `>=1101px`) โดยไม่มีการล้นแนวนอนและไม่โหลดโมดูลภาพ legacy แม้แต่ไฟล์เดียว ดู [responsive-breakpoints.json](reports/screenshot_capture/out/ui-rewrite/batch-04-a/responsive-breakpoints.json)
+
+### ขอบเขตสภาพแวดล้อมที่ใช้ตรวจสอบ (ความโปร่งใสของหลักฐาน)
+
+- **ตรวจจากซอร์สโค้ดจริงใน Repo:** อ่านสัญญา HTTP schema, SQL query ของ `list_issues`, กฎพีระมิด/ขอบเขตผู้รับ และ `config/roles.json` ของ backend ร่วมกับ router/stores/types ของ frontend และรัน Vite production build (`dist/`) จริง
+- **ใช้ข้อมูล Fixture (`VITE_UI_FIXTURE=1`):** ใช้สำหรับการเทียบภาพพิกเซลและวัดเรขาคณิตกับ `PIRIvoice-Lite.html` (`check-batch-04-a.mjs`) และการตรวจคลิกข้ามหน้าคิว ↔ รายละเอียด ↔ wizard ในโหมดเทียบต้นแบบ
+- **ใช้ HTTP Responses จำลอง (Mocked Service / Route Interception):** ใช้ในชุด Vitest (`v2Batch04A.spec.ts` 22 รายการ) และในการรัน Chromium จริงบนทั้ง `vite preview` (production bundle ที่ปิด fixture) และ `vite dev` (โหมดข้อมูลสด + สลับ `?ui=legacy`) เพื่อตรวจ query string `GET /api/issues?received=true`, ยอดรวมจาก `res.total`, legacy redirect `/issues/received` และการไม่เกิดคำขอรายแถว (`browser-production.log`)
+- **สิ่งที่ยังไม่ได้รันบนระบบจริง:** ยังไม่ได้รันเชื่อมต่อฐานข้อมูล PostgreSQL จริง หรือทดสอบด้วยบัญชีจริงบนเซิร์ฟเวอร์ staging / production
+
+### งานถัดไป
+
+**Phase 04 · Batch 04-B** — เชื่อมคำสั่งปฏิบัติการของผู้รับงานและสภานักเรียนในหน้ารายละเอียดเรื่อง (`PvIssueDetailView` และแผ่นคำสั่งย่อย): รับเรื่องพร้อมตั้งเวลานับถอยหลัง (`POST /accept`, ค่าเริ่ม 3 วัน), ปรับเวลานับถอยหลัง (`PATCH /countdown`), เพิ่มและติ๊กเสร็จขั้นตอนแบบทางเดียว (`POST /steps`, `PATCH /steps/{sid}/complete`) + อัปโหลดรูปความคืบหน้า `progress` สูงสุด 3 รูป, ส่งต่อตามพีระมิด `room → level → council` (`POST /escalate`), ปิดเรื่อง (`POST /resolve`), ปฏิเสธเรื่องพร้อมบังคับกรอกเหตุผล (`POST /cancel`), เปลี่ยนปลายทาง (`PATCH /destination`), และอนุมัติคำขอขึ้นบอร์ดสาธารณะตามพฤติกรรมจริงของ Backend (`POST /approve-to-public`) พร้อมเทียบภาพเป้าหมาย `30`–`33`

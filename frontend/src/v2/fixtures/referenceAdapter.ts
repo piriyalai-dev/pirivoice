@@ -95,7 +95,62 @@ const PRESIDENT_WORK_AREAS: NavWorkAreaItem[] = [
   { key: 'help', label: 'คู่มือการทำงาน', icon: 'book', to: '/app/playbooks' },
 ]
 
-export function getFixtureIdentity(workArea: PvWorkAreaKey | null): FixtureIdentitySnapshot {
+const ROOM_WORK_AREAS: NavWorkAreaItem[] = [
+  { key: 'queue', label: 'เรื่องที่รับผิดชอบ', icon: 'job', to: '/app/issues/received' },
+  { key: 'help', label: 'คู่มือการทำงาน', icon: 'book', to: '/app/playbooks' },
+]
+
+const GRADE_WORK_AREAS: NavWorkAreaItem[] = [
+  {
+    key: 'queue',
+    label: 'เรื่องที่รับผิดชอบ',
+    icon: 'job',
+    to: '/app/issues/received?fixture=grade',
+  },
+  { key: 'dash', label: 'ภาพรวม', icon: 'vote', to: '/app/dashboard' },
+  { key: 'help', label: 'คู่มือการทำงาน', icon: 'book', to: '/app/playbooks' },
+]
+
+export function getFixtureIdentity(
+  workArea: PvWorkAreaKey | null,
+  fixtureVariant?: string,
+): FixtureIdentitySnapshot {
+  if (workArea === 'queue') {
+    if (fixtureVariant === 'deputy') {
+      return {
+        roleLabel: 'รองหัวหน้าห้อง',
+        displayName: 'นนท์',
+        scopeSubtitle: 'ม.4/1 · ฝ่ายปฏิคม',
+        avatarVariant: 2,
+        hasWorkAccess: true,
+        unreadCount: 3,
+        queueUnassignedCount: 1,
+        workAreas: ROOM_WORK_AREAS,
+      }
+    }
+    if (fixtureVariant === 'grade') {
+      return {
+        roleLabel: 'ประธานระดับ',
+        displayName: 'พลอย',
+        scopeSubtitle: 'ม.4 · เรื่องที่ส่งต่อมาจากห้อง',
+        avatarVariant: 3,
+        hasWorkAccess: true,
+        unreadCount: 3,
+        queueUnassignedCount: 1,
+        workAreas: GRADE_WORK_AREAS,
+      }
+    }
+    return {
+      roleLabel: 'หัวหน้าห้อง',
+      displayName: 'มิ้นท์',
+      scopeSubtitle: 'ม.4/1 · เรื่องในห้อง',
+      avatarVariant: 1,
+      hasWorkAccess: true,
+      unreadCount: 4,
+      queueUnassignedCount: 2,
+      workAreas: ROOM_WORK_AREAS,
+    }
+  }
   if (workArea !== null) {
     return {
       roleLabel: 'ประธานสภา',

@@ -41,13 +41,17 @@ const railPlans = computed(() =>
 )
 const activeStudentTab = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1' && route.name === 'board-detail'
-    ? 'today' : nav.activeStudentTab.value,
+    ? 'today'
+    : nav.activeStudentTab.value,
 )
 const isFullscreen = computed(() => route.meta.fullscreen === true || route.name === 'new-issue')
 
 const fixtureIdentity = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode
-    ? getFixtureIdentity(nav.activeWorkArea.value)
+    ? getFixtureIdentity(
+        nav.activeWorkArea.value,
+        typeof route.query.fixture === 'string' ? route.query.fixture : undefined,
+      )
     : null,
 )
 
@@ -90,7 +94,7 @@ const displayName = computed(() =>
 )
 
 const scopeSubtitle = computed(() =>
-  fixtureIdentity.value ? fixtureIdentity.value.scopeSubtitle : nav.identity.roleLine.value,
+  fixtureIdentity.value ? fixtureIdentity.value.scopeSubtitle : nav.workScopeSubtitle.value,
 )
 
 const avatarUrl = computed(() => (fixtureIdentity.value ? null : nav.identity.avatarUrl.value))

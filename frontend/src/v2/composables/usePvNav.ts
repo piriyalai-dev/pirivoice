@@ -9,6 +9,7 @@ import {
   useWorkMode,
   type PvWorkAreaKey,
 } from '@/v2/composables/useWorkMode'
+import { resolveQueueScopeLabels } from '@/v2/views/issues/receivedQueue'
 
 export interface PvStudentNavItem {
   key: 'today' | 'talk' | 'events' | 'me'
@@ -49,10 +50,17 @@ const RECEIVER_ROLES = new Set([
   'class_president',
   'deputy_leader',
   'class_vice_president',
+  'vice_academic',
+  'vice_discipline',
+  'vice_activity',
+  'vice_reception',
   'level_president',
   'level_vice_president',
   'council_member',
   'council_president',
+  'teacher_council',
+  'teacher',
+  'admin',
 ])
 
 /**
@@ -95,8 +103,16 @@ export function usePvNav() {
   const hasWorkAccess = computed(() => permittedWorkAreas.value.length > 0)
 
   const activeWorkArea = computed<PvWorkAreaKey | null>(() =>
-    resolveWorkAreaForRoute(route.name, route.hash),
+    resolveWorkAreaForRoute(route.name, route.hash, route.query as Record<string, unknown>),
   )
+
+  const workScopeSubtitle = computed(() => {
+    const { navScopeSubtitle } = resolveQueueScopeLabels({
+      roles: authStore.roles,
+      isAdmin: authStore.isAdmin,
+    })
+    return navScopeSubtitle !== 'ไม่มีขอบเขตรับเรื่อง' ? navScopeSubtitle : identity.roleLine.value
+  })
 
   const activeStudentTab = computed<PvStudentNavItem['key']>(() => {
     const name = typeof route.name === 'string' ? route.name : ''
@@ -115,9 +131,7 @@ export function usePvNav() {
     return 'today'
   })
 
-  const canManageAnnouncements = computed(() =>
-    authStore.hasPermission('MANAGE_ANNOUNCEMENTS'),
-  )
+  const canManageAnnouncements = computed(() => authStore.hasPermission('MANAGE_ANNOUNCEMENTS'))
 
   async function enterWorkMode() {
     const first = permittedWorkAreas.value[0]
@@ -153,6 +167,7 @@ export function usePvNav() {
     permittedWorkAreas,
     hasWorkAccess,
     activeWorkArea,
+    workScopeSubtitle,
     activeStudentTab,
     canManageAnnouncements,
     identity,

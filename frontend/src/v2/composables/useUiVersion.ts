@@ -10,8 +10,18 @@ export const UI_VERSION_STORAGE_KEY = 'piri_ui_version'
  * (ในโหมดทดสอบภาพ `VITE_UI_FIXTURE=1` เปิด `dashboard` สำหรับตรวจแผ่น `#staff-menu` ของ `PvWorkNav`)
  */
 const V2_READY_ROUTES = new Set([
-  'home', 'sso-pixel', 'boards', 'board-new', 'board-detail', 'public-board-detail', 'new-issue',
-  'my-issues', 'my-activity', 'issue-detail', 'issue-edit',
+  'home',
+  'sso-pixel',
+  'boards',
+  'board-new',
+  'board-detail',
+  'public-board-detail',
+  'new-issue',
+  'my-issues',
+  'my-activity',
+  'issue-detail',
+  'issue-edit',
+  'received-issues',
 ])
 if (import.meta.env.VITE_UI_FIXTURE === '1') V2_READY_ROUTES.add('dashboard')
 
@@ -92,7 +102,14 @@ export function syncInitialUiMode(): UiVersion {
     path === '/app' ||
     path === '/app/home' ||
     path === '/app/sso/pixel' ||
+    path === '/app/me' ||
     path === '/app/issues/new' ||
+    path === '/issues/new' ||
+    path === '/app/issues/mine' ||
+    path === '/issues/mine' ||
+    path === '/app/issues/received' ||
+    path === '/issues/received' ||
+    /^\/(?:app\/)?issues\/\d+(?:\/edit)?$/.test(path) ||
     path === '/app/boards' ||
     (/^\/(?:app\/)?boards\/[^/]+$/.test(path) && !path.endsWith('/reports')) ||
     (import.meta.env.VITE_UI_FIXTURE === '1' && path === '/app/dashboard')

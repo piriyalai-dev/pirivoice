@@ -49,10 +49,19 @@ export function syncBodyWorkClass(isWork: boolean): void {
 export function resolveWorkAreaForRoute(
   routeName: string | symbol | null | undefined,
   routeHash?: string,
+  routeQuery?: Record<string, unknown>,
 ): PvWorkAreaKey | null {
   if (typeof routeName !== 'string') return null
   if (routeName === 'settings' && routeHash === '#quiet-hours') {
     return 'prefs'
+  }
+  if (
+    (routeName === 'issue-detail' || routeName === 'issue-edit') &&
+    routeQuery &&
+    Object.prototype.hasOwnProperty.call(routeQuery, 'from') &&
+    routeQuery.from === 'received'
+  ) {
+    return 'queue'
   }
   if ((routeName === 'playbooks' || routeName === 'playbook-reader') && manualWorkMode.value) {
     return 'help'

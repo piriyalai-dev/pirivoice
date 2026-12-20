@@ -80,6 +80,7 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
       'v2/views/boards/PvBoardsView.vue',
       'v2/views/boards/PvBoardDetailView.vue',
       'v2/views/boards/PvBoardNewView.vue',
+      'v2/views/issues/PvReceivedIssuesView.vue',
     ].map((source) => path.join(root, source))
     while (pending.length) {
       const file = pending.pop()!
@@ -131,8 +132,9 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
     expect(modeBackToV2).toBe('v2')
     expect(document.documentElement.dataset.ui).toBe('v2')
 
-    // หน้าอื่นที่ยังไม่ย้ายใน Phase 01 ต้องตกไปใช้ legacy theme โดยอัตโนมัติ
-    expect(resolveEffectiveUi('received-issues', undefined)).toBe('legacy')
+    // หน้าคิวรับเรื่องที่ย้ายใน Phase 04-A เป็น v2 แล้ว ส่วนหน้าที่ยังไม่ย้ายตกไปใช้ legacy theme โดยอัตโนมัติ
+    expect(resolveEffectiveUi('received-issues', undefined)).toBe('v2')
+    expect(resolveEffectiveUi('orphaned-assignments', undefined)).toBe('legacy')
   })
 
   it('PvStudentNav จัดลำดับปุ่ม "สร้าง" ไว้ตรงกลาง (index 2) ที่ <=760px และท้ายสุด (index 4) ที่ >=761px', () => {

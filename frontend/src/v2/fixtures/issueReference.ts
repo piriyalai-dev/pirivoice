@@ -1,6 +1,7 @@
 import type { ActivityResponse } from '@/types/me'
 import type { BookmarkListResponse } from '@/types/bookmark'
 import type { Issue, IssueImagesResponse, IssueListResponse } from '@/types/issue'
+import { FIXTURE_QUEUE_ISSUES } from './receivedQueueReference'
 
 /** ข้อมูลจำลอง deterministic สำหรับ VITE_UI_FIXTURE=1 เท่านั้น — ห้ามใช้ใน production */
 
@@ -108,7 +109,10 @@ export function fixtureIssueList(filter: {
 }
 
 export function fixtureIssue(id: number): Issue | undefined {
-  return FIXTURE_MY_ISSUES.find((item) => item.id === id)
+  return (
+    FIXTURE_MY_ISSUES.find((item) => item.id === id) ??
+    FIXTURE_QUEUE_ISSUES.find((item) => item.id === id)
+  )
 }
 
 export const FIXTURE_ISSUE_IMAGES: IssueImagesResponse = {

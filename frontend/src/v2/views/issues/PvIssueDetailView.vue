@@ -36,7 +36,9 @@ import {
   canCancelIssue,
   canCommentIssue,
   canEditIssue,
+  isFromReceivedQueue,
   selectBackQuery,
+  selectQueueBackQuery,
   shouldWarnRealName,
 } from './issueAccess'
 import { buildIssueTimeline } from './issueTimeline'
@@ -55,10 +57,16 @@ const auth = useAuthStore()
 const notifications = useNotificationsStore()
 const { showToast, toastMessage } = usePvToast()
 
-const FixtureBackground =
+const FixtureMyIssuesBg =
   import.meta.env.VITE_UI_FIXTURE === '1'
     ? defineAsyncComponent(() => import('@/v2/views/me/PvMeHub.vue'))
     : null
+const FixtureQueueBg =
+  import.meta.env.VITE_UI_FIXTURE === '1'
+    ? defineAsyncComponent(() => import('@/v2/views/issues/PvReceivedIssuesView.vue'))
+    : null
+const fromReceived = computed(() => isFromReceivedQueue(route.query as Record<string, unknown>))
+const FixtureBackground = computed(() => (fromReceived.value ? FixtureQueueBg : FixtureMyIssuesBg))
 const id = computed(() => Number(route.params.id))
 const issue = ref<Issue | null>(null)
 const loading = ref(true)
@@ -78,13 +86,17 @@ const editComment = ref<{ id: number; body: string } | null>(null)
 const deleteCommentTarget = ref<IssueComment | null>(null)
 
 const viewer = computed(() => {
-  if (import.meta.env.VITE_UI_FIXTURE === '1') return { id: 21, isAdmin: false }
+  if (import.meta.env.VITE_UI_FIXTURE === '1') {
+    return { id: fromReceived.value ? 11 : 21, isAdmin: false }
+  }
   if (auth.user) return { id: auth.user.id, isAdmin: auth.isAdmin }
   return null
 })
 const closed = computed(() => (issue.value ? !canCommentIssue(issue.value) : true))
 const editable = computed(() => Boolean(issue.value && canEditIssue(issue.value, viewer.value)))
-const cancellable = computed(() => Boolean(issue.value && canCancelIssue(issue.value, viewer.value)))
+const cancellable = computed(() =>
+  Boolean(issue.value && canCancelIssue(issue.value, viewer.value)),
+)
 const warnRealName = computed(() =>
   Boolean(issue.value && shouldWarnRealName(issue.value, viewer.value)),
 )
@@ -93,12 +105,19 @@ const completedSteps = computed(
   () => issue.value?.steps?.filter((step) => step.is_completed).length ?? 0,
 )
 const comments = computed(() => issue.value?.comments ?? [])
-const backQuery = computed(() => selectBackQuery(route.query))
-const commentAsName = computed(() =>
-  auth.user?.full_name || (import.meta.env.VITE_UI_FIXTURE === '1' ? 'ต้นกล้า' : 'ของคุณ'),
+const backQuery = computed(() => selectBackQuery(route.query as Record<string, unknown>))
+const queueReturnQuery = computed(() =>
+  selectQueueBackQuery(route.query as Record<string, unknown>),
+)
+const commentAsName = computed(
+  () => auth.user?.full_name || (import.meta.env.VITE_UI_FIXTURE === '1' ? 'ต้นกล้า' : 'ของคุณ'),
 )
 
 function closeSheet() {
+  if (fromReceived.value) {
+    void router.push({ name: 'received-issues', query: queueReturnQuery.value })
+    return
+  }
   void router.push({ name: 'my-issues', query: backQuery.value })
 }
 
@@ -256,10 +275,18 @@ onMounted(load)
 </script>
 
 <template>
-  <component :is="FixtureBackground" v-if="FixtureBackground" initial-tab="issues" />
+  <component
+    :is="FixtureBackground"
+    v-if="FixtureBackground"
+    v-bind="fromReceived ? {} : { initialTab: 'issues' }"
+  />
   <PvToast :message="toastMessage" />
 
-  <PvSheet :model-value="true" :title="issue ? `เรื่อง #${issue.id}` : 'รายละเอียดเรื่อง'" @update:model-value="!$event && closeSheet()">
+  <PvSheet
+    :model-value="true"
+    :title="issue ? `เรื่อง #${issue.id}` : 'รายละเอียดเรื่อง'"
+    @update:model-value="!$event && closeSheet()"
+  >
     <PvEmpty v-if="loading" mode="loading" message="กำลังโหลดเรื่อง…" />
     <PvEmpty v-else-if="loadError" mode="error" :message="loadError" @retry="load" />
 
@@ -437,7 +464,12 @@ onMounted(load)
     <PvField v-model="cancelReason" kind="area" label="เหตุผล (ไม่บังคับ)" :maxlength="500" />
     <template #footer>
       <PvButton :disabled="cancelling" @click="cancelOpen = false">กลับไป</PvButton>
-      <PvButton variant="primary" :disabled="cancelling" data-testid="confirm-cancel" @click="confirmCancel">
+      <PvButton
+        variant="primary"
+        :disabled="cancelling"
+        data-testid="confirm-cancel"
+        @click="confirmCancel"
+      >
         {{ cancelling ? 'กำลังยกเลิก…' : 'ยกเลิกเรื่อง' }}
       </PvButton>
     </template>
