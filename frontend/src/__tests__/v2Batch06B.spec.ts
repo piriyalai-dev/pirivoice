@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import People from '@/v2/views/admin/PvPeopleView.vue'
 import { manageScope, formFor, studentPatch } from '@/v2/views/admin/people'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import api from '@/services/api'
 
 vi.mock('@/services/api', () => ({
@@ -106,7 +106,9 @@ async function render(name = 'students', admin = false) {
   return w
 }
 it('maps all three routes and fails closed without scope or permission', () => {
-  for (const n of ['students', 'users', 'special-accounts']) expect(isRouteV2Ready(n)).toBe(true)
+  for (const n of ['students', 'users', 'special-accounts']) {
+    expect(appRouter.getRoutes().find((r) => r.name === n)?.components?.default).toBeTruthy()
+  }
   expect(manageScope(false, true, []).mode).toBe('none')
   expect(manageScope(false, false, [leader]).codes).toEqual([])
   expect(manageScope(false, true, [leader]).codes).not.toContain('council_member')

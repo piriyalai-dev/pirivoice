@@ -37,7 +37,7 @@ const TARGETS = ['src']
 const EXT = /\.(vue|ts|js|mjs|css)$/
 /** ตระกูลเขียวทั้งหมด — "สำเร็จ" ต้องมาจาก `ok-*` เท่านั้น */
 const SUCCESS_FAMILY = /\b(?:emerald|green|teal|lime)-\d{2,3}\b/
-/** ไฟล์ที่ยกเว้น: หน้าสาธารณะนอกขอบเขตรอบนี้ (เหตุผลอยู่ในหัวไฟล์) */
+/** ไฟล์ที่ยกเว้น: หน้าสาธารณะ Landing เดิมที่คงไว้ตามคำขอเจ้าของระบบ */
 const EXEMPT = [path.join('src', 'views', 'Landing.vue')]
 
 /**

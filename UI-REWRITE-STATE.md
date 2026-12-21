@@ -9,13 +9,12 @@
 
 | รายการ | ค่าปัจจุบัน |
 |---|---|
-| **Current Phase** | **Phase 07 — Public Landing, Auth, Profile/Password, More, Playbooks & PWA Install Banner (Complete)** |
-| **Next Assigned Task** | **Phase 08** — Independent Full Audit, Legacy Presentation Removal & Release Readiness |
-| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · ต่อจาก Batch 04-A ที่ `6153378` |
-| **Affected Routes** | `/`, `/login`, `/app/sso/logout`, `/app/more`, `/app/profile`, `/app/profile/edit`, `/app/profile/password`, `/app/playbooks`, `/app/playbooks/:id` |
-| **ขอบเขต Working Tree** | frontend, fixture, เทสต์, ชุดเทียบภาพและเอกสารสถานะ แยกจากงานค้าง `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` |
-| **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ | 2026-12-21 | **Phase 06 · Batch 06-C** | ✅ DONE | ย้าย 11 เส้นทางปฏิบัติการโรงเรียน ปีการศึกษา/ภาคเรียน นำเข้า ย้ายห้อง เลื่อนชั้น กระทบยอด ส่งมอบงานค้าง บันทึกการทำงาน และสถานะระบบ (`1,030` tests ผ่านครบ 4 ด่าน, 0 fixture hits) |
-| 2026-12-21 | **Phase 07** | ✅ DONE | ย้าย Public Landing, Login (`safeRedirect` + `mustChangePassword`), ChangePassword, SsoLogout, More, Profile (รองรับบัญชี `special` 404 fallback + `getMyStats` + PWA diagnostic), ProfileEdit (dirty guard 3 ชั้น + อัปโหลดรูป), PlaybooksCatalog, PlaybookReader และ `PvInstallBanner` (`1,040` tests ผ่านครบ 4 ด่าน, 0 fixture hits, ตรวจ `26`, `45` และชุด Inferred 6 หน้า) |
+| **Current Phase** | **Phase 08 — Independent Full Audit, Legacy Presentation Removal & Release Readiness (Complete)** |
+| **Next Assigned Task** | **Owner Review, Staging Verification & Merge to `main`** *(หลัง merge ให้สลับ clone staging `prsc_test/` บน `pirivoice-prod` กลับ `main` แล้วรัน `./pull_all.sh`)* |
+| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · ต่อจาก commit `7af6e13` |
+| **Affected Routes** | ทุกเส้นทางใน `frontend/src/router/index.ts` (v2 โดยตรงทุก route ยกเว้น `/` คง `src/views/Landing.vue` เดิมตามคำขอเจ้าของระบบ) |
+| **ขอบเขต Working Tree** | frontend, เทสต์ยูนิต/คอมโพเนนต์/E2E, ชุดเทียบภาพ Phase 08 และเอกสารปิดงาน แยกจากงานค้าง `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` (0 backend changes) |
+| **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ |
 
 ---
 
@@ -121,8 +120,10 @@
 | 2026-12-20 | **Phase 04 · Batch 04-A** | ✅ DONE | ย้ายหน้า `พื้นที่ทำงาน → เรื่องที่รับผิดชอบ` (`/app/issues/received`) รองรับคิวห้อง รอง 4 ฝ่าย ประธานระดับ ครู และสภา/แอดมิน (`941` tests ผ่านครบ 4 ด่าน, `geomViolations=0` ทุกภาพของ targets 27–29) |
 | 2026-12-21 | **Phase 04 · Batch 04-B** | ✅ DONE | คำสั่งผู้รับงานและสภาในรายละเอียดเรื่อง ตรวจ 23 ภาพและ 34 เทสต์ใหม่ |
 | 2026-12-21 | **Phase 05 · Batch 05-A** | ✅ DONE | ย้ายกิจกรรมนักเรียน (สมัคร/คิวสำรอง/ยกเลิก/บัตร QR) และจัดการกิจกรรม (ร่าง/แก้ไข/เผยแพร่/ยกเลิก/ลบ/กู้คืน/รายชื่อเช็กอินมือ/สแกน QR พร้อม fallback กล้องถูกปฏิเสธ), `983` tests ผ่านครบ 4 ด่าน, ตรวจ 10 ภาพ (`08`, `09`, `21`, `38` `geomViolations=0`) |
-| 2026-12-21 | **Phase 05 · Batch 05-B** | ✅ DONE | ย้ายจัดการประกาศ (สร้าง/ทบทวน/แก้/ปลดระวาง/นำกลับมาใช้/ลบ/กู้คืน + รูปแนบ + แปลงลิงก์), กล่องแจ้งเตือนและกระดิ่ง, ตั้งค่า Push + 5 กลุ่ม (ล็อก `announcement`) และช่วงเงียบ, `989` tests ผ่านครบ 4 ด่าน, ตรวจ 10 ภาพ (`34`, `44` `geomViolations=0`) | 2026-12-21 | **Phase 06 · Batch 06-C** | ✅ DONE | ย้าย 11 เส้นทางปฏิบัติการโรงเรียน ปีการศึกษา/ภาคเรียน นำเข้า ย้ายห้อง เลื่อนชั้น กระทบยอด ส่งมอบงานค้าง บันทึกการทำงาน และสถานะระบบ (`1,030` tests ผ่านครบ 4 ด่าน, 0 fixture hits) |
+| 2026-12-21 | **Phase 05 · Batch 05-B** | ✅ DONE | ย้ายจัดการประกาศ (สร้าง/ทบทวน/แก้/ปลดระวาง/นำกลับมาใช้/ลบ/กู้คืน + รูปแนบ + แปลงลิงก์), กล่องแจ้งเตือนและกระดิ่ง, ตั้งค่า Push + 5 กลุ่ม (ล็อก `announcement`) และช่วงเงียบ, `989` tests ผ่านครบ 4 ด่าน, ตรวจ 10 ภาพ (`34`, `44` `geomViolations=0`) |
+| 2026-12-21 | **Phase 06 · Batch 06-C** | ✅ DONE | ย้าย 11 เส้นทางปฏิบัติการโรงเรียน ปีการศึกษา/ภาคเรียน นำเข้า ย้ายห้อง เลื่อนชั้น กระทบยอด ส่งมอบงานค้าง บันทึกการทำงาน และสถานะระบบ (`1,030` tests ผ่านครบ 4 ด่าน, 0 fixture hits) |
 | 2026-12-21 | **Phase 07** | ✅ DONE | ย้าย Public Landing, Login (`safeRedirect` + `mustChangePassword`), ChangePassword, SsoLogout, More, Profile (รองรับบัญชี `special` 404 fallback + `getMyStats` + PWA diagnostic), ProfileEdit (dirty guard 3 ชั้น + อัปโหลดรูป), PlaybooksCatalog, PlaybookReader และ `PvInstallBanner` (`1,040` tests ผ่านครบ 4 ด่าน, 0 fixture hits, ตรวจ `26`, `45` และชุด Inferred 6 หน้า) |
+| 2026-12-21 | **Phase 08** | ✅ DONE | ถอด legacy presentation (`layouts/`, `components/`, `views/*` ยกเว้น `Landing.vue` เดิมตามคำขอ, `uiSwitch.ts`, `useUiVersion.ts`, `main.css`, `html[data-ui='legacy']`), เปลี่ยนปุ่มรหัสผ่านใน `PvLoginView.vue` เป็นไอคอนตาเปิด/ปิด, แก้ `/docs/` ใน `PvMoreView.vue` ให้เปิดแท็บเดิม, รักษาการ์ด Pixel Stand + ข้อความไร้คำว่า SSO (`7af6e13`), อัปเดต unit/E2E specs, ผ่านครบ 5 ด่าน (`1,019` unit tests + `docs:build`) + Playwright E2E ข้ามบทบาท (`4/4`) + `compare-visual.mjs` ครบ 46 เป้าหมาย (99 ภาพ) และจัดทำรายงานปิดงาน `07-phase-08-audit-and-release-readiness.md` |
 
 ---
 
@@ -705,3 +706,22 @@ node reports/ui_rewrite_visual/compare-visual.mjs --base-url=http://127.0.0.1:51
   - `26-sheet-account-profile`: `#nickname` (`354×48.8` / `486×48.8`) และ `dialog .linkrow` (`354×76.83` / `486×76.83`) ขนาดตรง `dw=0, dh=0`; `dialog[open]` สั้นกว่าต้นแบบ `77.83 px` เพราะตัดแถวจำลองสลับบทบาทออกตามจริง
   - ชุด **Inferred Screens** (`reports/screenshot_capture/out/ui-rewrite/phase-07/inferred/`): จับภาพ `inferred-{landing,login,more,profile-edit,profile-password,playbook-reader}--{mobile,desktop}.png` ครบ 12 ภาพ (0 overflow, 0 legacy visual modules)
 - **ขอบเขตหลักฐาน:** ใช้ข้อมูลสังเคราะห์และ HTTP responses จำลอง ยังไม่มีผลทดสอบกับ API/ฐานข้อมูลจริงบน staging หรือ production
+
+---
+
+## Phase 08 — Independent Full Audit, Legacy Presentation Removal & Release Readiness
+
+- ทำใน working tree ของ `feat/ui-rewrite-v2` ต่อจาก commit `7af6e13` โดยรักษางานค้าง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ไว้ครบถ้วน ไม่แก้ `backend/` และไม่ deploy Production อัตโนมัติ
+- **ถอด Legacy Presentation & Switch:** ลบ `src/layouts/MainLayout.vue`, `src/components/**`, `src/views/**` (39 ไฟล์ — คงเฉพาะ `src/views/Landing.vue` เดิมตามคำขอเจ้าของระบบพร้อม `src/assets/landing.css` แบบ lazy-load และ `data-ui="landing"`), `src/router/uiSwitch.ts`, `src/v2/composables/useUiVersion.ts`, `src/assets/main.css`, `src/composables/{useChartCrosshair,useMediaQuery}.ts`, `src/v2/fixtures/PvFixtureWorkStub.vue` และกฎ `html[data-ui='legacy']` ใน `src/App.vue`
+- **ปรับแต่งและแก้ไขที่ตรวจพบ:**
+  - `PvLoginView.vue` + `PvIcon.vue`: เพิ่มไอคอนเส้น `eye` / `eyeOff` และเปลี่ยนปุ่มแสดง/ซ่อนรหัสผ่านจากข้อความ `"แสดง"`/`"ซ่อน"` เป็นปุ่มไอคอนตาเปิด/ปิดขนาด 44×44 px (`data-testid="toggle-password-visibility"`)
+  - `PvMoreView.vue`: ถอด `:external="true"` ออกจากลิงก์ `/docs/` ให้เปิดในแท็บเดิมตามสัญญา PWA
+  - `PvTodayView.vue`: ปักหมุดการ์ด `"ระบบแปรอักษร (Pixel Stand)"` (`data-testid="today-pixel-card"`) ไว้ด้านบนสุดสำหรับทุกคนโดยไม่ให้ประกาศด่วน กิจกรรม หรือโหวตมาแทรกแทนที่ (รายการทั้งหมดแสดงครบในแท็บด้านล่าง) พร้อมคงข้อความภาษาไทยไร้คำว่า `SSO` ใน `PvPixelInfoSheet.vue` (`7af6e13`)
+- **อัปเดตเทสต์และรายงานปิดงาน:**
+  - อัปเดต `appEmptyRow.spec.ts`, `boardReactions.spec.ts`, `moreRoute.spec.ts`, `schoolSystems.spec.ts`, `userGuideEntry.spec.ts`, `v2Phase01.spec.ts`, `v2Batch02A..06C.spec.ts`, `v2Phase07.spec.ts` และ `frontend/e2e/piri-boards-flow.spec.ts` ให้ชี้ v2 พร้อมเพิ่ม `frontend/e2e/v2-audit-cross-role.spec.ts`
+  - รายงานปิดงานฉบับสมบูรณ์ (Visual Reference/Actual/Diff, API Regression, Class C, คู่มือ Rollback `./rollback.sh <image-tag>` + แผน `git revert` และคำเตือนสลับ staging `prsc_test/` กลับ `main` หลัง merge): [`docs/4-developer-playbook/ui-rewrite/07-phase-08-audit-and-release-readiness.md`](./docs/4-developer-playbook/ui-rewrite/07-phase-08-audit-and-release-readiness.md)
+- **ผลตรวจรอบสุดท้าย:**
+  - `cd frontend && npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build`: **PASS** (`64/64` test files, `1,019/1,019` tests, build `9.27s`) + `npm run docs:build` **PASS** (`19.24s`)
+  - Playwright E2E `v2-audit-cross-role.spec.ts` บน production preview: **4/4 passed** (`14.3s`)
+  - `compare-visual.mjs` ครบ 46 เป้าหมาย (99 captures) ใน `reports/screenshot_capture/out/ui-rewrite/phase-08/`: `18/99` ที่ `0 px diff`, `74/99` ที่ `geomViolations = 0`, อีก `25/99` ตรวจ SBS ยืนยันว่าเป็นความต่างตามสัญญาจริง; ตรวจภาพ `inferred/{landing-restored,login-eye-icon}--desktop.png` ยืนยันด้วยตาแล้ว
+  - ⚠️ **เตือนปฏิบัติการหลัง Merge:** เมื่อ merge `feat/ui-rewrite-v2` เข้า `main` แล้ว ต้องสลับ clone staging `prsc_test/` บน `pirivoice-prod` กลับ branch `main` และรัน `./pull_all.sh` ซ้ำทันที

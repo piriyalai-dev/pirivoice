@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { canOpenSchoolPage } from '@/v2/views/admin/schoolOperations'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import Moves from '@/v2/views/admin/PvMovesView.vue'
 import Handoff from '@/v2/views/admin/PvHandoffView.vue'
 import Promote from '@/v2/views/admin/PvPromoteView.vue'
@@ -70,8 +70,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
   login(true)
 })
-it.each(names)('registers %s in v2 and denies a student before loading', async (name) => {
-  expect(isRouteV2Ready(name)).toBe(true)
+it.each(names)('registers %s in router and denies a student before loading', async (name) => {
+  expect(appRouter.getRoutes().find((r) => r.name === name)?.components?.default).toBeTruthy()
   login(false, [], 'student')
   const router = createRouter({
     history: createMemoryHistory(),

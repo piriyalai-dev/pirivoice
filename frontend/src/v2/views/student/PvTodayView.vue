@@ -321,23 +321,33 @@ const featuredEvent = import.meta.env.VITE_UI_FIXTURE === '1' ? FIXTURE_FEATURED
 
 const topNormalAnnouncement = computed(() => {
   if (isFixtureMode) return announcementsList.value[0]
-  return highlight.value?.kind === 'announcement' && !topUrgentAnnouncement.value
-    ? mapAnnouncement(highlight.value.item)
-    : null
+  return null
 })
 
-const visibleAnnouncements = computed(() =>
-  announcementsList.value.filter(
+const visibleAnnouncements = computed(() => {
+  if (!isFixtureMode) return announcementsList.value
+  return announcementsList.value.filter(
     (a) => a.id !== (topUrgentAnnouncement.value ?? topNormalAnnouncement.value)?.id,
-  ),
-)
+  )
+})
+
+const tabEvents = computed(() => {
+  if (!liveFeed.value) return []
+  const lead = highlight.value?.kind === 'event' ? [highlight.value.item] : []
+  return [...lead, ...liveFeed.value.events]
+})
+
+const tabPolls = computed(() => {
+  if (!liveFeed.value) return []
+  const lead = highlight.value?.kind === 'poll' ? [highlight.value.item] : []
+  return [...lead, ...liveFeed.value.extraPolls]
+})
+
 const hasPersonalItems = computed(
-  () =>
-    activeTab.value === 0 &&
-    Boolean(liveFeed.value?.events.length || liveFeed.value?.extraPolls.length),
+  () => activeTab.value === 0 && Boolean(tabEvents.value.length || tabPolls.value.length),
 )
 const hasPollItems = computed(
-  () => activeTab.value === 3 && Boolean(liveFeed.value?.extraPolls.length),
+  () => activeTab.value === 3 && Boolean(tabPolls.value.length),
 )
 
 function slideIndexOf(postId: number): number {
@@ -458,8 +468,25 @@ async function sharePost(post: FixtureFeedPost) {
 </script>
 
 <template>
+  <!-- โหมดใช้งานจริง: แสดงการ์ด Pixel Stand ด้านบนสุดให้ทุกคนเสมอโดยไม่ให้รายการอื่นมาแทรก -->
   <button
-    v-if="!isLoading && !hasError && topUrgentAnnouncement"
+    v-if="!isFixtureMode"
+    type="button"
+    class="linkrow paper announce"
+    data-testid="today-pixel-card"
+    style="padding: 15px"
+    @click="openPixel"
+  >
+    <span class="badge"><PvIcon name="grid" /></span>
+    <span class="grow">
+      <b>ระบบแปรอักษร (Pixel Stand)</b>
+      <small>กดตรงนี้เพื่อเข้าสู่ระบบพิกเซล</small>
+    </span>
+    <PvIcon name="out" />
+  </button>
+
+  <button
+    v-else-if="!isLoading && !hasError && topUrgentAnnouncement"
     type="button"
     class="linkrow paper announce urgent"
     style="padding: 15px"
@@ -482,39 +509,6 @@ async function sharePost(post: FixtureFeedPost) {
     <h2>{{ pixelHero.title }}</h2>
     <p>{{ pixelHero.subtitle }}</p>
     <span class="go">{{ pixelHero.ctaLabel }} <PvIcon name="out" /></span>
-  </button>
-
-  <PvLinkRow
-    v-else-if="!isLoading && highlight?.kind === 'event'"
-    class="paper"
-    icon="cal"
-    :title="highlight.item.title"
-    subtitle="กิจกรรมใกล้ปิดรับสมัคร"
-    @click="openEvent(highlight.item.id)"
-  />
-
-  <PvLinkRow
-    v-else-if="!isLoading && highlight?.kind === 'poll'"
-    class="paper"
-    icon="vote"
-    :title="highlight.item.title"
-    :subtitle="voteCountLabel(highlight.item.vote_count)"
-    @click="openPostDetail(highlight.item.id)"
-  />
-
-  <button
-    v-else-if="!isLoading && !hasError && !isFixtureMode"
-    type="button"
-    class="linkrow paper announce"
-    style="padding: 15px"
-    @click="openPixel"
-  >
-    <span class="badge"><PvIcon name="grid" /></span>
-    <span class="grow">
-      <b>ระบบแปรอักษร (Pixel Stand)</b>
-      <small>กดตรงนี้เพื่อเข้าสู่ระบบพิกเซล</small>
-    </span>
-    <PvIcon name="out" />
   </button>
 
   <button
@@ -576,7 +570,7 @@ async function sharePost(post: FixtureFeedPost) {
   <!-- แท็บสำหรับฉัน / ล่าสุด / โหวต -->
   <template v-else>
     <PvLinkRow
-      v-for="event in activeTab === 0 ? liveFeed?.events : []"
+      v-for="event in activeTab === 0 ? tabEvents : []"
       :key="`event-${event.id}`"
       class="paper"
       icon="cal"
@@ -587,7 +581,7 @@ async function sharePost(post: FixtureFeedPost) {
       @click="openEvent(event.id)"
     />
     <PvLinkRow
-      v-for="poll in activeTab === 0 || activeTab === 3 ? liveFeed?.extraPolls : []"
+      v-for="poll in activeTab === 0 || activeTab === 3 ? tabPolls : []"
       :key="`poll-${poll.id}`"
       class="paper"
       icon="vote"
@@ -596,12 +590,7 @@ async function sharePost(post: FixtureFeedPost) {
       @click="openPostDetail(poll.id)"
     />
     <PvEmpty
-      v-if="
-        !visiblePosts.length &&
-        !hasPersonalItems &&
-        !hasPollItems &&
-        !((activeTab === 0 || activeTab === 3) && highlight && highlight.kind !== 'announcement')
-      "
+      v-if="!visiblePosts.length && !hasPersonalItems && !hasPollItems"
       message="ยังไม่มีรายการในหมวดนี้"
     />
 

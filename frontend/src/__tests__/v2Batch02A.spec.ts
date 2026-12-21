@@ -8,7 +8,6 @@ import { listPublicEvents } from '@/services/event'
 import { requestPixelTicket } from '@/services/sso'
 import type { HomeSummary } from '@/types/home'
 import type { BoardSummary } from '@/types/board'
-import { applyDocumentUiMode, resolveEffectiveUi } from '@/v2/composables/useUiVersion'
 import PvTodayView from '@/v2/views/student/PvTodayView.vue'
 import PvSearchSheet from '@/v2/shell/PvSearchSheet.vue'
 import PvPixelEmbedView from '@/v2/views/sso/PvPixelEmbedView.vue'
@@ -147,21 +146,38 @@ describe('Phase 02-A', () => {
     view.unmount()
   })
 
-  it('uses one list call and navigates to poll detail from the only poll card', async () => {
+  it('pins Pixel Stand card at the top for everyone, keeps one list call, and navigates to poll detail', async () => {
     const route = await testRouter()
     vi.mocked(getHomeSummary).mockResolvedValue(home({ unvoted_boards: [poll] }))
     vi.mocked(listBoards).mockResolvedValue(boards([board]))
     const view = mount(PvTodayView, { global: { plugins: [route] } })
     await flushPromises()
-    expect(view.findAll('.linkrow').map((row) => row.get('b').text())).toEqual([poll.title])
+    const rows = view.findAll('.linkrow')
+    expect(rows.map((row) => row.get('b').text())).toEqual([
+      'ระบบแปรอักษร (Pixel Stand)',
+      poll.title,
+    ])
     expect(view.find('.post').exists()).toBe(false)
-    await view.get('.linkrow').trigger('click')
+    await rows[1]!.trigger('click')
     await flushPromises()
     expect(route.currentRoute.value.name).toBe('board-detail')
     expect(route.currentRoute.value.params.id).toBe(String(board.id))
     expect(getHomeSummary).toHaveBeenCalledTimes(1)
     expect(listBoards).toHaveBeenCalledExactlyOnceWith({ limit: 20 })
     view.unmount()
+
+    // แม้มีประกาศด่วนและกิจกรรมใกล้ปิด การ์ด Pixel Stand ยังคงอยู่ด้านบนสุดเสมอ
+    vi.mocked(getHomeSummary).mockResolvedValue(
+      home({ announcements: [urgent], closing_soon_events: [event], unvoted_boards: [poll] }),
+    )
+    vi.mocked(listBoards).mockResolvedValue(boards([board]))
+    const viewWithUrgent = mount(PvTodayView, { global: { plugins: [route] } })
+    await flushPromises()
+    const topCard = viewWithUrgent.get('[data-testid="today-pixel-card"]')
+    expect(topCard.text()).toContain('ระบบแปรอักษร (Pixel Stand)')
+    await topCard.trigger('click')
+    expect(viewWithUrgent.emitted('openPixel')).toHaveLength(1)
+    viewWithUrgent.unmount()
   })
 
   it('searches each source, selects an announcement, and distinguishes errors from no matches', async () => {
@@ -221,7 +237,7 @@ describe('Phase 02-A', () => {
     next.unmount()
   })
 
-  it('loads the v2 Pixel route component via the real switch; legacy remains selectable', async () => {
+  it('loads the v2 Pixel route component directly from router', async () => {
     const record = router.getRoutes().find(({ name }) => name === 'sso-pixel')!
     const component = record.components!.default!
     const local = createRouter({
@@ -232,8 +248,6 @@ describe('Phase 02-A', () => {
       ticket: 'test',
       redirect_origin: 'https://pixel.example',
     })
-    expect(resolveEffectiveUi('sso-pixel', 'legacy')).toBe('legacy')
-    applyDocumentUiMode(resolveEffectiveUi('sso-pixel', 'v2'))
     await local.push('/app/sso/pixel')
     const view = mount(RouterView, { global: { plugins: [local, createPinia()] } })
     await vi.waitFor(() => expect(view.findComponent(PvPixelEmbedView).exists()).toBe(true))

@@ -1,19 +1,36 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { REACTION_DISPLAY, REACTION_ORDER, topReactionTypes } from '@/constants/reactions'
-import ReactionPickerButton from '@/components/boards/ReactionPickerButton.vue'
+import PvBoardCard from '@/v2/views/boards/PvBoardCard.vue'
+import { usePvToast } from '@/v2/composables/usePvToast'
 import * as boardService from '@/services/board'
+import type { BoardSummary } from '@/types/board'
 
-vi.mock('sweetalert2', () => ({
-  default: {
-    fire: vi.fn<() => Promise<{ isConfirmed: boolean }>>().mockResolvedValue({ isConfirmed: true }),
-  },
-}))
-
-const mockPush = vi.fn<(loc: unknown) => Promise<void>>().mockResolvedValue(undefined)
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockPush }),
-}))
+function makeBoard(overrides: Partial<BoardSummary> = {}): BoardSummary {
+  return {
+    id: 10,
+    board_type: 'talk',
+    title: 'ทดสอบรีแอ็กชันบอร์ด',
+    description: 'รายละเอียดโพสต์สำหรับทดสอบรีแอ็กชัน',
+    cover_image_url: null,
+    cover_image: null,
+    source_issue_id: null,
+    author_id: 101,
+    author_name: 'นักเรียนทดสอบ',
+    is_anonymous: false,
+    comment_count: 2,
+    view_count: 12,
+    share_count: 1,
+    reaction_count: 0,
+    reaction_counts: {},
+    my_reaction: null,
+    status: 'active',
+    tags: [],
+    total_votes: 0,
+    created_at: '2026-12-21T08:00:00+07:00',
+    ...overrides,
+  }
+}
 
 describe('constants/reactions (Presentation Registry)', () => {
   it('มีนิยามการแสดงผลครบทุก semantic key', () => {
@@ -29,86 +46,80 @@ describe('constants/reactions (Presentation Registry)', () => {
   })
 })
 
-describe('ReactionPickerButton', () => {
+describe('PvBoardCard + PvBoardActions (v2 Reactions)', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('กดปุ่มหลักครั้งแรกส่ง semantic key "like" แบบ optimistic แล้วซิงค์ผลจาก API', async () => {
+  it('กดปุ่มถูกใจส่ง semantic key ผ่าน toggleBoardReaction และซิงค์ผลจาก API', async () => {
     const spy = vi.spyOn(boardService, 'toggleBoardReaction').mockResolvedValue({
       target_type: 'board',
       target_id: 10,
-      my_reaction: 'like',
+      my_reaction: 'love',
       reaction_count: 1,
-      reaction_counts: { like: 1 },
+      reaction_counts: { love: 1 },
     })
 
-    const wrapper = mount(ReactionPickerButton, {
+    const board = makeBoard()
+    const wrapper = mount(PvBoardCard, {
       props: {
-        targetType: 'board',
-        boardId: 10,
-        myReaction: null,
-        reactionCount: 0,
-        reactionCounts: {},
+        board,
+        authenticated: true,
+      },
+      global: {
+        stubs: { Teleport: true },
       },
     })
 
-    await wrapper.get('[data-testid="board-react-btn"]').trigger('click')
+    await wrapper.get('button[aria-label="ถูกใจโพสต์"]').trigger('click')
     await flushPromises()
 
-    expect(spy).toHaveBeenCalledWith(10, 'like')
-    const emitted = wrapper.emitted('updated') ?? []
-    // รอบแรก optimistic, รอบสองซิงค์ผลจาก API
-    expect(emitted).toHaveLength(2)
-    expect(emitted[0]?.[0]).toMatchObject({ my_reaction: 'like', reaction_count: 1 })
-    expect(emitted[1]?.[0]).toMatchObject({ my_reaction: 'like', reaction_count: 1 })
+    expect(spy).toHaveBeenCalledWith(10, 'love')
+    expect(board.my_reaction).toBe('love')
+    expect(board.reaction_count).toBe(1)
+    expect(wrapper.get('button[aria-label="ถูกใจโพสต์"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('เมื่อ API ล้มเหลว ต้อง rollback กลับเป็นค่าเดิม', async () => {
+  it('เมื่อ API ล้มเหลว คงค่าเดิมไม่เพี้ยนและแสดง toast แจ้งข้อผิดพลาด', async () => {
     vi.spyOn(boardService, 'toggleBoardReaction').mockRejectedValue(new Error('network down'))
 
-    const wrapper = mount(ReactionPickerButton, {
+    const board = makeBoard({ reaction_count: 3, reaction_counts: { love: 3 }, my_reaction: null })
+    const wrapper = mount(PvBoardCard, {
       props: {
-        targetType: 'board',
-        boardId: 10,
-        myReaction: null,
-        reactionCount: 3,
-        reactionCounts: { love: 3 },
+        board,
+        authenticated: true,
+      },
+      global: {
+        stubs: { Teleport: true },
       },
     })
 
-    await wrapper.get('[data-testid="board-react-btn"]').trigger('click')
+    await wrapper.get('button[aria-label="ถูกใจโพสต์"]').trigger('click')
     await flushPromises()
 
-    const emitted = wrapper.emitted('updated') ?? []
-    // รอบแรก optimistic (+1), รอบสอง rollback (3)
-    expect(emitted[0]?.[0]).toMatchObject({ my_reaction: 'like', reaction_count: 4 })
-    expect(emitted[1]?.[0]).toMatchObject({ my_reaction: null, reaction_count: 3 })
+    expect(board.my_reaction).toBeNull()
+    expect(board.reaction_count).toBe(3)
+    expect(usePvToast().toastMessage.value).toContain('network down')
   })
 
-  it('โหมด Guest (guestRedirect) กดถูกใจแล้วพาไปหน้า login พร้อม redirect', async () => {
-    mockPush.mockClear()
+  it('โหมด Guest กดถูกใจไม่ยิง API และ emit login เพื่อพาไปเข้าสู่ระบบ', async () => {
     const spy = vi.spyOn(boardService, 'toggleBoardReaction')
 
-    const wrapper = mount(ReactionPickerButton, {
+    const wrapper = mount(PvBoardCard, {
       props: {
-        targetType: 'board',
-        boardId: 42,
-        myReaction: null,
-        reactionCount: 5,
-        reactionCounts: { like: 5 },
-        guestRedirect: '/app/boards/42',
+        board: makeBoard({ id: 42, reaction_count: 5, reaction_counts: { like: 5 } }),
+        authenticated: false,
+      },
+      global: {
+        stubs: { Teleport: true },
       },
     })
 
-    await wrapper.get('[data-testid="board-react-btn"]').trigger('click')
+    await wrapper.get('button[aria-label="ถูกใจโพสต์"]').trigger('click')
     await flushPromises()
 
     expect(spy).not.toHaveBeenCalled()
-    expect(mockPush).toHaveBeenCalledWith({
-      name: 'login',
-      query: { redirect: '/app/boards/42' },
-    })
+    expect(wrapper.emitted('login')).toHaveLength(1)
   })
 })
 

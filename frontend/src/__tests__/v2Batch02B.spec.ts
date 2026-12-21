@@ -16,7 +16,6 @@ import PvBoardNewView from '@/v2/views/boards/PvBoardNewView.vue'
 import PvBoardPoll from '@/v2/views/boards/PvBoardPoll.vue'
 import { backFromBoard, sharePost } from '@/v2/views/boards/boardPresentation'
 import { useBoardBookmarks } from '@/v2/views/boards/useBoardBookmarks'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
 import router from '@/router'
 
 vi.mock('@/services/board', async (original) => {
@@ -473,9 +472,9 @@ describe('Phase 02-B Boards', () => {
       expect(resolved.name).toBe(name)
       expect(resolved.query.source).toBe('search')
       expect(resolved.hash).toBe('#comments')
-      expect(isRouteV2Ready(name)).toBe(true)
+      expect(resolved.matched.some((r) => r.name === name)).toBe(true)
     }
     expect(router.resolve('/boards/73').params.id).toBe('73')
-    expect(isRouteV2Ready('board-reports')).toBe(true)
+    expect(router.resolve({ name: 'board-reports' }).name).toBe('board-reports')
   })
 })

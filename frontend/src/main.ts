@@ -1,6 +1,5 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import './assets/main.css'
 import './v2/styles/tokens.css'
 import './v2/styles/base.css'
 
@@ -8,9 +7,11 @@ import App from './App.vue'
 import router from './router'
 import { registerPwa } from './pwa'
 import { useAuthStore } from './stores/auth'
-import { syncInitialUiMode } from './v2/composables/useUiVersion'
 
-syncInitialUiMode()
+if (typeof document !== 'undefined') {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  document.documentElement.dataset.ui = path === '/' ? 'landing' : 'v2'
+}
 
 const app = createApp(App)
 const pinia = createPinia()

@@ -96,8 +96,8 @@ describe('🔴 `/app/more` ต้องเป็น route จริง', () => {
 
   it('★ M4: component ของหน้านี้ **โหลดได้จริง** — ไม่ใช่ typo ใน path ที่เพิ่งจะพังตอนผู้ใช้เปิด', async () => {
     // dynamic import เดียวกับที่ router ใช้ ⇒ จับ path ที่พิมพ์ผิด ซึ่ง `type-check` จับไม่ได้
-    // เพราะ `component: () => import('@/views/More.vue')` เป็น string ที่ resolve ตอน runtime
-    const mod = await import('@/views/More.vue')
+    // เพราะ `component: () => import('@/v2/views/profile/PvMoreView.vue')` เป็น string ที่ resolve ตอน runtime
+    const mod = await import('@/v2/views/profile/PvMoreView.vue')
 
     expect(mod.default).toBeTruthy()
   })

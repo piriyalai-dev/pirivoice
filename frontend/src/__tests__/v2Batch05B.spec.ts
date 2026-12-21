@@ -6,7 +6,7 @@ import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import type { Announcement } from '@/types/announcement'
 import type { NotificationItem } from '@/types/notification'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import {
   buildAnnouncementUpdatePatch,
   normalizeAnnouncementLink,
@@ -113,10 +113,10 @@ async function mountWithAuth(
 }
 
 describe('Batch 05-B: Announcements, Notifications, Push & Quiet Hours', () => {
-  it('marks announcements, notifications, and settings routes as v2-ready', () => {
-    expect(isRouteV2Ready('announcements')).toBe(true)
-    expect(isRouteV2Ready('notifications')).toBe(true)
-    expect(isRouteV2Ready('settings')).toBe(true)
+  it('registers announcements, notifications, and settings routes directly in app router', () => {
+    for (const name of ['announcements', 'notifications', 'settings']) {
+      expect(appRouter.getRoutes().find((r) => r.name === name)?.components?.default).toBeTruthy()
+    }
   })
 
   it('normalizes internal announcement links to absolute origin URLs and rejects unsafe schemes', () => {

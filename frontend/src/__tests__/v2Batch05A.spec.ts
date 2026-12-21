@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import api from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { checkInCardState, type Event, type EventRegistration, type MyRegistration, type PublicEvent } from '@/types/event'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import {
   buildEventCreatePayload,
   buildEventUpdatePatch,
@@ -158,7 +158,7 @@ async function mountWithAuth(
 }
 
 describe('Batch 05-A: Events', () => {
-  it('marks all 7 event routes as v2-ready', () => {
+  it('registers all 7 event routes directly in app router', () => {
     for (const name of [
       'events',
       'event-detail',
@@ -168,7 +168,7 @@ describe('Batch 05-A: Events', () => {
       'event-registrations',
       'event-check-in',
     ]) {
-      expect(isRouteV2Ready(name)).toBe(true)
+      expect(appRouter.getRoutes().find((r) => r.name === name)?.components?.default).toBeTruthy()
     }
   })
 

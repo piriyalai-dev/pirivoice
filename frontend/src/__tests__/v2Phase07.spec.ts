@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
-import { isRouteV2Ready, resolveEffectiveUi } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import PvLandingView from '@/v2/views/public/PvLandingView.vue'
 import PvLoginView from '@/v2/views/auth/PvLoginView.vue'
@@ -121,7 +121,7 @@ describe('Phase 07 — Public, Auth, Profile, More, Playbooks & PWA', () => {
     vi.clearAllMocks()
   })
 
-  it('registers all 9 Phase 07 routes as v2-ready and keeps legacy switch', () => {
+  it('registers all 9 Phase 07 routes directly in app router', () => {
     const routes = [
       'landing',
       'login',
@@ -134,9 +134,7 @@ describe('Phase 07 — Public, Auth, Profile, More, Playbooks & PWA', () => {
       'playbook-reader',
     ]
     for (const name of routes) {
-      expect(isRouteV2Ready(name)).toBe(true)
-      expect(resolveEffectiveUi(name, 'legacy')).toBe('legacy')
-      expect(resolveEffectiveUi(name, 'v2')).toBe('v2')
+      expect(appRouter.getRoutes().find((r) => r.name === name)?.components?.default).toBeTruthy()
     }
   })
 
@@ -201,6 +199,24 @@ describe('Phase 07 — Public, Auth, Profile, More, Playbooks & PWA', () => {
     const pushSpy = vi.spyOn(router, 'push')
 
     const wrapper = mount(PvLoginView, { global: { plugins: [router] } })
+
+    // ปุ่มสลับการมองเห็นรหัสผ่านเป็นไอคอนตาเปิด/ปิด ไม่มีข้อความ "แสดง"/"ซ่อน"
+    const toggleBtn = wrapper.get('[data-testid="toggle-password-visibility"]')
+    const passInput = wrapper.get('#login-password')
+    expect(toggleBtn.text().trim()).toBe('')
+    expect(toggleBtn.find('svg').exists()).toBe(true)
+    expect(toggleBtn.attributes('aria-label')).toBe('แสดงรหัสผ่าน')
+    expect(passInput.attributes('type')).toBe('password')
+    const eyePathClosed = toggleBtn.find('svg path').attributes('d')
+
+    await toggleBtn.trigger('click')
+    expect(passInput.attributes('type')).toBe('text')
+    expect(toggleBtn.attributes('aria-label')).toBe('ซ่อนรหัสผ่าน')
+    expect(toggleBtn.find('svg path').attributes('d')).not.toBe(eyePathClosed)
+
+    await toggleBtn.trigger('click')
+    expect(passInput.attributes('type')).toBe('password')
+
     await wrapper.find('#login-username').setValue('41001')
     await wrapper.find('#login-password').setValue('41001')
     await wrapper.find('form').trigger('submit')

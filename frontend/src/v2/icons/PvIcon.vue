@@ -34,6 +34,8 @@ export type PvStrokeIconName =
   | 'tune'
   | 'edit'
   | 'shield'
+  | 'eye'
+  | 'eyeOff'
 
 export type PvIconName = PvStrokeIconName | 'logo' | 'check'
 
@@ -73,6 +75,9 @@ const ICON_PATHS: Record<PvStrokeIconName, string> = {
   tune: 'M4 7h6m4 0h6M4 17h10m4 0h2M10 4h4v6h-4ZM14 14h4v6h-4Z',
   edit: 'M4 17 17 4l3 3L7 20H4ZM14 7l3 3',
   shield: 'M12 2 3 6v5q1 8 9 11 8-3 9-11V6ZM8 12l3 3 5-6',
+  eye: 'M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7ZM12 9a3 3 0 1 0 .01 6A3 3 0 1 0 12 9',
+  eyeOff:
+    'M3 3l18 18M10.6 10.7a3 3 0 0 0 4.2 4.2M9.9 5.2A10.4 10.4 0 0 1 12 5c6.2 0 10 7 10 7a17.3 17.3 0 0 1-4.1 4.9M6.6 6.6A17.6 17.6 0 0 0 2 12s3.8 7 10 7a10.4 10.4 0 0 0 5.4-1.5',
 }
 
 defineProps<{

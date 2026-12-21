@@ -2,18 +2,26 @@ import { test, expect, type Page } from '@playwright/test'
 import * as fs from 'node:fs'
 
 /**
- * 🧪 E2E — PIRI Boards Full Flow (Frontend ↔ Backend Seam)
+ * 🧪 E2E — PIRI Boards Full Flow (Frontend v2 ↔ Backend Seam)
  * ข้อกำหนด: ต้องมี backend รันที่ http://localhost:8000 (ชี้ e2e_piri_db) + seed users
- * (runn ผ่าน backend/scripts/e2e_seed.py → /tmp/e2e_credentials.json)
+ * (run ผ่าน backend/scripts/e2e_seed.py → /tmp/e2e_credentials.json)
+ *
+ * อัปเดต Phase 08 ให้ชี้ DOM และ `data-testid` ของระบบแสดงผล v2 ทั้งหมด
+ * (ไม่มี `.swal2-*` หรือ `.bg-ok-bright` ของ legacy เหลืออยู่)
  *
  * Flow:
  * 1. Vote: นักเรียนแจ้งเรื่องขอโหวต → สภาอนุมัติ (ตั้งตัวเลือก) → นักเรียนเข้าไปโหวต
  * 2. Talk: นักเรียนแจ้งเรื่องขอพูดคุย → สภาอนุมัติ → คอมเมนต์ 2 ฝ่าย →
- *    กด "แจ้ง" (รีพอร์ต) → สภาจัดการผ่านคิว: ปัดตก 1 + ซ่อน 1 → ตรวจ visibility
+ *    กด "รายงาน" → สภาจัดการผ่านคิว: ยกคำรายงาน 1 + ซ่อนเนื้อหา 1 → ตรวจ visibility
  */
 const API = 'http://localhost:8000'
 
-interface Cred { username: string; password: string; user_id: number; token: string }
+interface Cred {
+  username: string
+  password: string
+  user_id: number
+  token: string
+}
 let creds: Record<string, Cred> = {}
 try {
   creds = JSON.parse(fs.readFileSync('/tmp/e2e_credentials.json', 'utf8'))
@@ -39,76 +47,59 @@ async function loginAs(page: Page, key: string): Promise<void> {
   )
 }
 
-/**
- * ⚠️ **อัปเดต รอบ 2 (R3.1)** — ฟอร์มแจ้งเรื่องเปลี่ยนจาก "หน้าเดียว 5 หัวข้อ" เป็น
- *    **ตัวช่วยกรอก 3 ขั้น** (ประเภท → รายละเอียด → ตรวจสอบ)
- *
- * ⇒ สามอย่างที่เปลี่ยนและต้องแก้ที่นี่:
- *   1. ช่องกรอกอยู่คนละขั้น ⇒ ต้องกด "ถัดไป" คั่น
- *      (`cat-*` + ชิปหมวดย่อย อยู่ขั้น 1 · `issue-title`/`issue-desc` อยู่ขั้น 2 ·
- *       `dest-*` + `issue-submit` อยู่ขั้น 3)
- *   2. `dest-*` **ไม่ถูกเลือกไว้ก่อนแล้ว** (เดิมตั้ง `'normal'` เป็นค่าเริ่มต้น ซึ่งเป็นบั๊ก
- *      ที่ audit ฟ้อง) ⇒ เทสต์ต้อง **กดเลือกเอง** ซึ่งมันทำอยู่แล้ว — ไม่ต้องแก้
- *   3. **หน้าสำเร็จเป็นหน้าเต็ม ไม่ใช่ `Swal`** ⇒ ไม่มี `.swal2-confirm` ให้กดแล้ว
- *      ต้องกดปุ่ม "ดูเรื่องนี้" (`goto-created-issue`) เพื่อไปหน้ารายละเอียดแทน
- *
- * 🔴 `waitForURL(/\/issues\/\d+$/)` **คงไว้เหมือนเดิม** — ตัวทดสอบส่วนที่เหลือพึ่ง URL นี้
- */
 async function submitIssue(page: Page, title: string, dest: 'vote' | 'talk'): Promise<string> {
-  await page.goto('/issues/new')
+  await page.goto(`/app/issues/new?dest=${dest}`)
 
-  // ── ขั้น 1: ประเภท ──────────────────────────────────────────────────────
-  await page.getByTestId('cat-suggestion').click()
-  await page.getByRole('button', { name: 'วิชาการ' }).click()
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  // ── ขั้น 1: ประเภท (เลือกหมวดหลัก → แตะหมวดย่อยแล้วไปขั้น 2 ทันที) ─────
+  await page.locator('.issue-form .choice', { hasText: 'เสนอความคิดเห็น' }).click()
+  await page.locator('.issue-form .subpick', { hasText: 'วิชาการ' }).click()
 
   // ── ขั้น 2: รายละเอียด ──────────────────────────────────────────────────
-  await page.getByTestId('issue-title').fill(title)
-  await page.getByTestId('issue-desc').fill('E2E test — รายละเอียดอัตโนมัติ')
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  await page.locator('#it').fill(title)
+  await page.locator('#ib').fill('E2E test — รายละเอียดอัตโนมัติ')
+  await page.getByRole('button', { name: 'ตรวจสอบก่อนส่ง' }).click()
 
   // ── ขั้น 3: ตรวจสอบ + ส่ง ───────────────────────────────────────────────
-  await page.getByTestId(`dest-${dest}`).click()
-  await page.getByTestId('issue-submit').click()
+  await page.locator('#dest').selectOption(dest)
+  await page.getByRole('button', { name: /ส่งคำขอให้สภา|ส่งเรื่อง/ }).click()
 
-  // หน้าสำเร็จ (เต็มหน้า) → กด "ดูเรื่องนี้" เพื่อไปหน้ารายละเอียด
+  // หน้าสำเร็จ → กด "ดูเรื่องนี้" เพื่อไปหน้ารายละเอียด
   await page.getByTestId('goto-created-issue').click()
-  await page.waitForURL(/\/issues\/\d+$/)
+  await page.waitForURL(/\/app\/issues\/\d+/)
   return page.url()
 }
 
-test.describe('PIRI Boards full flow (frontend ↔ backend)', () => {
+test.describe('PIRI Boards full flow (frontend v2 ↔ backend)', () => {
   test('Vote: นักเรียนแจ้ง → สภาอนุมัติตั้งตัวเลือก → นักเรียนโหวต', async ({ page }) => {
-    // 1) student ส่งเรื่องขอโหวตผ่านฟอร์ม
+    // 1) student ส่งเรื่องขอโหวตผ่านฟอร์ม v2
     await loginAs(page, 'e2estu')
     const issueUrl = await submitIssue(page, 'E2E ขอโหวตเลือกสถานที่จัดงานกีฬาสี', 'vote')
-    await expect(page.getByText('โหวตสาธารณะ').first()).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-ui', 'v2')
+    await expect(page.getByText(/โหวต/).first()).toBeVisible()
 
-    // 2) admin อนุมัติ + ตั้งตัวเลือกโหวตผ่าน modal
+    // 2) admin อนุมัติ + ตั้งตัวเลือกโหวตผ่านแผ่น PvCaseAction
     await loginAs(page, 'e2eadm')
     await page.goto(issueUrl)
-    await page.getByTestId('approve-public-btn').click()
-    await page.getByTestId('choice-input-0').fill('สนามในร่ม')
-    await page.getByTestId('choice-input-1').fill('สนามกลางแจ้ง')
-    await page.getByTestId('approve-confirm').click()
-    await page.waitForURL(/\/boards\/\d+$/)
+    await page.getByTestId('approve').click()
+    await page.locator('#choices').fill('สนามในร่ม\nสนามกลางแจ้ง')
+    await page.getByRole('button', { name: 'อนุมัติและเผยแพร่' }).click()
+    await page.getByRole('button', { name: 'เปิดโพสต์ที่อนุมัติแล้ว' }).click()
+    await page.waitForURL(/\/app\/boards\/\d+/)
     const boardUrl = page.url()
 
-    // 3) student เข้า board → เลือกตัวเลือก → โหวต
+    // 3) student เข้า board → เลือกตัวเลือก → ยืนยันโหวต
     await loginAs(page, 'e2estu')
     await page.goto(boardUrl)
-    await page.locator('[data-testid^="vote-choice-"]').first().click()
-    await page.getByTestId('vote-submit').click()
+    await page.locator('.poll button.opt').first().click()
+    await page.getByRole('button', { name: 'ยืนยันโหวต' }).click()
 
-    // 4) ยืนยันผล: แบนเนอร์ "โหวตแล้ว" + progress bar + ยอด 1 เสียง
-    await expect(page.getByTestId('my-vote-banner')).toBeVisible()
-    await expect(page.getByText('1 เสียง').first()).toBeVisible()
-    // ⚠️ อัปเดต รอบ 5 (R5.5) — พาเลตต์ `emerald-*` ถูกถอดออกจากแอปแล้ว
-    //    ⇒ แถบของตัวเลือกที่โหวตใช้ token `ok` (`.bg-ok-bright`) ไม่ใช่ `.bg-emerald-500`
-    await expect(page.locator('.bg-ok-bright')).toBeVisible() // แถบของ choice ที่โหวต
+    // 4) ยืนยันผล: ข้อความ "โหวตแล้ว" + แถบผลโหวต (.poll .opt.sel .bar) + ยอด 1 เสียง
+    await expect(page.locator('.poll .good', { hasText: 'โหวตแล้ว' })).toBeVisible()
+    await expect(page.locator('.poll', { hasText: '1 เสียง' })).toBeVisible()
+    await expect(page.locator('.poll .opt.sel .bar')).toBeVisible()
   })
 
-  test('Talk: คอมเมนต์ → รีพอร์ต → สภาจัดการ (ปัดตก + ซ่อน)', async ({ page }) => {
+  test('Talk: คอมเมนต์ → รีพอร์ต → สภาจัดการ (ยกคำรายงาน + ซ่อนเนื้อหา)', async ({ page }) => {
     // 1) student ส่งเรื่องขอพูดคุย
     await loginAs(page, 'e2estu')
     const issueUrl = await submitIssue(page, 'E2E ขอพูดคุยเรื่องห้องน้ำ', 'talk')
@@ -116,68 +107,67 @@ test.describe('PIRI Boards full flow (frontend ↔ backend)', () => {
     // 2) admin อนุมัติ talk (ไม่มี choice)
     await loginAs(page, 'e2eadm')
     await page.goto(issueUrl)
-    await page.getByTestId('approve-public-btn').click()
-    await page.getByTestId('approve-confirm').click()
-    await page.waitForURL(/\/boards\/\d+$/)
+    await page.getByTestId('approve').click()
+    await page.getByRole('button', { name: 'อนุมัติและเผยแพร่' }).click()
+    await page.getByRole('button', { name: 'เปิดโพสต์ที่อนุมัติแล้ว' }).click()
+    await page.waitForURL(/\/app\/boards\/\d+/)
     const boardUrl = page.url()
 
     // 3) student คอมเมนต์ A
     await loginAs(page, 'e2estu')
     await page.goto(boardUrl)
-    await page.getByTestId('comment-input').fill('E2E คอมเมนต์จากนักเรียน')
-    await page.getByTestId('comment-submit').click()
+    await page.getByLabel('เขียนความคิดเห็น').fill('E2E คอมเมนต์จากนักเรียน')
+    await page.getByRole('button', { name: 'ส่งความคิดเห็น' }).click()
     await expect(page.getByText('E2E คอมเมนต์จากนักเรียน')).toBeVisible()
 
     // 4) council คอมเมนต์ B
     await loginAs(page, 'e2ecou')
     await page.goto(boardUrl)
-    await page.getByTestId('comment-input').fill('E2E คอมเมนต์จากสภา')
-    await page.getByTestId('comment-submit').click()
+    await page.getByLabel('เขียนความคิดเห็น').fill('E2E คอมเมนต์จากสภา')
+    await page.getByRole('button', { name: 'ส่งความคิดเห็น' }).click()
     await expect(page.getByText('E2E คอมเมนต์จากสภา')).toBeVisible()
 
-    // 5) student รีพอร์ตคอมเมนต์ B (ของสภา) — เหตุผล bullying
+    // 5) student รีพอร์ตคอมเมนต์ B (ของสภา) — เหตุผล bullying ผ่านแผ่น PvSheet
     await loginAs(page, 'e2estu')
     await page.goto(boardUrl)
-    const commentB = page.locator('[data-testid="comment-node"]', { hasText: 'E2E คอมเมนต์จากสภา' })
-    await commentB.getByTestId('report-btn').click()
-    await page.locator('.swal2-select').selectOption('bullying')
-    await page.locator('.swal2-confirm').click()
-    await page.locator('.swal2-textarea').fill('E2E ทดสอบรีพอร์ตคำหยาบ')
-    await page.locator('.swal2-confirm').click()
-    await expect(page.getByText('แจ้งแล้ว').first()).toBeVisible()
+    const commentB = page.locator('.cm', { hasText: 'E2E คอมเมนต์จากสภา' })
+    await commentB.getByRole('button', { name: 'รายงาน' }).click()
+    await page.locator('dialog[open] select').selectOption('bullying')
+    await page.locator('dialog[open] textarea').fill('E2E ทดสอบรีพอร์ตคำหยาบ')
+    await page.locator('dialog[open]').getByRole('button', { name: 'ยืนยัน' }).click()
+    await expect(page.getByText('ส่งรายงานแล้ว')).toBeVisible()
 
     // 6) council รีพอร์ตคอมเมนต์ A (ของนักเรียน) — เหตุผล spam
     await loginAs(page, 'e2ecou')
     await page.goto(boardUrl)
-    const commentA = page.locator('[data-testid="comment-node"]', { hasText: 'E2E คอมเมนต์จากนักเรียน' })
-    await commentA.getByTestId('report-btn').click()
-    await page.locator('.swal2-select').selectOption('spam')
-    await page.locator('.swal2-confirm').click()
-    await page.locator('.swal2-textarea').fill('')
-    await page.locator('.swal2-confirm').click()
-    await expect(page.getByText('แจ้งแล้ว').first()).toBeVisible()
+    const commentA = page.locator('.cm', { hasText: 'E2E คอมเมนต์จากนักเรียน' })
+    await commentA.getByRole('button', { name: 'รายงาน' }).click()
+    await page.locator('dialog[open] select').selectOption('spam')
+    await page.locator('dialog[open]').getByRole('button', { name: 'ยืนยัน' }).click()
+    await expect(page.getByText('ส่งรายงานแล้ว')).toBeVisible()
 
     // 7) admin เปิดคิวรายงาน → เห็น 2 รายการ open
     await loginAs(page, 'e2eadm')
-    await page.goto('/boards/reports')
+    await page.goto('/app/boards/reports')
     const cards = page.locator('[data-testid^="report-card-"]')
     await expect(cards).toHaveCount(2)
 
-    // 8) ปัดตกรายงานคอมเมนต์ A (ไม่ซ่อน — ยังแสดงอยู่)
-    await cards.filter({ hasText: 'E2E คอมเมนต์จากนักเรียน' }).getByTestId('dismiss-btn').click()
-    await page.locator('.swal2-confirm').click()
-    // ⚠️ อัปเดต รอบ 5 (R5.1) — คำว่า "ปัดตก" ถูกห้ามใช้ใน UI (ดู `docs/glossary.md` §2)
-    //    ⇒ การไม่รับรายงานใช้คำว่า **"ไม่ดำเนินการ"** (คอมเมนต์ยังแสดงอยู่)
-    await expect(page.getByText('ไม่ดำเนินการแล้ว').first()).toBeVisible()
+    // 8) ยกคำรายงานคอมเมนต์ A (ไม่ซ่อน — ยังแสดงอยู่)
+    await cards
+      .filter({ hasText: 'E2E คอมเมนต์จากนักเรียน' })
+      .locator('[data-testid^="dismiss-report-"]')
+      .click()
+    await page.getByTestId('moderation-confirm-submit').click()
+    await expect(page.getByText('ยกคำรายงานแล้ว')).toBeVisible()
 
     // 9) ซ่อนรายงานคอมเมนต์ B (ซ่อน subtree — หายจาก board)
     await page
       .locator('[data-testid^="report-card-"]')
       .filter({ hasText: 'E2E คอมเมนต์จากสภา' })
-      .getByTestId('hide-btn')
+      .locator('[data-testid^="hide-report-"]')
       .click()
-    await page.locator('.swal2-confirm').click()
-    await expect(page.getByText('ซ่อนคอมเมนต์แล้ว').first()).toBeVisible()
+    await page.getByTestId('moderation-confirm-submit').click()
+    await expect(page.getByText('ซ่อนเนื้อหาที่ถูกรายงานแล้ว')).toBeVisible()
 
     // 10) ตรวจ final state: A ยังแสดง, B ถูกซ่อน
     await loginAs(page, 'e2estu')

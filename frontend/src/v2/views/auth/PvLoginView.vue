@@ -116,13 +116,17 @@ async function handleLogin() {
                 placeholder="••••••••"
                 :disabled="isLoading"
               />
-              <PvButton
-                variant="light"
+              <button
+                type="button"
+                class="pv-pass-toggle"
+                data-testid="toggle-password-visibility"
                 :aria-label="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'"
+                :aria-pressed="showPassword"
+                :disabled="isLoading"
                 @click="showPassword = !showPassword"
               >
-                {{ showPassword ? 'ซ่อน' : 'แสดง' }}
-              </PvButton>
+                <PvIcon :name="showPassword ? 'eyeOff' : 'eye'" />
+              </button>
             </div>
           </div>
 
@@ -231,13 +235,31 @@ async function handleLogin() {
   gap: 12px;
 }
 .pv-pass-row {
+  position: relative;
   display: flex;
-  gap: 8px;
   align-items: center;
 }
 .pv-pass-row input {
-  flex: 1;
+  width: 100%;
   min-width: 0;
+  padding-right: 48px;
+}
+.pv-pass-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--pv-dim);
+}
+.pv-pass-toggle:hover:not(:disabled) {
+  background: var(--pv-light-bg);
+  color: var(--pv-ink);
 }
 .pv-auth-hint {
   margin-top: 14px;

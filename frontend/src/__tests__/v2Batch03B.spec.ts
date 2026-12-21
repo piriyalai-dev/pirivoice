@@ -40,7 +40,7 @@ import {
   shouldWarnRealName,
 } from '@/v2/views/issues/issueAccess'
 import { buildIssuePatch, type IssueEditValues } from '@/v2/views/issues/issueEditDraft'
-import { isRouteV2Ready } from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 
 vi.mock('@/services/issue', () => ({
   getIssue: vi.fn<typeof getIssue>(),
@@ -274,9 +274,10 @@ describe('issue access and visibility helpers', () => {
       'issue-edit',
       'received-issues',
     ]) {
-      expect(isRouteV2Ready(name)).toBe(true)
+      const record = appRouter.getRoutes().find((r) => r.name === name)
+      expect(record?.components?.default).toBeTruthy()
     }
-    expect(isRouteV2Ready('orphaned-assignments')).toBe(true)
+    expect(appRouter.getRoutes().find((r) => r.name === 'orphaned-assignments')?.components?.default).toBeTruthy()
   })
 })
 

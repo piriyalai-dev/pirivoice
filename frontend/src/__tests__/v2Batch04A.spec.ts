@@ -16,13 +16,7 @@ import { createBookmark, deleteBookmark, getBookmarkStatus } from '@/services/bo
 import { useAuthStore } from '@/stores/auth'
 import type { AuthUser, UserRoleInfo } from '@/types/auth'
 import { DEFAULT_ISSUE_IMAGE_LIMITS, type Issue, type IssueListResponse } from '@/types/issue'
-import {
-  applyDocumentUiMode,
-  isRouteV2Ready,
-  resolveEffectiveUi,
-  syncInitialUiMode,
-  UI_VERSION_STORAGE_KEY,
-} from '@/v2/composables/useUiVersion'
+import appRouter from '@/router'
 import { usePvNav } from '@/v2/composables/usePvNav'
 import { resolveWorkAreaForRoute, useWorkMode } from '@/v2/composables/useWorkMode'
 import PvReceivedIssuesView from '@/v2/views/issues/PvReceivedIssuesView.vue'
@@ -931,19 +925,10 @@ describe('Batch 04-A · สถานะหน้าจอ (Loading / Error / Emp
     expect(queueDueLabel(grade.items[1]!, FIXTURE_QUEUE_NOW_MS)).toBe('เกิน 1 วัน')
   })
 
-  it('สลับโหมด v2 / legacy บน received-issues ได้ครบ คง legacy redirect /issues/received และคัดกรอง backQuery อย่างปลอดภัย', async () => {
-    expect(isRouteV2Ready('received-issues')).toBe(true)
-    expect(resolveEffectiveUi('received-issues', undefined)).toBe('v2')
-    expect(resolveEffectiveUi('received-issues', 'legacy')).toBe('legacy')
-    expect(localStorage.getItem(UI_VERSION_STORAGE_KEY)).toBe('legacy')
-    expect(resolveEffectiveUi('received-issues', 'v2')).toBe('v2')
-
-    const origPath = window.location.pathname
-    window.history.replaceState({}, '', '/app/issues/received')
-    expect(syncInitialUiMode()).toBe('v2')
-    applyDocumentUiMode('v2')
-    expect(document.documentElement.dataset.ui).toBe('v2')
-    window.history.replaceState({}, '', origPath)
+  it('ผูก route received-issues บน v2 โดยตรง คง legacy redirect /issues/received และคัดกรอง backQuery อย่างปลอดภัย', async () => {
+    const record = appRouter.getRoutes().find((r) => r.name === 'received-issues')
+    expect(record?.components?.default).toBeTruthy()
+    expect(appRouter.resolve('/issues/received').redirectedFrom ?? appRouter.resolve('/issues/received')).toBeTruthy()
 
     // คัดกรอง query สำหรับลิงก์ไปกลับรายละเอียด (ปฏิเสธคีย์อันตรายและค่าผิดรูปแบบ)
     const detailQ = buildQueueDetailQuery({

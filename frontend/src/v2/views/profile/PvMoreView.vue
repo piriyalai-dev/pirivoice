@@ -81,7 +81,6 @@ function onLogout() {
         title="คู่มือการใช้งานระบบ"
         subtitle="เปิดเอกสารแนะนำ PIRIvoice"
         href="/docs/"
-        :external="true"
       />
     </PvPaper>
 

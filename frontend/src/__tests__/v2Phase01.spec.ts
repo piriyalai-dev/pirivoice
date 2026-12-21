@@ -5,13 +5,8 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
-import {
-  applyDocumentUiMode,
-  isRouteV2Ready,
-  resolveEffectiveUi,
-  UI_VERSION_STORAGE_KEY,
-} from '@/v2/composables/useUiVersion'
 import { usePvNav } from '@/v2/composables/usePvNav'
 import PvEmpty from '@/v2/primitives/PvEmpty.vue'
 import PvTabs from '@/v2/primitives/PvTabs.vue'
@@ -41,29 +36,54 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
     window.localStorage.clear()
   })
 
-  it('กราฟ import ทั้งหมดภายใต้ src/v2/** ต้องไม่อ้างถึง legacy visual components, Swal หรือ bootstrap-icons', () => {
+  it('กราฟ import ทั้งหมดภายใต้ frontend/src/** (ยกเว้น __tests__ และหน้า Landing เดิมที่คงไว้ตามคำขอ) ต้องไม่อ้างถึง legacy presentation, uiSwitch, useUiVersion, bootstrap-icons หรือ html[data-ui="legacy"]', () => {
+    const srcRoot = path.resolve(__dirname, '..')
     const v2Root = path.resolve(__dirname, '../v2')
-    const files = collectFiles(v2Root)
-    expect(files.length).toBeGreaterThanOrEqual(25)
+    const v2Files = collectFiles(v2Root)
+    expect(v2Files.length).toBeGreaterThanOrEqual(25)
+
+    // ยืนยันว่าโฟลเดอร์แสดงผล legacy ถูกถอดออกหมดแล้ว (คงไว้เฉพาะ Landing.vue ตามคำขอเจ้าของระบบ)
+    expect(fs.existsSync(path.join(srcRoot, 'layouts'))).toBe(false)
+    expect(fs.existsSync(path.join(srcRoot, 'components'))).toBe(false)
+    const remainingLegacyViews = fs.existsSync(path.join(srcRoot, 'views'))
+      ? collectFiles(path.join(srcRoot, 'views')).map((f) => path.relative(path.join(srcRoot, 'views'), f))
+      : []
+    expect(remainingLegacyViews).toEqual(['Landing.vue'])
+    expect(fs.existsSync(path.join(srcRoot, 'router/uiSwitch.ts'))).toBe(false)
+    expect(fs.existsSync(path.join(srcRoot, 'v2/composables/useUiVersion.ts'))).toBe(false)
+
+    const allSrcFiles = collectFiles(srcRoot).filter((f) => {
+      const rel = path.relative(srcRoot, f)
+      return !rel.startsWith('__tests__/') && rel !== 'views/Landing.vue' && rel !== 'assets/landing.css'
+    })
 
     const forbidden = [
       /@\/layouts\//,
       /@\/components\//,
-      /@\/views\//,
-      /\.\.\/layouts\//,
-      /\.\.\/components\//,
-      /\.\.\/views\//,
-      /sweetalert2/,
-      /bootstrap-icons/,
+      /router\/uiSwitch/,
+      /useUiVersion/,
+      /['"]bootstrap-icons/,
+      /data-ui=['"]legacy['"]/,
     ]
 
     const violations: string[] = []
-    for (const file of files) {
+    for (const file of allSrcFiles) {
+      const rel = path.relative(srcRoot, file)
       const content = fs.readFileSync(file, 'utf8')
       for (const pattern of forbidden) {
         if (pattern.test(content)) {
-          violations.push(`${path.relative(v2Root, file)} matched ${String(pattern)}`)
+          violations.push(`${rel} matched ${String(pattern)}`)
         }
+      }
+      // อนุญาตให้เฉพาะ router/index.ts ชี้ @/views/Landing.vue ได้หน้าเดียว
+      const legacyViewMatches = [...content.matchAll(/(?:@\/|\.\.\/)views\/([^\s'"]+)/g)].map((m) => m[1])
+      for (const target of legacyViewMatches) {
+        if (!(rel === 'router/index.ts' && target === 'Landing.vue')) {
+          violations.push(`${rel} imported legacy view ${target}`)
+        }
+      }
+      if (rel.startsWith('v2/') && /sweetalert2/.test(content)) {
+        violations.push(`${rel} matched sweetalert2`)
       }
     }
 
@@ -105,38 +125,18 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
     }
   })
 
-  it('useUiVersion แยก scope html[data-ui="v2"] กับ html[data-ui="legacy"] และปฏิเสธค่าไม่อยู่ใน allowlist', () => {
-    expect(isRouteV2Ready('home')).toBe(true)
-    expect(isRouteV2Ready('academic-years')).toBe(true)
-    expect(isRouteV2Ready('unknown-route')).toBe(false)
-
-    // ค่าเริ่มต้นบน route home คือ v2
-    const modeHome = resolveEffectiveUi('home', undefined)
-    applyDocumentUiMode(modeHome)
-    expect(modeHome).toBe('v2')
-    expect(document.documentElement.dataset.ui).toBe('v2')
-
-    // สลับ ?ui=legacy ต้องติด data-ui="legacy" และจำใน localStorage
-    const modeLegacy = resolveEffectiveUi('home', 'legacy')
-    applyDocumentUiMode(modeLegacy)
-    expect(modeLegacy).toBe('legacy')
-    expect(document.documentElement.dataset.ui).toBe('legacy')
-    expect(window.localStorage.getItem(UI_VERSION_STORAGE_KEY)).toBe('legacy')
-
-    // ค่าแปลกปลอมนอก allowlist ต้องไม่ถูกเขียนทับ
-    const modeInvalid = resolveEffectiveUi('home', '<script>alert(1)</script>')
-    expect(modeInvalid).toBe('legacy')
-
-    // สลับกลับ ?ui=v2
-    const modeBackToV2 = resolveEffectiveUi('home', 'v2')
-    applyDocumentUiMode(modeBackToV2)
-    expect(modeBackToV2).toBe('v2')
-    expect(document.documentElement.dataset.ui).toBe('v2')
-
-    // หน้าคิวรับเรื่องที่ย้ายใน Phase 04-A เป็น v2 แล้ว ส่วนหน้าที่ยังไม่ย้ายตกไปใช้ legacy theme โดยอัตโนมัติ
-    expect(resolveEffectiveUi('received-issues', undefined)).toBe('v2')
-    expect(resolveEffectiveUi('orphaned-assignments', undefined)).toBe('v2')
-    expect(resolveEffectiveUi('unknown-route', undefined)).toBe('legacy')
+  it('router ใช้ระบบแสดงผล v2 โดยตรงทุกเส้นทางภายในแอป (คงเฉพาะหน้า Landing เดิม) และไม่มีสวิตช์ ?ui=legacy ค้างอยู่', () => {
+    const namedRoutes = router.getRoutes().filter((r) => typeof r.name === 'string' && r.name !== 'not-found')
+    expect(namedRoutes.length).toBeGreaterThanOrEqual(45)
+    for (const record of namedRoutes) {
+      expect(record.components?.default).toBeTruthy()
+    }
+    const routerSource = fs.readFileSync(path.resolve(__dirname, '../router/index.ts'), 'utf8')
+    expect(routerSource).not.toContain('resolveUiView')
+    expect(routerSource).not.toContain('AppShellSwitch')
+    expect(routerSource).not.toContain('@/layouts/')
+    const legacyViewImports = [...routerSource.matchAll(/@\/views\/([^\s'"]+)/g)].map((m) => m[1])
+    expect(legacyViewImports).toEqual(['Landing.vue'])
   })
 
   it('PvStudentNav จัดลำดับปุ่ม "สร้าง" ไว้ตรงกลาง (index 2) ที่ <=760px และท้ายสุด (index 4) ที่ >=761px', () => {
