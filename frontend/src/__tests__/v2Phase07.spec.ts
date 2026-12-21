@@ -343,6 +343,48 @@ describe('Phase 07 — Public, Auth, Profile, More, Playbooks & PWA', () => {
     expect(wrapper.text()).not.toContain('ไม่สามารถโหลดโปรไฟล์ได้')
   })
 
+  it('PvProfileView displays logout button and logs out to /login when clicked', async () => {
+    const auth = useAuthStore()
+    auth.setToken('tok-logout-test')
+    auth.setUser({
+      id: 99,
+      username: 'stu99',
+      full_name: 'นักเรียน ทดสอบ',
+      first_name: 'นักเรียน',
+      is_admin: false,
+      permissions: [],
+      must_change_password: false,
+      account_type: 'special',
+      roles: [],
+    })
+    const logoutSpy = vi.spyOn(auth, 'logout')
+    getMyStatsMock.mockResolvedValue({
+      term: null,
+      total_reported: 0,
+      resolved_count: 0,
+      in_progress_count: 0,
+      votes_cast: 0,
+      board_comments_posted: 0,
+      issue_comments_posted: 0,
+    })
+
+    const router = makeTestRouter('/app/profile')
+    await router.isReady()
+    const replaceSpy = vi.spyOn(router, 'replace')
+
+    const wrapper = mount(PvProfileView, {
+      global: { plugins: [router], stubs: { Teleport: true } },
+    })
+    await flushPromises()
+
+    const logoutBtn = wrapper.get('[data-testid="profile-logout-btn"]')
+    expect(logoutBtn.classes()).toContain('primary')
+    expect(logoutBtn.text()).toContain('ออกจากระบบ')
+    await logoutBtn.trigger('click')
+    expect(logoutSpy).toHaveBeenCalledTimes(1)
+    expect(replaceSpy).toHaveBeenCalledWith({ name: 'login' })
+  })
+
   it('buildProfilePatch normalizes optional strings to null and omits unchanged fields', () => {
     const base = {
       prefix: 'นาย',

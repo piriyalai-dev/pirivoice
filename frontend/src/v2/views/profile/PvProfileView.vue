@@ -190,6 +190,11 @@ async function onInstallPwa() {
   }
 }
 
+function onLogout() {
+  authStore.logout()
+  void router.replace({ name: 'login' })
+}
+
 function closeSheet() {
   if (window.history.length > 1) {
     router.back()
@@ -310,19 +315,32 @@ onMounted(() => {
         </div>
 
         <div class="pv-section-block">
-          <p class="label">การติดตั้งแอป (PWA)</p>
+          <div class="row pv-pwa-head">
+            <p class="label grow">การติดตั้งแอป (PWA)</p>
+            <PvButton
+              v-if="installDiagnostics.promptReady && !installDiagnostics.standalone"
+              variant="ic"
+              icon="download"
+              aria-label="ติดตั้งแอปลงเครื่อง"
+              title="ติดตั้งแอปลงเครื่อง"
+              data-testid="profile-install-pwa-btn"
+              :disabled="installingPwa"
+              @click="onInstallPwa"
+            />
+          </div>
           <PvNote>{{ installHint }}</PvNote>
-          <PvButton
-            v-if="installDiagnostics.promptReady && !installDiagnostics.standalone"
-            variant="primary"
-            wide
-            class="space"
-            :disabled="installingPwa"
-            @click="onInstallPwa"
-          >
-            {{ installingPwa ? 'กำลังเปิดหน้าต่างติดตั้ง...' : 'ติดตั้งแอปลงเครื่อง' }}
-          </PvButton>
         </div>
+
+        <PvButton
+          variant="primary"
+          icon="out"
+          wide
+          class="pv-logout-btn"
+          data-testid="profile-logout-btn"
+          @click="onLogout"
+        >
+          ออกจากระบบ
+        </PvButton>
       </template>
     </template>
   </PvSheet>
@@ -350,5 +368,15 @@ onMounted(() => {
 }
 .pv-mini-metrics {
   grid-template-columns: repeat(2, 1fr);
+}
+.pv-pwa-head {
+  align-items: center;
+  margin-bottom: 4px;
+}
+.pv-pwa-head .label {
+  margin: 0;
+}
+.pv-logout-btn {
+  margin-top: 16px;
 }
 </style>
