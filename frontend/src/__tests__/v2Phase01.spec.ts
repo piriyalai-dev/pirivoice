@@ -107,7 +107,8 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
 
   it('useUiVersion แยก scope html[data-ui="v2"] กับ html[data-ui="legacy"] และปฏิเสธค่าไม่อยู่ใน allowlist', () => {
     expect(isRouteV2Ready('home')).toBe(true)
-    expect(isRouteV2Ready('academic-years')).toBe(false)
+    expect(isRouteV2Ready('academic-years')).toBe(true)
+    expect(isRouteV2Ready('unknown-route')).toBe(false)
 
     // ค่าเริ่มต้นบน route home คือ v2
     const modeHome = resolveEffectiveUi('home', undefined)
@@ -134,7 +135,8 @@ describe('Phase 01 — v2 Namespace Isolation & Core Primitives', () => {
 
     // หน้าคิวรับเรื่องที่ย้ายใน Phase 04-A เป็น v2 แล้ว ส่วนหน้าที่ยังไม่ย้ายตกไปใช้ legacy theme โดยอัตโนมัติ
     expect(resolveEffectiveUi('received-issues', undefined)).toBe('v2')
-    expect(resolveEffectiveUi('orphaned-assignments', undefined)).toBe('legacy')
+    expect(resolveEffectiveUi('orphaned-assignments', undefined)).toBe('v2')
+    expect(resolveEffectiveUi('unknown-route', undefined)).toBe('legacy')
   })
 
   it('PvStudentNav จัดลำดับปุ่ม "สร้าง" ไว้ตรงกลาง (index 2) ที่ <=760px และท้ายสุด (index 4) ที่ >=761px', () => {

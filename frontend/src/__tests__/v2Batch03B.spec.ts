@@ -276,7 +276,7 @@ describe('issue access and visibility helpers', () => {
     ]) {
       expect(isRouteV2Ready(name)).toBe(true)
     }
-    expect(isRouteV2Ready('orphaned-assignments')).toBe(false)
+    expect(isRouteV2Ready('orphaned-assignments')).toBe(true)
   })
 })
 

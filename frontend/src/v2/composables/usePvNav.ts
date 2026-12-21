@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { canOpenSchoolPage } from '@/v2/views/admin/schoolOperations'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useIdentity } from '@/composables/useIdentity'
@@ -93,7 +94,7 @@ export function usePvNav() {
       allowed.add('year')
       allowed.add('prefs')
     }
-    if (authStore.hasPermission('VIEW_AUDIT_LOG')) allowed.add('audit')
+    if (canOpenSchoolPage('audit-logs',authStore)) allowed.add('audit')
 
     if (allowed.size === 0) return []
     allowed.add('help')

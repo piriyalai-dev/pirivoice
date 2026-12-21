@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { DEFAULT_ISSUE_IMAGE_LIMITS } from '@/types/issue'
 import { isHeicLike } from '@/utils/imageCompress'
 import PvButton from '@/v2/primitives/PvButton.vue'
@@ -8,6 +8,9 @@ import PvLightbox from '@/v2/primitives/PvLightbox.vue'
 const props = defineProps<{
   files: File[]
   editable?: boolean
+  maxFiles?: number
+  maxSizeMb?: number
+  progress?: boolean
 }>()
 const emit = defineEmits<{ 'update:files': [files: File[]] }>()
 const album = ref<HTMLInputElement>()
@@ -15,7 +18,8 @@ const camera = ref<HTMLInputElement>()
 const error = ref('')
 const previews = shallowRef<string[]>([])
 const zoom = ref<string | null>(null)
-const { max_report: limit, size_limit_mb: size } = DEFAULT_ISSUE_IMAGE_LIMITS
+const limit = computed(() => props.maxFiles ?? DEFAULT_ISSUE_IMAGE_LIMITS.max_report)
+const size = computed(() => props.maxSizeMb ?? DEFAULT_ISSUE_IMAGE_LIMITS.size_limit_mb)
 
 function releasePreviews() {
   for (const url of previews.value) {
@@ -46,10 +50,10 @@ function select(event: Event) {
   for (const file of incoming) {
     if (!file.type.startsWith('image/') && !isHeicLike(file)) {
       problems.add('กรุณาเลือกไฟล์ภาพ')
-    } else if (!file.size || file.size > size * 1024 * 1024) {
-      problems.add(`เลือกไฟล์ภาพที่มีขนาดไม่เกิน ${size} MB`)
-    } else if (files.length >= limit) {
-      problems.add(`แนบได้สูงสุด ${limit} รูป`)
+    } else if (!file.size || file.size > size.value * 1024 * 1024) {
+      problems.add(`เลือกไฟล์ภาพที่มีขนาดไม่เกิน ${size.value} MB`)
+    } else if (files.length >= limit.value) {
+      problems.add(`แนบได้สูงสุด ${limit.value} รูป`)
     } else {
       files.push(file)
     }
@@ -73,7 +77,7 @@ function remove(index: number) {
       ref="album"
       type="file"
       class="issue-image-input"
-      aria-label="เลือกภาพหลักฐาน"
+      :aria-label="progress ? 'เลือกภาพความคืบหน้า' : 'เลือกภาพหลักฐาน'"
       accept="image/*,image/heic,image/heif"
       multiple
       hidden
@@ -83,7 +87,7 @@ function remove(index: number) {
       ref="camera"
       type="file"
       class="issue-image-input"
-      aria-label="ถ่ายภาพหลักฐาน"
+      :aria-label="progress ? 'ถ่ายภาพความคืบหน้า' : 'ถ่ายภาพหลักฐาน'"
       accept="image/*"
       capture="environment"
       hidden
@@ -117,7 +121,7 @@ function remove(index: number) {
         v-if="previews[index]"
         type="button"
         class="issue-image-preview"
-        :aria-label="`ดูรูปหลักฐาน ${index + 1}`"
+        :aria-label="`ดูรูป${progress ? 'ความคืบหน้า' : 'หลักฐาน'} ${index + 1}`"
         @click="zoom = previews[index] ?? null"
       >
         <img

@@ -10,9 +10,11 @@ import { receiptText } from './issueAccess'
 const props = defineProps<{
   images: IssueImage[]
   hasAssignee: boolean
+  canRemove?: (image: IssueImage) => boolean
+  busy?: boolean
 }>()
 
-const emit = defineEmits<{ refresh: [] }>()
+const emit = defineEmits<{ refresh: []; remove: [image: IssueImage] }>()
 const broken = ref<string[]>([])
 const selected = ref<IssueImage | null>(null)
 
@@ -21,8 +23,9 @@ const imageSrc = computed(() => (selected.value ? absoluteMediaUrl(selected.valu
 watch(
   () => props.images,
   (next) => {
-    broken.value = broken.value.filter((id) => next.some((image) => image.id === id))
-    if (selected.value && !next.some((image) => image.id === selected.value?.id)) selected.value = null
+    broken.value = []
+    if (selected.value)
+      selected.value = next.find((image) => image.id === selected.value?.id) ?? null
   },
 )
 
@@ -49,7 +52,13 @@ function markBroken(image: IssueImage) {
             @error="markBroken(image)"
           />
         </button>
-        <button v-else type="button" class="thumb" aria-label="โหลดรูปใหม่" @click="emit('refresh')">
+        <button
+          v-else
+          type="button"
+          class="thumb"
+          aria-label="โหลดรูปใหม่"
+          @click="emit('refresh')"
+        >
           โหลดรูปไม่ได้ · ลองใหม่
         </button>
         <figcaption>
@@ -61,6 +70,14 @@ function markBroken(image: IssueImage) {
           >
             {{ receiptText(image, hasAssignee) }}
           </span>
+          <PvButton
+            v-if="canRemove?.(image)"
+            variant="textbtn"
+            :disabled="busy"
+            :aria-label="`ลบรูปความคืบหน้าที่ ${index + 1}`"
+            @click="emit('remove', image)"
+            >ลบรูป</PvButton
+          >
         </figcaption>
       </figure>
     </div>

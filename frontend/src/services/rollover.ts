@@ -56,6 +56,7 @@ export async function listRolloverRuns(
   params: { limit?: number; offset?: number } = {},
 ): Promise<RolloverRunListResponse> {
   return (await api.get('/api/rollover/runs', {
+    noCache: true,
     params: { limit: params.limit ?? 20, offset: params.offset ?? 0 },
   })) as RolloverRunListResponse
 }
@@ -72,6 +73,7 @@ export async function getReconciliation(
   toYearId: number,
 ): Promise<Reconciliation> {
   return (await api.get('/api/rollover/reconciliation', {
+    noCache: true,
     params: { from_year_id: fromYearId, to_year_id: toYearId },
   })) as Reconciliation
 }

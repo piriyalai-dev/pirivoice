@@ -10,6 +10,15 @@ export const UI_VERSION_STORAGE_KEY = 'piri_ui_version'
  * (ในโหมดทดสอบภาพ `VITE_UI_FIXTURE=1` เปิด `dashboard` สำหรับตรวจแผ่น `#staff-menu` ของ `PvWorkNav`)
  */
 const V2_READY_ROUTES = new Set([
+  'landing',
+  'login',
+  'sso-logout',
+  'more',
+  'profile',
+  'profile-edit',
+  'profile-password',
+  'playbooks',
+  'playbook-reader',
   'home',
   'sso-pixel',
   'boards',
@@ -22,8 +31,33 @@ const V2_READY_ROUTES = new Set([
   'issue-detail',
   'issue-edit',
   'received-issues',
+  'events',
+  'event-detail',
+  'event-management',
+  'event-create',
+  'event-edit',
+  'event-registrations',
+  'event-check-in',
+  'announcements',
+  'notifications',
+  'settings',
+  'dashboard',
+  'students',
+  'users',
+  'special-accounts',
+  'academic-years',
+  'academic-year-new',
+  'academic-year-edit',
+  'academic-terms',
+  'student-moves',
+  'import-students',
+  'promote-students',
+  'year-reconciliation',
+  'orphaned-assignments',
+  'audit-logs',
+  'server-status',
+  'board-reports',
 ])
-if (import.meta.env.VITE_UI_FIXTURE === '1') V2_READY_ROUTES.add('dashboard')
 
 function isSwitchAllowed(): boolean {
   return Boolean(import.meta.env.DEV || import.meta.env.MODE === 'test')
@@ -99,8 +133,17 @@ export function syncInitialUiMode(): UiVersion {
   }
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   const isInitialV2Path =
+    path === '/' ||
+    path === '/login' ||
     path === '/app' ||
     path === '/app/home' ||
+    path === '/app/more' ||
+    path === '/app/profile' ||
+    path === '/app/profile/edit' ||
+    path === '/app/profile/password' ||
+    path === '/app/playbooks' ||
+    /^\/app\/playbooks\/[^/]+$/.test(path) ||
+    path === '/app/sso/logout' ||
     path === '/app/sso/pixel' ||
     path === '/app/me' ||
     path === '/app/issues/new' ||
@@ -110,9 +153,20 @@ export function syncInitialUiMode(): UiVersion {
     path === '/app/issues/received' ||
     path === '/issues/received' ||
     /^\/(?:app\/)?issues\/\d+(?:\/edit)?$/.test(path) ||
+    path === '/app/events' ||
+    path === '/app/events/manage' ||
+    path === '/app/events/new' ||
+    /^\/app\/events\/\d+(?:\/(?:edit|registrations|check-in))?$/.test(path) ||
+    path === '/app/announcements' ||
+    path === '/app/notifications' ||
+    path === '/app/settings' ||
+    /^\/app\/(?:settings\/(?:terms|years(?:\/new|\/\d+\/edit)?)|students\/(?:import|moves|promote|reconciliation)|issues\/orphaned|audit-logs|system)$/.test(path) ||
+    ['/audit-logs','/students/import'].includes(path) ||
+    ['/students', '/app/students', '/app/users', '/app/admin/special-accounts'].includes(path) ||
+    path === '/app/dashboard' ||
+    path === '/app/boards/reports' ||
     path === '/app/boards' ||
-    (/^\/(?:app\/)?boards\/[^/]+$/.test(path) && !path.endsWith('/reports')) ||
-    (import.meta.env.VITE_UI_FIXTURE === '1' && path === '/app/dashboard')
+    /^\/(?:app\/)?boards\/[^/]+$/.test(path)
   const initialMode: UiVersion = isInitialV2Path ? 'v2' : 'legacy'
   applyDocumentUiMode(initialMode)
   return initialMode

@@ -13,7 +13,7 @@ import {
  */
 export const FIXTURE_QUEUE_NOW_MS = Date.parse('2026-12-21T09:00:00+07:00')
 
-export type FixtureQueueRoleVariant = 'room' | 'deputy' | 'grade'
+export type FixtureQueueRoleVariant = 'room' | 'deputy' | 'grade' | 'president'
 
 export interface FixtureQueueSnapshot {
   variant: FixtureQueueRoleVariant
@@ -51,6 +51,14 @@ export const FIXTURE_QUEUE_ISSUES: readonly Issue[] = [
   {
     ...BASE_QUEUE_ISSUE,
     id: 109,
+    status_history: [
+      {
+        id: 1,
+        status: 'pending',
+        note: 'รับข้อมูลเข้าระบบ',
+        created_at: BASE_QUEUE_ISSUE.updated_at,
+      },
+    ],
     main_category: 'report',
     category: 'complaint',
     title: 'พัดลมตัวที่ 3 หมุนช้า มีเสียงดัง',
@@ -85,7 +93,115 @@ export const FIXTURE_QUEUE_ISSUES: readonly Issue[] = [
   },
   {
     ...BASE_QUEUE_ISSUE,
+    id: 106,
+    title: 'ขอโหวตวันจัดตลาดนัดชมรม',
+    description: 'ขอโหวตวันจัดตลาดนัดชมรม ขอให้ช่วยตรวจสอบและแจ้งผลด้วยครับ',
+    main_category: 'suggestion',
+    category: 'activity',
+    current_level: 'council',
+    requested_destination: 'vote',
+    status: 'pending',
+    reporter_id: 11,
+    reporter_name: 'มิ้นท์',
+    current_assignee_id: null,
+    current_assignee_name: null,
+    current_assignee_role: null,
+    created_at: BASE_QUEUE_ISSUE.updated_at,
+  },
+  {
+    ...BASE_QUEUE_ISSUE,
+    id: 105,
+    title: 'เพิ่มเวลายืมหนังสือช่วงสอบ',
+    description: 'เพิ่มเวลายืมหนังสือช่วงสอบ ขอให้ช่วยตรวจสอบและแจ้งผลด้วยครับ',
+    main_category: 'suggestion',
+    category: 'academic',
+    current_level: 'council',
+    status: 'in_progress',
+    reporter_id: 21,
+    reporter_name: 'ต้นกล้า',
+    current_assignee_id: 42,
+    current_assignee_name: 'แพรว',
+    current_assignee_role: 'council_member',
+    created_at: BASE_QUEUE_ISSUE.updated_at,
+    countdown: {
+      id: 303,
+      estimated_days: 2,
+      started_at: BASE_QUEUE_ISSUE.updated_at,
+      deadline: '2026-12-23T09:00:00+07:00',
+      is_overdue: false,
+    },
+  },
+  {
+    ...BASE_QUEUE_ISSUE,
+    id: 104,
+    title: 'เพิ่มที่จอดจักรยานแบบมีหลังคา',
+    description: 'เพิ่มที่จอดจักรยานแบบมีหลังคา ขอให้ช่วยตรวจสอบและแจ้งผลด้วยครับ',
+    room_id: 43,
+    room_name: 'ม.4/3',
+    main_category: 'suggestion',
+    category: 'reception',
+    current_level: 'council',
+    requested_destination: 'talk',
+    status: 'pending',
+    reporter_id: 31,
+    reporter_name: 'พลอย',
+    current_assignee_id: null,
+    current_assignee_name: null,
+    current_assignee_role: null,
+    created_at: BASE_QUEUE_ISSUE.updated_at,
+  },
+  {
+    ...BASE_QUEUE_ISSUE,
+    id: 101,
+    title: 'ตู้กดน้ำข้างอาคาร 2 มีปัญหา',
+    description: 'ตู้กดน้ำข้างอาคาร 2 มีปัญหา ขอให้ช่วยตรวจสอบและแจ้งผลด้วยครับ',
+    main_category: 'report',
+    category: 'complaint',
+    current_level: 'council',
+    status: 'resolved',
+    reporter_id: 21,
+    reporter_name: 'ต้นกล้า',
+    current_assignee_id: 51,
+    current_assignee_name: 'ภูมิ',
+    current_assignee_role: 'council_president',
+    created_at: BASE_QUEUE_ISSUE.updated_at,
+    resolved_at: BASE_QUEUE_ISSUE.updated_at,
+  },
+  {
+    ...BASE_QUEUE_ISSUE,
     id: 103,
+    status_history: [
+      {
+        id: 1,
+        status: 'pending',
+        note: 'รับข้อมูลเข้าระบบ',
+        created_at: '2026-12-19T08:30:00+07:00',
+      },
+      {
+        id: 2,
+        status: 'in_progress',
+        note: 'มิ้นท์ รับเรื่องแล้ว',
+        created_at: '2026-12-19T09:00:00+07:00',
+      },
+    ],
+    steps: [
+      {
+        id: 1,
+        step_title: 'ตรวจสอบข้อมูล',
+        step_order: 1,
+        step_detail: null,
+        is_completed: true,
+        completed_at: BASE_QUEUE_ISSUE.updated_at,
+      },
+      {
+        id: 2,
+        step_title: 'ประสานฝ่ายที่เกี่ยวข้อง',
+        step_order: 2,
+        step_detail: null,
+        is_completed: false,
+        completed_at: null,
+      },
+    ],
     main_category: 'suggestion',
     category: 'reception',
     title: 'ชั้นวางของหน้าห้องชำรุด',
@@ -149,11 +265,13 @@ export const FIXTURE_QUEUE_ISSUES: readonly Issue[] = [
 ]
 
 export function normalizeFixtureQueueVariant(raw: string | undefined): FixtureQueueRoleVariant {
-  if (raw === 'deputy' || raw === 'grade') return raw
+  if (raw === 'president' || raw === 'deputy' || raw === 'grade') return raw
   return 'room'
 }
 
 function scopedFixturePool(variant: FixtureQueueRoleVariant): Issue[] {
+  if (variant === 'president')
+    return FIXTURE_QUEUE_ISSUES.filter((item) => item.current_level === 'council')
   if (variant === 'deputy') {
     return FIXTURE_QUEUE_ISSUES.filter((item) => item.id === 108)
   }
@@ -172,6 +290,7 @@ export function resolveFixtureQueueSnapshot(
 
   const roleMeta: Record<FixtureQueueRoleVariant, { roleLabel: string; scopeBadgeLabel: string }> =
     {
+      president: { roleLabel: 'ประธานสภา', scopeBadgeLabel: 'เฉพาะเรื่องที่ส่งถึงสภา' },
       room: { roleLabel: 'หัวหน้าห้อง', scopeBadgeLabel: 'ม.4/1 · เรื่องในห้อง' },
       deputy: { roleLabel: 'รองหัวหน้าห้อง', scopeBadgeLabel: 'ม.4/1 · ฝ่ายปฏิคม' },
       grade: { roleLabel: 'ประธานระดับ', scopeBadgeLabel: 'ม.4 · เรื่องที่ส่งต่อมาจากห้อง' },

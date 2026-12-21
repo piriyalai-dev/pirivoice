@@ -9,12 +9,13 @@
 
 | รายการ | ค่าปัจจุบัน |
 |---|---|
-| **Current Phase** | **Phase 04 · Batch 04-A — คิวห้อง รองฝ่าย และประธานระดับ (`พื้นที่ทำงาน → เรื่องที่รับผิดชอบ`) ตรวจครบแล้ว** |
-| **Next Assigned Task** | **Phase 04 · Batch 04-B** — รับเรื่องและตั้งเวลานับถอยหลัง เช็กลิสต์ขั้นตอน ส่งต่อ ปิด ปฏิเสธ เปลี่ยนปลายทาง และอนุมัติขึ้นบอร์ดสาธารณะ |
-| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · ต่อจาก Batch 03-B ที่ `54cb66d` |
-| **Affected Routes** | `/app/issues/received` (`received-issues` + legacy redirect `/issues/received`) และทางกลับจาก `/app/issues/:id?from=received` ใช้สวิตช์ UI เดิมและ `?ui=legacy` เพื่อเทียบ |
-| **ขอบเขต Working Tree** | แก้เฉพาะ frontend ของคิวรับเรื่อง ชุดตรวจภาพและ HTTP จำลอง และไฟล์สถานะ รักษางานค้างใน `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` ไม่คอมมิตปน |
-| **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ |
+| **Current Phase** | **Phase 07 — Public Landing, Auth, Profile/Password, More, Playbooks & PWA Install Banner (Complete)** |
+| **Next Assigned Task** | **Phase 08** — Independent Full Audit, Legacy Presentation Removal & Release Readiness |
+| **Active Git Branch / Base** | `feat/ui-rewrite-v2` · ต่อจาก Batch 04-A ที่ `6153378` |
+| **Affected Routes** | `/`, `/login`, `/app/sso/logout`, `/app/more`, `/app/profile`, `/app/profile/edit`, `/app/profile/password`, `/app/playbooks`, `/app/playbooks/:id` |
+| **ขอบเขต Working Tree** | frontend, fixture, เทสต์, ชุดเทียบภาพและเอกสารสถานะ แยกจากงานค้าง `.agents/skills/**`, `CLAUDE.md` และ `scripts/sync-shared-skills.mjs` |
+| **Prototype Reference Hash** | `~/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html` (SHA-256: `82c9848a7432f6770b3f6a37c1c1309cbfd5d526f01df4050830ffaf208a73c1`) — โฟลเดอร์ `reports/screenshot_capture/out/ui-rewrite/reference/` (141 PNG) คงเดิม 100% ไม่มีการเขียนทับ | 2026-12-21 | **Phase 06 · Batch 06-C** | ✅ DONE | ย้าย 11 เส้นทางปฏิบัติการโรงเรียน ปีการศึกษา/ภาคเรียน นำเข้า ย้ายห้อง เลื่อนชั้น กระทบยอด ส่งมอบงานค้าง บันทึกการทำงาน และสถานะระบบ (`1,030` tests ผ่านครบ 4 ด่าน, 0 fixture hits) |
+| 2026-12-21 | **Phase 07** | ✅ DONE | ย้าย Public Landing, Login (`safeRedirect` + `mustChangePassword`), ChangePassword, SsoLogout, More, Profile (รองรับบัญชี `special` 404 fallback + `getMyStats` + PWA diagnostic), ProfileEdit (dirty guard 3 ชั้น + อัปโหลดรูป), PlaybooksCatalog, PlaybookReader และ `PvInstallBanner` (`1,040` tests ผ่านครบ 4 ด่าน, 0 fixture hits, ตรวจ `26`, `45` และชุด Inferred 6 หน้า) |
 
 ---
 
@@ -101,9 +102,9 @@
 1. ที่ `768×1024` (`01-student-home-for-me`) มีความต่าง `1 px` จาก `786,432 px` และที่ `390×844` (`46-work-mobile-staff-menu`) มีความต่าง `22 px` จาก `329,160 px` บริเวณขอบโค้ง anti-aliasing ของ SVG โลโก้ภายใต้เลเยอร์โปร่งแสง `dialog::backdrop` โดย **ไม่มีความคลาดเคลื่อนทางเรขาคณิต (`geometryViolations = 0` ทุก selector)**
 2. ในโหมดใช้งานจริง (ไม่เปิด `VITE_UI_FIXTURE=1`) เบราว์เซอร์จะยังคงโหลด Google Fonts `Noto Sans Thai` จาก `index.html` สำหรับเครื่องผู้ใช้ที่ไม่ได้ติดตั้งฟอนต์ไว้ในระบบปฏิบัติการ ขณะที่โหมด `VITE_UI_FIXTURE=1` จะตรึงฟอนต์ระบบตัวเดียวกับชุดจับภาพ Reference ตามกฎ Visual Acceptance ข้อ 1
 
-### งานถัดไปตาม roadmap **Phase 04 · Batch 04-B**
+### งานถัดไปตาม roadmap **Phase 05 · Batch 05-A**
 
-เชื่อมคำสั่งจัดการเคสในหน้ารายละเอียดเรื่อง (`POST /accept`, `PATCH /countdown`, `POST /steps`, `PATCH /steps/{sid}/complete`, `POST /images` ชนิด `progress`, `POST /escalate`, `POST /resolve`, `POST /cancel` สำหรับผู้ดูแลปัดตก, `PATCH /destination`, `POST /approve-to-public`) ตาม [roadmap](docs/4-developer-playbook/ui-rewrite/01-implementation-roadmap.md) โดยอ้างอิงผล Batch 04-A ด้านล่าง
+กิจกรรม ลงทะเบียน รายชื่อสำรอง และเช็กอิน QR ดูผลการส่งมอบ Batch 04-B ท้ายไฟล์
 
 ---
 
@@ -118,6 +119,10 @@
 | 2026-12-20 | **Phase 03 · Batch 03-A** | ✅ DONE | สร้าง Wizard แจ้งเรื่อง 3 ขั้น (`/app/issues/new`), 9 หมวดย่อย × 3 ปลายทาง, แนบรูปหลักฐาน + retry รายรูป และ dirty guard 3 ชั้น |
 | 2026-12-20 | **Phase 03 · Batch 03-B** | ✅ DONE | ย้ายหน้าเรื่องของฉัน รายละเอียดเรื่อง แก้ไข ยกเลิก ไทม์ไลน์ และความคิดเห็น (`919` tests ผ่านครบ 4 ด่าน) |
 | 2026-12-20 | **Phase 04 · Batch 04-A** | ✅ DONE | ย้ายหน้า `พื้นที่ทำงาน → เรื่องที่รับผิดชอบ` (`/app/issues/received`) รองรับคิวห้อง รอง 4 ฝ่าย ประธานระดับ ครู และสภา/แอดมิน (`941` tests ผ่านครบ 4 ด่าน, `geomViolations=0` ทุกภาพของ targets 27–29) |
+| 2026-12-21 | **Phase 04 · Batch 04-B** | ✅ DONE | คำสั่งผู้รับงานและสภาในรายละเอียดเรื่อง ตรวจ 23 ภาพและ 34 เทสต์ใหม่ |
+| 2026-12-21 | **Phase 05 · Batch 05-A** | ✅ DONE | ย้ายกิจกรรมนักเรียน (สมัคร/คิวสำรอง/ยกเลิก/บัตร QR) และจัดการกิจกรรม (ร่าง/แก้ไข/เผยแพร่/ยกเลิก/ลบ/กู้คืน/รายชื่อเช็กอินมือ/สแกน QR พร้อม fallback กล้องถูกปฏิเสธ), `983` tests ผ่านครบ 4 ด่าน, ตรวจ 10 ภาพ (`08`, `09`, `21`, `38` `geomViolations=0`) |
+| 2026-12-21 | **Phase 05 · Batch 05-B** | ✅ DONE | ย้ายจัดการประกาศ (สร้าง/ทบทวน/แก้/ปลดระวาง/นำกลับมาใช้/ลบ/กู้คืน + รูปแนบ + แปลงลิงก์), กล่องแจ้งเตือนและกระดิ่ง, ตั้งค่า Push + 5 กลุ่ม (ล็อก `announcement`) และช่วงเงียบ, `989` tests ผ่านครบ 4 ด่าน, ตรวจ 10 ภาพ (`34`, `44` `geomViolations=0`) | 2026-12-21 | **Phase 06 · Batch 06-C** | ✅ DONE | ย้าย 11 เส้นทางปฏิบัติการโรงเรียน ปีการศึกษา/ภาคเรียน นำเข้า ย้ายห้อง เลื่อนชั้น กระทบยอด ส่งมอบงานค้าง บันทึกการทำงาน และสถานะระบบ (`1,030` tests ผ่านครบ 4 ด่าน, 0 fixture hits) |
+| 2026-12-21 | **Phase 07** | ✅ DONE | ย้าย Public Landing, Login (`safeRedirect` + `mustChangePassword`), ChangePassword, SsoLogout, More, Profile (รองรับบัญชี `special` 404 fallback + `getMyStats` + PWA diagnostic), ProfileEdit (dirty guard 3 ชั้น + อัปโหลดรูป), PlaybooksCatalog, PlaybookReader และ `PvInstallBanner` (`1,040` tests ผ่านครบ 4 ด่าน, 0 fixture hits, ตรวจ `26`, `45` และชุด Inferred 6 หน้า) |
 
 ---
 
@@ -471,3 +476,232 @@ node reports/ui_rewrite_visual/compare-visual.mjs --base-url=http://127.0.0.1:51
 ### งานถัดไป
 
 **Phase 04 · Batch 04-B** — เชื่อมคำสั่งปฏิบัติการของผู้รับงานและสภานักเรียนในหน้ารายละเอียดเรื่อง (`PvIssueDetailView` และแผ่นคำสั่งย่อย): รับเรื่องพร้อมตั้งเวลานับถอยหลัง (`POST /accept`, ค่าเริ่ม 3 วัน), ปรับเวลานับถอยหลัง (`PATCH /countdown`), เพิ่มและติ๊กเสร็จขั้นตอนแบบทางเดียว (`POST /steps`, `PATCH /steps/{sid}/complete`) + อัปโหลดรูปความคืบหน้า `progress` สูงสุด 3 รูป, ส่งต่อตามพีระมิด `room → level → council` (`POST /escalate`), ปิดเรื่อง (`POST /resolve`), ปฏิเสธเรื่องพร้อมบังคับกรอกเหตุผล (`POST /cancel`), เปลี่ยนปลายทาง (`PATCH /destination`), และอนุมัติคำขอขึ้นบอร์ดสาธารณะตามพฤติกรรมจริงของ Backend (`POST /approve-to-public`) พร้อมเทียบภาพเป้าหมาย `30`–`33`
+
+
+---
+
+## Phase 04 · Batch 04-B — Council Casework
+
+ทำใน working tree ของ `feat/ui-rewrite-v2` จาก `6153378` ใช้ primitive v2 และ service เดิม ตรวจ API จาก `backend/routers/issue_router.py`, `backend/models/issue_schemas.py`, `backend/services/issue_service.py`, `image_service.py` และ `backend/core/rbac.py` โดยไม่มีการแก้ backend
+
+### ไฟล์ที่เปลี่ยน
+
+| พาธ | งาน |
+|---|---|
+| `frontend/src/v2/views/issues/PvIssueDetailView.vue`, `PvCaseAction.vue` (ใหม่), `casework.ts` (ใหม่) | แผ่นรายละเอียดและฟอร์มยืนยันตามคำสั่ง ตรวจข้อมูล กันส่งซ้ำ และอ่านสถานะใหม่ |
+| `frontend/src/v2/views/issues/issueAccess.ts`, `issuePresentation.ts` | สิทธิ์ผู้กระทำและเวลาที่ใช้แสดงผล |
+| `frontend/src/v2/views/issues/PvIssueAttachments.vue`, `PvIssueImages.vue` | ตัวเลือกรูปตาม limits, ดูรูป ลองใหม่และลบ |
+| `frontend/src/v2/fixtures/issueReference.ts`, `receivedQueueReference.ts`, `referenceAdapter.ts` | ผู้รับงานแต่ละระดับ ข้อมูลสภา ประวัติและขั้นตอน ตรึงเวลา 21 ธ.ค. 2026 เวลา 09.00 น. กรุงเทพฯ |
+| `frontend/src/__tests__/v2Batch04B.spec.ts` (ใหม่) | ทดสอบผ่าน Vue, Pinia, router, service จริง และจำลอง HTTP client |
+| `reports/ui_rewrite_visual/targets.json`, `check-batch-04-b.mjs` (ใหม่), `UI-REWRITE-STATE.md` | เส้นทางและการคลิกเทียบภาพ วัด geometry และบันทึกผล |
+
+### สัญญาและสิทธิ์ที่ตรวจ
+
+ทุกพาธด้านล่างต่อจาก `/api/issues/{id}` ตัวตนจริงมาจาก auth store และสิทธิ์จากข้อมูลล่าสุดของเรื่อง เมื่อส่งคำสั่งจะอ่านรายละเอียดด้วย `getIssue(id, { fresh: true })` และโหลดรายการรูปพร้อม limits อีกครั้ง รวมถึงเมื่อคำสั่งผิดพลาด หากอ่านสถานะไม่ได้ให้ลองโหลดใหม่ก่อนสั่งซ้ำ
+
+- `POST /accept` เฉพาะ pending/escalated ที่ยังไม่มีผู้รับและผ่านขอบเขตพีระมิด ซ่อนเสมอเมื่อ reporter_id ตรงกับผู้ใช้ ป้อน `estimated_days` เริ่ม 3 วัน บังคับจำนวนเต็ม 1–365 เช่นเดียวกับ `PATCH /countdown` เมื่อมีผู้รับและ countdown
+- สิทธิ์จัดการตาม `_can_manage_issue` สำหรับ current_assignee_id, is_admin หรือครูที่ staff_level ตรงกับชั้นของเรื่อง โดยใช้ส่วนหน้าของ room_name เช่น ม.4/1 เมื่อ IssueOut ไม่มีฟิลด์ชั้นแยก คงแก้ไขสำหรับเจ้าของและ admin ตาม 03-B ยกเลิกเฉพาะเจ้าของผ่าน `POST /cancel` ได้ cancelled เหตุผลเลือกกรอก ผู้จัดการที่ไม่ใช่ผู้แจ้งต้องกรอกเหตุผลหลัง trim จึงส่ง cancel เพื่อให้ได้ rejected
+- `POST /steps` ส่ง step_title และ step_detail เมื่อกรอก `PATCH /steps/{sid}/complete` ทำได้ทางเดียวตาม complete_step ช่องที่สำเร็จแล้ว disabled ต้นแบบอนุญาตให้ถอนเครื่องหมาย
+- `POST /images` ใช้ multipart files และ kind=progress เฉพาะผู้รับปัจจุบัน บีบอัดรูปก่อนส่ง จำกัดด้วย min(3, max_progress) ลบจำนวน progress เดิม ตรวจ max_per_request และ size_limit_mb เก็บไฟล์ให้ลองใหม่เมื่อส่งล้มเหลว `DELETE /images/{image_id}` มีแผ่นยืนยันสำหรับผู้รับที่อัปโหลดเองขณะเรื่องเปิด หรือ admin ผู้รับเก่าที่เสียสิทธิ์จัดการเห็นรูปแบบอ่านอย่างเดียว
+- `POST /escalate` room → level → council ซ่อนเมื่อถึงสภา ผู้รับเดิมเห็นผลตามสิทธิ์ใหม่และยังคอมเมนต์ได้ตามสถานะ `POST /resolve` ส่งบันทึกผลผ่าน reason ปิดแผ่นกลับ received-issues พร้อม query ที่ผ่าน allowlist หรือกลับ my-issues ตามที่มา
+- `PATCH /destination` ส่ง requested_destination เป็น normal / talk / vote ให้สภาหรือผู้มี RECEIVE_ISSUES ในห้องเดียวกันขณะเรื่องอยู่ระดับ room การเปลี่ยนระดับคืนสถานะ pending ล้างผู้รับและเวลา เปลี่ยน talk ↔ vote ที่สภาคงผู้รับเดิม
+- `POST /approve-to-public` ตรวจ isCouncilAuthority แยกจากครูทั่วไปและสิทธิ์จัดการเรื่อง อนุมัติก่อนรับได้เฉพาะคำขอ talk/vote ที่เปิดและยังไม่มี published_board_id ส่ง board_type ตรงคำขอและ allow_comments เพิ่ม vote_choices เฉพาะ vote จำนวน 2–10 ข้อที่ไม่ซ้ำกัน แสดง title และ description ต้นฉบับแบบอ่านอย่างเดียวและแจ้งว่าปิดทันทีเป็น resolved อ่าน published_board_id เพื่อเปิด board-detail ต่างจากต้นแบบที่ให้เขียนข้อความใหม่และติดตามงานต่อ
+- รูปแนบ report/progress ใน issue_images ไม่ถูกคัดลอกไปบอร์ด ข้อยกเว้นที่พบใน SQL ของ approve_to_public คือการนำ `issues.image_url` รุ่นเก่าไปใส่ `cover_image_url` พร้อมใช้ reporter_id และ is_anonymous เดิม หน้าตรวจคำขอแสดงคำเตือนเพิ่มเมื่อมีรูปปกเดิม
+- จุดที่ต้องยืนยันบน backend จริง ได้แก่ `_ensure_assignee` เลือกเฉพาะ current_assignee_id จึงขาด room_id เมื่อครูทำแทน และสาขาแก้ countdown ของผู้ดูแลที่ไม่มี countdown ของตนเลือกเฉพาะ id, room_id จึงขาด current_assignee_id ที่ `_can_manage_issue` อ่าน บัญชี special อาจมีข้อจำกัดจากการอ่าน students ของ service ด้วย
+
+### ภาพและ geometry
+
+รัน `VITE_UI_FIXTURE=1 npm run dev -- --host 127.0.0.1 --port 5186` ใน frontend และ `node reports/ui_rewrite_visual/check-batch-04-b.mjs http://127.0.0.1:5186` จากราก repo เปิด Lite ที่ #inbox, #room, #president และตรวจทั้ง --sbs.png กับ --diff.png ครบ 8 คู่ของ 30–33 ไม่มี mask ใช้ [reference](reports/screenshot_capture/out/ui-rewrite/reference/) 141 PNG ตรวจ SHA-256 รวมก่อนและหลังเท่ากัน `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498`
+
+| Target | Pixel diff 390×844 | Pixel diff 1366×768 | สิ่งที่ต่างจาก Lite |
+|---|---:|---:|---|
+| 30 | 3,686 | 7,283 | ปุ่มเปลี่ยนปลายทาง บันทึกเรื่อง และช่องตอบ |
+| 31 | 1,293 | 4,650 | ข้อความช่วง 1–365 วัน |
+| 32 | 8,328 | 11,166 | ปุ่มปรับเวลา ช่องที่ติ๊กแล้วล็อก ปุ่มเพิ่มเมื่อยังว่าง และส่วนรูปความคืบหน้า |
+| 33 | 11,718 | 55,990 | ข้อความเดิมและคำเตือนจริง โฟกัสช่องโหวตหลังกรอกด้วยสคริปต์ พื้นหลังคิวนับ 3 เรื่องเปิด แยก 1 เรื่องจบแล้ว ต้นแบบรวม 4 เรื่อง |
+
+พิกัด x/y และขนาดกว้าง/สูงต่าง 0.00 CSS px ที่ความละเอียดการวัด 2 ตำแหน่ง ทั้ง 32 ชุดของ dialog[open], .ticketTitle, dialog .primary.wide, .history, #days, .foot, .stafflinks, .opscard, .step, #publicTitle, #publicText, #choices ตาม target ทั้ง 23 ภาพมี 0 selector เกิน 2 CSS px ตรวจ 40 สถานะที่ 320, 390, 480, 481, 760, 761, 768, 945, 946, 1366 px ไม่มี dialog ล้นแนวนอนหรือโหลดโมดูลภาพ legacy รางซ้าย desktop ต่างจาก Lite เพราะไม่มีปุ่มสลับบทบาทจำลอง
+
+ตรวจ regression 10, 11, 20, 27, 28, 29 เทียบกับ actual ของ 04-A โดยตรง 13/15 ภาพตรงทุกพิกเซล เฉพาะ desktop 20 ต่าง 46 px (ค่าสีต่างสูงสุด 3) และ 28 ต่าง 28 px ในขอบเขต x=95–126 ของรางซ้ายและโลโก้
+
+หลักฐานอยู่ใน `reports/screenshot_capture/out/ui-rewrite/batch-04-b/` ได้แก่ [actual](reports/screenshot_capture/out/ui-rewrite/batch-04-b/actual/), [ภาพข้างกันและผลต่าง](reports/screenshot_capture/out/ui-rewrite/batch-04-b/diff/), [รายงานเทียบภาพ](reports/screenshot_capture/out/ui-rewrite/batch-04-b/comparison-report.json), [geometry](reports/screenshot_capture/out/ui-rewrite/batch-04-b/geometry.json), [regression](reports/screenshot_capture/out/ui-rewrite/batch-04-b/regression.log) และ [visual.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/visual.log)
+
+
+### ผลทดสอบและขอบเขตหลักฐาน
+
+- รันจาก `frontend/` ตามลำดับ `npm run type-check`, `npm run lint`, `CI=1 npm run test:unit`, `npm run build` ได้ exit 0 ทุกคำสั่ง 58/58 ไฟล์ 975/975 เทสต์ ตรงกับ vitest list รวม 34 เทสต์ใหม่ใน v2Batch04B.spec.ts และชุด 03-B/04-A ดู [frontend-gates.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/frontend-gates.log) และ [unit-collection.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/unit-collection.log)
+- เทสต์รับเรื่องล้มก่อนเพิ่มปุ่ม ทดลองถอด guard เหตุผลปฏิเสธแล้วเทสต์ล้มที่ปุ่มยืนยันเมื่อกรอกช่องว่าง คืนไฟล์และรันผ่านครบ ดู [red.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/red.log) และ [mutation.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/mutation.log)
+- สแกน production dist 507 ไฟล์ด้วยตัวระบุ fixture 55 รายการ พบ 0 matches รวมชื่อ chunk ข้อมูลเคส เวลาและ token ทดสอบ การตรวจรอบแรกจับ scopeSubtitle ซึ่งเป็นป้ายงานจริงใน receivedQueue.ts ตั้งแต่ 6153378 จึงปรับการค้นชื่อฟิลด์ title ให้ตรงทั้งคำ ดู [fixture-scan.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/fixture-scan.log)
+- ใช้ fixture เฉพาะฉากเทียบภาพและข้อมูลตั้งต้นในเทสต์ โหมดตรวจภาพแสดงแผ่นคำสั่งโดยไม่ส่ง mutation จัดการเคสจริง กรอกตัวเลือกของ target 33 ด้วย appInput ในสคริปต์ กรณีใช้งานจริงเริ่มด้วยช่องว่าง
+- Vitest จำลอง response ที่ชั้น api และการบีบอัดไฟล์ ตรวจ payload ของ service รวม FormData และ retry ส่วน Chromium ปิด fixture ใช้ Playwright intercept HTTP จำลองบน Vite dev และ production preview ทดสอบผู้แจ้ง → หัวหน้าห้อง → ประธานระดับ → สภา → ปิดเรื่อง → ผู้แจ้งเห็นผล และสภาอนุมัติโหวตก่อนรับงาน ดู [browser-dev.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/browser-dev.log) และ [browser-production.log](reports/screenshot_capture/out/ui-rewrite/batch-04-b/browser-production.log)
+- ยังไม่ได้ยืนยันการทำงานกับ FastAPI, PostgreSQL, ที่เก็บรูป, การส่งแจ้งเตือน หรือบัญชีจริงบน staging/production ผลฝั่งเซิร์ฟเวอร์ข้างต้นอิงซอร์สโค้ดและ response จำลอง
+
+### งานถัดไป
+
+**Phase 05 · Batch 05-A** — กิจกรรม ลงทะเบียน รายชื่อสำรอง และเช็กอิน QR
+
+
+---
+
+## Phase 05 · Batch 05-A & 05-B — Events, Announcements, Notifications, Push & Quiet Hours
+
+ทำงานใน working tree ของ `feat/ui-rewrite-v2` ต่อจาก `6153378` (คงงานค้าง Batch 04-B, `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ไว้ครบถ้วน ไม่คอมมิตปน และไม่แก้ backend)
+
+### ไฟล์ที่สร้างและแก้
+
+#### Batch 05-A (Events)
+- `frontend/src/v2/views/events/eventPresentation.ts`, `PvQrTicket.vue`, `PvEventsView.vue`, `PvEventDetailView.vue`, `PvEventAdminView.vue`, `PvEventFormView.vue`, `PvEventRegistrationsView.vue`, `PvEventScannerView.vue`
+- `frontend/src/v2/fixtures/eventReference.ts` (เฉพาะ `VITE_UI_FIXTURE=1`, ตัดทิ้งจาก production bundle)
+- `frontend/src/__tests__/v2Batch05A.spec.ts` (8 tests)
+- `reports/ui_rewrite_visual/check-batch-05-a.mjs`, `reports/ui_rewrite_visual/targets.json`
+
+#### Batch 05-B (Announcements, Notifications, Push & Quiet Hours)
+- `frontend/src/v2/views/announcements/announcementPresentation.ts`, `PvAnnouncementsAdminView.vue`
+- `frontend/src/v2/views/notifications/PvNotificationsView.vue`
+- `frontend/src/v2/views/settings/PvNotificationPrefs.vue`, `PvQuietHoursPanel.vue`, `PvSettingsView.vue`
+- `frontend/src/v2/fixtures/notificationsReference.ts` (เฉพาะ `VITE_UI_FIXTURE=1`, ตัดทิ้งจาก production bundle)
+- `frontend/src/__tests__/v2Batch05B.spec.ts` (6 tests)
+- `reports/ui_rewrite_visual/check-batch-05-b.mjs`, `reports/ui_rewrite_visual/targets.json`
+- `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts`, `frontend/src/main.ts`
+
+### ผลด่านตรวจ, Fixture Scan และเทียบภาพ
+
+- **ด่านตรวจ 4 ด่านจาก `frontend/`:** `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ผ่าน exit `0` (**60/60 test files, 989/989 tests passed**, รวม `v2Batch05A.spec.ts` 8 tests และ `v2Batch05B.spec.ts` 6 tests)
+- **Fixture Scan (`frontend/dist/`):** สแกนตัวระบุ fixture ของ Batch 05-A/B พบ **0 hits**
+- **Immutable Reference SHA-256:** `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498` (141 PNGs คงเดิม)
+- **ผลเทียบภาพ Batch 05-A (`reports/screenshot_capture/out/ui-rewrite/batch-05-a/`):**
+  - `08-student-events-upcoming`: `3,674 px` (mobile) / `2,638 px` (desktop), `geomViolations = 0`
+  - `09-student-events-mine`: `89,630 px` (mobile) / `139,039 px` (desktop), `geomViolations = 0`
+  - `21-sheet-event-detail`: `119,269 px` (mobile) / `197,007 px` (desktop), `geomViolations = 0`
+  - `38-work-events-admin`: `42,002 px` (mobile) / `97,242 px` (desktop), `geomViolations = 0`
+  - `39-work-events-checkin-sheet`: `125,898 px` (mobile, `dialog[open]` `dh=+8px`) / `370,709 px` (desktop, `dialog[open]` `dh=+8px`, `.switchline` `dy=+4px`) — ตรวจ responsive 50 กรณี (10 ความกว้างจอ) ไม่มี overflow และไม่โหลด legacy visual modules
+- **ผลเทียบภาพ Batch 05-B (`reports/screenshot_capture/out/ui-rewrite/batch-05-b/`):**
+  - `04-student-home-announcements`: `44,148 px` (mobile, `geomViolations=1`) / `53,287 px` (desktop, `geomViolations=0`)
+  - `24-sheet-notifications`: `141,100 px` (mobile) / `257,213 px` (desktop) — `dialog[open]` ต่างความสูงจากจำนวนรายการตัวอย่าง 3 vs 5 รายการ
+  - `25-sheet-notification-settings`: `97,420 px` (mobile) / `217,609 px` (desktop) — ขนาด `.switchline` และ `.note` ตรงกัน ต่างระยะ `dy=+18px/+9px`
+  - `34-work-council-announcements`: `35,040 px` (mobile) / `52,405 px` (desktop), `geomViolations = 0`
+  - `44-work-admin-quiet-hours`: `4,253 px` (mobile) / `39,670 px` (desktop), `geomViolations = 0` — ตรวจ responsive 50 กรณี (10 ความกว้างจอ) ไม่มี overflow และไม่โหลด legacy visual modules
+
+### งานถัดไป
+
+**Phase 06 · Batch 06-B** — สมาชิกและสิทธิ์ (Students, Officers & Special Accounts)
+
+---
+
+## Phase 06 · Batch 06-A — Dashboards & Content Moderation
+
+ทำงานใน working tree ของ `feat/ui-rewrite-v2` ต่อจาก Phase 05 (คงงานค้าง Batch 04-B, Batch 05-A/B, `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ไว้ครบถ้วน ไม่คอมมิตปน และไม่แก้ backend)
+
+### ไฟล์ที่สร้างและแก้
+
+- `frontend/src/v2/views/dashboard/PvDashboardView.vue` — หน้าภาพรวม (`/app/dashboard`): บัตรสรุป 4 ช่อง (`.metricrow`) พร้อมลิงก์ไปคิวรับเรื่อง (แนบ `?levels=` เฉพาะเมื่อ `scope === 'all'`), กราฟแท่งแนวนอนแยกตามหมวดหลักและสถานะงานคงค้าง (`.statsgrid` / `.barline`), รายการ `สิ่งที่ต้องดูต่อ` ตามสิทธิ์จริง, กราฟแนวโน้ม 7 วันและสถิติการใช้งาน 30 วัน (`/api/dashboard/traffic` เฉพาะ `scope === 'all'`, ไม่เรียกเมื่อ `scope === 'level'` เพื่อกัน 403), พร้อม empty/error/retry และกรณี `scope === 'none'`
+- `frontend/src/v2/views/boards/PvBoardReportsView.vue` — หน้าจัดการรายงานเนื้อหา (`/app/boards/reports`): แท็บ `รอตรวจ / ตรวจแล้ว`, กรองสาเหตุ (`bullying|profanity|spam|privacy|other`), ค้นหา (debounce 300ms), แบ่งหน้า, อ่านแจ้งเตือนกลุ่ม `report` อัตโนมัติ, แผ่นยืนยัน `PvSheet` สำหรับ `ซ่อนเนื้อหา` และ `ยกคำรายงาน` พร้อมช่องหมายเหตุและ double-submit guard (ไม่ใช้ `Swal`)
+- `frontend/src/v2/fixtures/dashboardReference.ts` (เฉพาะ `VITE_UI_FIXTURE=1`, ตัดทิ้งจาก production bundle)
+- `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts`
+- `frontend/src/__tests__/v2Batch06A.spec.ts` (7 tests; อัปเดต `v2Batch02B.spec.ts` ให้ `isRouteV2Ready('board-reports') === true`)
+- `reports/ui_rewrite_visual/check-batch-06-a.mjs`, `reports/ui_rewrite_visual/targets.json`
+
+### ผลด่านตรวจ, Fixture Scan และเทียบภาพ
+
+- **ด่านตรวจ 4 ด่านจาก `frontend/`:** `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ผ่าน exit `0` (**61/61 test files, 996/996 tests passed**, รวม `v2Batch06A.spec.ts` 7 tests; build 15.61s)
+- **Fixture Scan (`frontend/dist/`):** สแกนตัวระบุ fixture ของ Batch 06-A พบ **0 hits**
+- **Immutable Reference SHA-256:** `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498` (141 PNGs คงเดิม)
+- **ผลเทียบภาพ Batch 06-A (`reports/screenshot_capture/out/ui-rewrite/batch-06-a/`):**
+  - `35-work-teacher-moderation`: `132,392 px` (mobile) / `308,022 px` (desktop), `geomViolations = 2` (แถบ `.queueTools` ค้นหา/กรองสาเหตุที่เพิ่มตาม API จริงทำให้การ์ดขยับลง `dy=+69px/+75px`)
+  - `36-work-president-dashboard`: `94,203 px` (mobile) / `146,175 px` (desktop), `geomViolations = 4` (`.statsgrid` สูงขึ้น `dh=+52.25px` จาก 4 สถานะจริงใน `DashboardSummary`)
+  - `37-work-teacher-dashboard`: `24,940 px` (mobile) / `102,971 px` (desktop), `geomViolations = 1` (`.metricrow` ตรง `0.00 px`, `.statsgrid` `dh=+52.25px`)
+  - `46-work-mobile-staff-menu`: `9,957 px` (mobile), `geomViolations = 0`
+  - ตรวจ responsive 30 กรณี (10 ความกว้างจอ × 3 targets) ไม่มี horizontal overflow, ไม่โหลด legacy visual modules, และตรวจ interactive moderation confirm sheet ผ่านครบ
+
+### งานถัดไป
+
+**Phase 06 · Batch 06-B** — สมาชิกและสิทธิ์ (Students, Officers & Special Accounts)
+
+---
+
+## Phase 06 · Batch 06-B — สมาชิกและสิทธิ์
+
+- ทำบน `feat/ui-rewrite-v2` ที่ `6153378` ใน working tree เดิม ยังไม่ commit หรือ stage รักษางาน Batch 04-B, 05-A/B, 06-A และไฟล์เครื่องมือเดิมทั้งหมด ไม่แก้ backend
+- `frontend/src/router/index.ts` และ `frontend/src/v2/composables/useUiVersion.ts` เปิด v2 สำหรับ `/app/students`, `/app/users`, `/app/admin/special-accounts` พร้อมทางกลับ legacy เดิม
+- `frontend/src/v2/views/admin/{PvPeopleView.vue,PvMemberEditor.vue,people.ts}` รวมรายชื่อและแท็บเจ้าหน้าที่ (นักเรียนที่มีตำแหน่ง) กรองห้อง บทบาท ปี และค้นข้ามปีเมื่อมีคำค้น ดูประวัติ แก้ข้อมูลและหน้าที่ ทบทวนก่อนยืนยัน ป้องกันส่งซ้ำ และแสดงรหัสชั่วคราวครั้งเดียว เก็บ draft แยกตามผู้ใช้และแถวโดยตัดรหัสผ่านออก
+- `frontend/src/services/{student,specialAccount}.ts` ขอรายชื่อและประวัติโดยไม่ใช้ cache หลังบันทึกล้าง query และโหลดสิทธิ์กับรายชื่อใหม่ ใช้ `students.id` สำหรับประวัติ แก้ไข และรีเซ็ตนักเรียน ใช้ `users.id` สำหรับบัญชีพิเศษ
+- สิทธิ์ `MANAGE_STUDENTS` แยก level (ถึง rank 2) และ teacher ตามระดับชั้น ส่วน school จัดการทุกชั้น บัญชีพิเศษใช้ `is_admin` เท่านั้น API ปีการศึกษาต้องมี `MANAGE_SETTINGS` ผู้ไม่มีสิทธิ์นี้ยังใช้ปีปัจจุบันและค้นข้ามปีได้
+- API บัญชีพิเศษไม่เปิดเผย `SUPER_ADMIN_ID` หรือ flag ระบุเจ้าของ จึงอาศัย guard เดิมของ server สำหรับการแก้ไข ระงับ ลบ และรีเซ็ต พร้อมแสดงข้อผิดพลาด หน้าเว็บปิดการลบ ระงับ และเปลี่ยนสิทธิ์ตนเอง การทบทวนเตือนเรื่องการส่งต่อเคส แต่ไม่มีจำนวนเคสรายคนจาก API นี้ การสร้างนักเรียนแบบไม่กำหนดรหัสต้องรีเซ็ตเพื่อรับรหัสชั่วคราว เพราะ POST ส่งกลับเพียง ID
+- `frontend/src/main.ts`, `frontend/src/v2/fixtures/{peopleReference,referenceAdapter}.ts` ใช้ข้อมูลจำลองเฉพาะโหมดเทียบภาพ แถบข้อความจำลองในต้นแบบเป็นปุ่มเปิดตัวกรองในงานจริง
+
+### ผลตรวจ Batch 06-B
+
+- `frontend/src/__tests__/v2Batch06B.spec.ts` ผ่าน 12 ข้อ ตรวจสิทธิ์ ข้อมูลที่ส่ง การทบทวน การส่งซ้ำ ประวัติ รหัสผ่าน ข้อผิดพลาด และผลตอบกลับผิดลำดับ ทดลองถอดตัวกรอง council ของ level ชั่วคราว เทสต์ล้ม 2 ข้อ คืนเงื่อนไขและรันผ่านแล้ว
+- Playwright แบบไม่เปิด fixture ใช้ API สังเคราะห์ เปิด deep link และฟอร์มทั้งสามเส้นทางที่ 390 px สำหรับ teacher, level_president และ admin ผ่าน ไม่มีการเขียนข้อมูลจริง
+- `reports/ui_rewrite_visual/targets.json` และ `node reports/ui_rewrite_visual/check-batch-06-b.mjs` ใช้ Vite ที่ 127.0.0.1:5189 พร้อม `VITE_UI_FIXTURE=1` ตรวจ target `40-work-admin-people` ครบ 10 ความกว้าง ไม่ล้น ไม่โหลด legacy visual modules และเปิดฟอร์มได้
+- เปิดตรวจ SBS และ diff ทั้งสองขนาดใน `reports/screenshot_capture/out/ui-rewrite/batch-06-b/diff/` ผลอยู่ใน `comparison-report.json` และ `geometry.json` มือถือ 390×844 ต่าง 0 px เดสก์ท็อป 1366×768 ต่าง 3,394 px เฉพาะแถบข้างที่ไม่มีปุ่มสลับบทบาทจำลอง จึงเลื่อนข้อความท้ายแถบขึ้น 44 px ไม่มี mask
+- ตำแหน่งและขนาด (x, y, w, h) ของ `.titlebar`, `.tabs`, `#memberList .linkrow` ตามลำดับ ตรง reference ทุกค่าที่ทศนิยมสองตำแหน่ง ไม่มี geometry violation
+  - 390×844 — (15, 130, 360, 44), (14, 272.38, 362, 47), (29, 394.17, 332, 70.83)
+  - 1366×768 — (350, 92, 924, 44), (350, 212.69, 924, 49), (372, 340.48, 880, 70.83)
+- Reference 141 PNG คงเดิม SHA-256 `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498`
+- จาก `frontend/` รัน `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ผ่าน exit 0 ทั้ง 62 ไฟล์ 1,008 เทสต์ Vite build 16.16s สแกนชื่อและเนื้อหาทั้ง 538 ไฟล์ใน `dist/` ด้วยตัวระบุ fixture 11 รายการ รวม `peopleReference`, ข้อความจำลอง, token ทดสอบ และ `VITE_UI_FIXTURE` พบ 0 hits
+
+### งานถัดไป
+
+**Phase 06 · Batch 06-C** — Excel Import, Academic Years/Terms, Rollover, Moves, Reconciliation, Handoff & Audit/System (ดำเนินการแล้ว ดูหัวข้อถัดไป)
+
+---
+
+## Phase 06 · Batch 06-C — School Operations, Academic Years/Terms, Audit & System
+
+- ทำใน working tree ของ `feat/ui-rewrite-v2` ต่อจาก `6153378` โดยคงงานค้างทุก Batch (04-B, 05-A/B, 06-A/B) รวมถึง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ไว้ครบถ้วน ไม่ stage/commit และไม่แก้ backend
+- `frontend/src/router/index.ts` และ `frontend/src/v2/composables/useUiVersion.ts` เปิด v2 สำหรับ 11 เส้นทางผ่าน `frontend/src/v2/views/admin/PvSchoolPage.vue` และตรวจสิทธิ์ใน `schoolOperations.ts` (`import-students`, `student-moves`, `orphaned-assignments`, `promote-students`, `year-reconciliation`, `academic-years`, `academic-year-new`, `academic-year-edit`, `academic-terms`, `audit-logs`, `server-status`)
+- สร้าง view และคอมโพเนนต์ใหม่ภายใต้ `frontend/src/v2/views/admin/`: `PvImportView.vue`, `PvMovesView.vue`, `PvAcademicYearsView.vue`, `PvAcademicYearFormView.vue`, `PvAcademicTermsView.vue`, `PvPromoteView.vue`, `PvReconcileView.vue`, `PvHandoffView.vue`, `PvAuditView.vue`, `PvSystemView.vue`, เพิ่มทางเข้าย้ายห้องใน `PvPeopleView.vue` และเพิ่ม `kind="date"` ใน `PvField.vue`
+- เพิ่มตัวเลือก `noCache` ใน `services/{year,settings,rollover,issue}.ts` และปรับ `settings.spec.ts` ตรวจซ้ำกับ callers เดิม
+- ปรับ `PvBoardReportsView.vue` และ `PvDashboardView.vue` (จาก 06-A) ให้โหลด `dashboardReference` แบบ dynamic import เฉพาะเมื่อ `import.meta.env.VITE_UI_FIXTURE === '1'` เพื่อไม่ให้ Vite ปล่อย side-effect chunk `dashboardReference` เข้า `dist/`
+- ใช้ `frontend/src/v2/fixtures/{referenceAdapter,academicReference}.ts` และ `frontend/src/main.ts` สำหรับโหมด `VITE_UI_FIXTURE=1` เท่านั้น
+
+### ผลตรวจ Batch 06-C
+
+- **ด่านตรวจ 4 ด่านจาก `frontend/`:** `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ผ่าน exit `0` (**63/63 test files, 1,030/1,030 tests passed**, Vite build `13.03s`)
+  - `frontend/src/__tests__/v2Batch06C.spec.ts` ผ่าน **22/22 ข้อ**: สิทธิ์และขอบเขตครู/สภา/admin ทั้ง 11 route, membership IDs, เลือกแถว import, `run_id` กับ `409`, ส่งต่อและโหลดใหม่, cursor, `PATCH` ปี, บล็อก apply เมื่อเปลี่ยนปี/mapping หลัง preview และตรวจปีในผลลัพธ์, สร้าง/แก้ภาคเรียนพร้อมกันวันที่ผิดและทิ้งผลตอบกลับผิดลำดับ, กู้ draft ปีการศึกษาจาก `sessionStorage`, และสลับแท็บ/pause-resume ของระบบ monitor
+  - Mutation check บนสำเนา `/tmp/pv06c.SutbDUmn` ลดเงื่อนไข school เป็น `manage` อย่างเดียว ล้มตรง assertion สมาชิกสภา 1 ข้อ (17 ข้อที่เหลือผ่าน); ต้นฉบับคงเงื่อนไข school ไว้
+- **Fixture Scan (`node reports/ui_rewrite_visual/check-batch-06-c.mjs http://127.0.0.1:5196 --scan`):** ตรวจ production `dist/` **557 ไฟล์** กับ **16 markers** พบ **0 hits**
+- **Production Preview Deep-Link Probe (`/tmp/pv06c.SutbDUmn/probe.mjs` บน `vite preview` `127.0.0.1:5197`):** เปิดทั้ง 11 เส้นทางในโหมด production ด้วย HTTP responses สังเคราะห์ที่ `390×844` ผ่าน exit `0` (`0` overflow, `data-ui="v2"`)
+- **ภาพเทียบและ Geometry (`reports/screenshot_capture/out/ui-rewrite/batch-06-c/`):**
+  - Immutable Reference SHA-256 (141 PNGs): `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498` (คงเดิม)
+  - ตรวจ `41`, `42`, `43` ที่ความกว้าง `360`, `390`, `768`, `1366` px ไม่มี overflow และไม่โหลด legacy visual modules; เปิดตรวจ SBS/diff ทั้ง 6 คู่ ไม่มี mask; **ทุก selector ผ่านเกณฑ์ 2 CSS px (`geomViolations = 0`)**:
+    - `41-work-admin-year`: mobile `390×844` `10,387 px` (`main .paper` `(12, 179.55, 366, 215.33)`, `.line.row` `(29, 467.64, 332, 63)`) · desktop `1366×768` `12,387 px` (`main .paper` `(350, 146.19, 924, 223.33)`, `.line.row` `(372, 450.28, 880, 63)`)
+    - `42-work-admin-year-reconcile`: mobile `390×844` `10,302 px` (`dialog[open]` `(0, 396.94, 390, 447.06)`, `#from-year` `(18, 504.63, 354, 50)`, `.foot` `(0, 759, 390, 64)`) · desktop `1366×768` `12,357 px` (`dialog[open]` `(418, 160.47, 530, 447.06)`, `#from-year` `(440, 268.16, 486, 50)`, `.foot` `(418, 522.53, 530, 64)`)
+    - `43-work-admin-audit`: mobile `390×844` `7,297 px` (`main .paper` `(12, 179.55, 366, 167.78)`, `.line.row` `(29, 195.55, 332, 68.39)`) · desktop `1366×768` `11,701 px` (`main .paper` `(350, 146.19, 924, 175.78)`, `.line.row` `(372, 166.19, 880, 68.39)`)
+  - ตรวจ visual regression เป้าหมาย `35`, `36`, `37` (06-A) และ `40` (06-B) หลังแก้ dynamic import ให้ผลตรงกับรายงานเดิมทุกพิกเซล (`40` mobile `0 px`, desktop `3,394 px`, `geomViolations = 0`)
+- **ขอบเขตหลักฐาน:** การทดสอบทั้งหมดใช้ข้อมูลสังเคราะห์และ HTTP responses จำลอง ยังไม่มีผลทดสอบกับ API/ฐานข้อมูลจริงบน staging หรือ production
+
+### งานถัดไป
+
+**Phase 08** — Independent Full Audit, Legacy Presentation Removal & Release Readiness (หยุดที่ Phase 07 ตามขอบเขตที่กำหนด)
+
+---
+
+## Phase 07 — Public Landing, Auth, Profile/Password, More, Playbooks & PWA Install Banner
+
+- ทำใน working tree ของ `feat/ui-rewrite-v2` ต่อจาก `6153378` โดยคงงานค้างทุก Batch (04-B, 05-A/B, 06-A/B/C) รวมถึง `.agents/skills/**`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs` ไว้ครบถ้วน ไม่ stage/commit และไม่แก้ backend
+- `frontend/src/router/index.ts`, `frontend/src/v2/composables/useUiVersion.ts`, `frontend/src/v2/composables/useWorkMode.ts` และ `frontend/src/v2/shell/PvAppShell.vue` เปิด v2 สำหรับ 9 เส้นทาง (`landing`, `login`, `sso-logout`, `more`, `profile`, `profile-edit`, `profile-password`, `playbooks`, `playbook-reader`) พร้อมคงสวิตช์ `?ui=legacy`
+- สร้างไฟล์ใหม่ภายใต้ `frontend/src/v2/`:
+  - `views/public/PvLandingView.vue` — เรียกเฉพาะ `/api/v1/public/{stats,stats/trend,resolved-cases,announcements}`, กรองลิงก์ประกาศ, แยก loading/error+retry/empty
+  - `views/auth/PvLoginView.vue` — คง `safeRedirect()` และส่งต่อ `?redirect=` ผ่าน `mustChangePassword`
+  - `views/profile/PvChangePasswordView.vue` — เปลี่ยนรหัสผ่าน, `markPasswordChanged()`, กลับปลายทาง `safeRedirect()`
+  - `views/sso/PvSsoLogoutView.vue` — `authStore.logout()` + `window.location.replace('/login')`
+  - `views/profile/PvMoreView.vue` — เมนูรวม, ทางเข้าพื้นที่ทำงานตามสิทธิ์, `PvSchoolTools`, คู่มือ และออกจากระบบ
+  - `views/profile/PvProfileView.vue` — รองรับนักเรียน (แก้ชื่อเล่น + `getMyStats`) และ fallback 404 สำหรับบัญชี `account_type='special'` จาก `authStore.user` + การ์ดวินิจฉัย PWA (`installDiagnostics`/`installNow`)
+  - `views/profile/PvProfileEditView.vue` & `profileForm.ts` — `buildProfilePatch`, dirty guard 3 ชั้น (`onBeforeRouteLeave`, `beforeunload`, `sessionStorage`), อัปโหลด/ลบรูปโปรไฟล์
+  - `views/playbooks/PvPlaybooksView.vue` & `PvPlaybookReaderView.vue` — คู่มือ 6 เล่ม, จำหน้าล่าสุดใน `localStorage`, ปุ่มลูกศรคีย์บอร์ด, `PvLightbox`
+  - `shell/PvInstallBanner.vue` — ผูก `src/pwa.ts` เดิมและซ่อนบนหน้า `navHidden`/`fullscreen`
+
+### ผลตรวจ Phase 07
+
+- **ด่านตรวจ 4 ด่านจาก `frontend/`:** `npm run type-check && npm run lint && CI=1 npm run test:unit && npm run build` ผ่าน exit `0` (**64/64 test files, 1,040/1,040 tests passed**, Vite build `17.43s`)
+  - `frontend/src/__tests__/v2Phase07.spec.ts` ผ่าน **10/10 ข้อ**: ตรวจทั้ง 9 route + `?ui=legacy`, public-only endpoints + URL sanitization บน Landing, `safeRedirect` + `mustChangePassword` บน Login/ChangePassword, SsoLogout, Profile 404 fallback สำหรับบัญชีพิเศษ, `buildProfilePatch` + dirty guard บน ProfileEdit, Playbooks 6 เล่ม + `localStorage`, และ `PvInstallBanner` บน `navHidden`
+  - Mutation check บน `PvLoginView.vue` (ลบ `query: target ? { [REDIRECT_QUERY]: target } : {}`) ล้มตรง assertion `PvLoginView preserves safeRedirect through mustChangePassword and rejects open redirects` (`MUTATION_EXIT=1`) และคืนค่าต้นฉบับแล้ว
+- **Fixture Scan (`node reports/ui_rewrite_visual/check-phase-07.mjs http://127.0.0.1:5198 http://127.0.0.1:5199 --scan`):** ตรวจ production `dist/` **578 ไฟล์** กับ **16 markers** พบ **0 hits**
+- **ภาพเทียบ, Geometry และ Inferred Captures (`reports/screenshot_capture/out/ui-rewrite/phase-07/`):**
+  - Immutable Reference SHA-256 (141 PNGs): `113ffb325a41c5a51756d43623e7cd12cfdce5846ba0a4d5159393569fa8d498` (คงเดิม)
+  - `45-work-playbooks-catalog`: mobile `4,912 px` (`geomViolations = 0`), desktop `39,749 px` (`geomViolations = 0`)
+  - `26-sheet-account-profile`: `#nickname` (`354×48.8` / `486×48.8`) และ `dialog .linkrow` (`354×76.83` / `486×76.83`) ขนาดตรง `dw=0, dh=0`; `dialog[open]` สั้นกว่าต้นแบบ `77.83 px` เพราะตัดแถวจำลองสลับบทบาทออกตามจริง
+  - ชุด **Inferred Screens** (`reports/screenshot_capture/out/ui-rewrite/phase-07/inferred/`): จับภาพ `inferred-{landing,login,more,profile-edit,profile-password,playbook-reader}--{mobile,desktop}.png` ครบ 12 ภาพ (0 overflow, 0 legacy visual modules)
+- **ขอบเขตหลักฐาน:** ใช้ข้อมูลสังเคราะห์และ HTTP responses จำลอง ยังไม่มีผลทดสอบกับ API/ฐานข้อมูลจริงบน staging หรือ production

@@ -476,6 +476,6 @@ describe('Phase 02-B Boards', () => {
       expect(isRouteV2Ready(name)).toBe(true)
     }
     expect(router.resolve('/boards/73').params.id).toBe('73')
-    expect(isRouteV2Ready('board-reports')).toBe(false)
+    expect(isRouteV2Ready('board-reports')).toBe(true)
   })
 })

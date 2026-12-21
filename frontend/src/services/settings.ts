@@ -23,6 +23,7 @@ export async function listTerms(params: {
   year_id?: number
 } = {}): Promise<AcademicTermListResponse> {
   return (await api.get('/api/settings/terms', {
+    noCache: true,
     params: {
       status: params.status || undefined,
       limit: params.limit ?? 50,

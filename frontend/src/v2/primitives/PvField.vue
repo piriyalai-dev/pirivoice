@@ -6,7 +6,7 @@ const props = withDefaults(
     modelValue?: string | number
     label?: string
     id?: string
-    kind?: 'text' | 'search' | 'number' | 'time' | 'password' | 'area' | 'select'
+    kind?: 'text' | 'search' | 'number' | 'time' | 'date' | 'password' | 'area' | 'select'
     placeholder?: string
     maxlength?: number
     min?: number

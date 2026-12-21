@@ -10,6 +10,8 @@ export interface IssueViewer {
 export interface QueueActorContext extends IssueViewer {
   roles: readonly Pick<UserRoleInfo, 'role' | 'room_id' | 'room_name' | 'level' | 'staff_level'>[]
   canReceiveIssues?: boolean
+  isCouncilAuthority?: boolean
+  receiveRoomIds?: readonly number[]
 }
 
 const CLOSED_STATUSES: readonly string[] = ['resolved', 'cancelled', 'rejected']
@@ -44,7 +46,8 @@ export function isIssueReporter(
  * - ตรวจขอบเขตห้อง/ระดับชั้น/ครูทั่วไป/สภา/แอดมินตามพีระมิดจริง
  */
 export function canAcceptIssue(issue: Issue, actor: QueueActorContext | null): boolean {
-  if (!actor || isIssueClosed(issue) || Boolean(issue.current_assignee_id)) return false
+  if (!actor || issue.current_assignee_id !== null) return false
+  if (issue.status !== 'pending' && issue.status !== 'escalated') return false
   if (isIssueReporter(issue, actor)) return false
 
   if (actor.isAdmin) return true
@@ -69,10 +72,10 @@ export function canAcceptIssue(issue: Issue, actor: QueueActorContext | null): b
   if (myRank < 0 || issueRank < 0 || myRank < issueRank) return false
 
   if (myLevel === 'room' && issue.current_level === 'room') {
-    return actor.roles.some(
-      (r) =>
-        (issue.room_id !== null && r.room_id === issue.room_id) ||
-        (Boolean(issue.room_name) && r.room_name === issue.room_name),
+    return actor.roles.some((r) =>
+      issue.room_id !== null && r.room_id !== null
+        ? r.room_id === issue.room_id
+        : Boolean(issue.room_name) && r.room_name === issue.room_name,
     )
   }
 
@@ -86,6 +89,48 @@ export function canAcceptIssue(issue: Issue, actor: QueueActorContext | null): b
   }
 
   return true
+}
+
+export function casePermissions(issue: Issue, actor: QueueActorContext | null) {
+  const open = Boolean(actor) && !isIssueClosed(issue)
+  const assignee = open && issue.current_assignee_id === actor?.id
+  const grade = deriveGradeFromRoomName(issue.room_name)
+  const teacher = grade && actor?.roles.some((r) => r.role === 'teacher' && r.staff_level === grade)
+  const manage = open && Boolean(assignee || actor?.isAdmin || teacher)
+  const council = actor?.isCouncilAuthority === true
+  const roomReceiver =
+    issue.current_level === 'room' &&
+    issue.room_id !== null &&
+    actor?.receiveRoomIds?.includes(issue.room_id)
+  const unpublished = open && !issue.published_board_id
+  return {
+    accept: canAcceptIssue(issue, actor),
+    countdown: manage && Boolean(issue.current_assignee_id && issue.countdown),
+    step: manage,
+    complete: manage,
+    escalate: manage && issue.current_level !== 'council',
+    resolve: manage,
+    reject: manage && !isIssueReporter(issue, actor),
+    destination: unpublished && Boolean(council || roomReceiver),
+    approve:
+      unpublished &&
+      council &&
+      (issue.requested_destination === 'talk' || issue.requested_destination === 'vote'),
+    progress: assignee,
+  }
+}
+
+export function canDeleteProgress(issue: Issue, image: IssueImage, actor: IssueViewer | null) {
+  return (
+    image.kind === 'progress' &&
+    Boolean(
+      actor &&
+      (actor.isAdmin ||
+        (!isIssueClosed(issue) &&
+          image.uploaded_by === actor.id &&
+          issue.current_assignee_id === actor.id)),
+    )
+  )
 }
 
 /** ผู้แจ้งหรือแอดมินแก้ไขได้ตราบใดที่เรื่องยังไม่ปิด — ตรงกับ issue_service.update_issue */

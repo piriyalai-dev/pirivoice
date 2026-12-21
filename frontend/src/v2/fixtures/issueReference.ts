@@ -1,6 +1,8 @@
 import type { ActivityResponse } from '@/types/me'
 import type { BookmarkListResponse } from '@/types/bookmark'
 import type { Issue, IssueImagesResponse, IssueListResponse } from '@/types/issue'
+import type { QueueActorContext } from '@/v2/views/issues/issueAccess'
+export { FIXTURE_QUEUE_NOW_MS } from './receivedQueueReference'
 import { FIXTURE_QUEUE_ISSUES } from './receivedQueueReference'
 
 /** ข้อมูลจำลอง deterministic สำหรับ VITE_UI_FIXTURE=1 เท่านั้น — ห้ามใช้ใน production */
@@ -108,7 +110,37 @@ export function fixtureIssueList(filter: {
   }
 }
 
-export function fixtureIssue(id: number): Issue | undefined {
+export function fixtureActor(received: boolean, variant: unknown): QueueActorContext {
+  if (!received) return { id: 21, roles: [] }
+  const council = variant === 'president'
+  const grade = variant === 'grade'
+  const deputy = variant === 'deputy'
+  return {
+    id: council ? 51 : grade ? 31 : deputy ? 22 : 11,
+    roles: [
+      {
+        role: council
+          ? 'council_president'
+          : grade
+            ? 'level_president'
+            : deputy
+              ? 'vice_reception'
+              : 'class_president',
+        room_id: 41,
+        room_name: 'ม.4/1',
+        level: 'ม.4',
+        staff_level: null,
+      },
+    ],
+    receiveRoomIds: [41],
+    isAdmin: council,
+    isCouncilAuthority: council,
+    canReceiveIssues: true,
+  }
+}
+
+export function fixtureIssue(id: number, received = false): Issue | undefined {
+  if (received) return FIXTURE_QUEUE_ISSUES.find((item) => item.id === id)
   return (
     FIXTURE_MY_ISSUES.find((item) => item.id === id) ??
     FIXTURE_QUEUE_ISSUES.find((item) => item.id === id)
@@ -140,4 +172,16 @@ export const FIXTURE_ACTIVITY_EMPTY: ActivityResponse = {
     board_comment_posted: 0,
     issue_comment_posted: 0,
   },
+}
+
+export function fixtureName(id: number) {
+  return (
+    new Map([
+      [21, 'ต้นกล้า'],
+      [11, 'มิ้นท์'],
+      [22, 'นนท์'],
+      [31, 'พลอย'],
+      [51, 'ภูมิ'],
+    ]).get(id) ?? ''
+  )
 }

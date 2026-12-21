@@ -26,8 +26,13 @@ if (import.meta.env.VITE_UI_FIXTURE === '1') {
     username: 'fixture_student',
     full_name: 'ต้นกล้า',
     first_name: 'ต้นกล้า',
-    is_admin: false,
-    permissions: ['VIEW_DASHBOARD'],
+    is_admin: ['/app/students', '/app/users', '/app/admin/special-accounts','/app/settings/years','/app/students/reconciliation','/app/audit-logs'].includes(location.pathname),
+    permissions: [
+      'VIEW_DASHBOARD',
+      'MANAGE_EVENTS',
+      'MANAGE_ANNOUNCEMENTS',
+      'MANAGE_SETTINGS',
+    ],
     must_change_password: false,
     account_type: 'student',
     roles: [

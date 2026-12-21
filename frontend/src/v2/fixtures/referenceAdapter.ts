@@ -115,7 +115,7 @@ export function getFixtureIdentity(
   workArea: PvWorkAreaKey | null,
   fixtureVariant?: string,
 ): FixtureIdentitySnapshot {
-  if (workArea === 'queue') {
+  if (workArea === 'queue' && fixtureVariant !== 'president') {
     if (fixtureVariant === 'deputy') {
       return {
         roleLabel: 'รองหัวหน้าห้อง',
@@ -149,6 +149,20 @@ export function getFixtureIdentity(
       unreadCount: 4,
       queueUnassignedCount: 2,
       workAreas: ROOM_WORK_AREAS,
+    }
+  }
+  if (workArea === 'people' || workArea === 'year' || workArea === 'audit') {
+    return {
+      roleLabel: 'ผู้ดูแลระบบ',
+      displayName: 'แอดมิน',
+      scopeSubtitle: 'บัญชี สิทธิ์ ปีการศึกษา และบันทึก',
+      avatarVariant: 2,
+      hasWorkAccess: true,
+      unreadCount: 4,
+      queueUnassignedCount: 0,
+      workAreas: ['people', 'year', 'audit', 'prefs', 'dash', 'help'].flatMap((key) =>
+        PRESIDENT_WORK_AREAS.filter((item) => item.key === key),
+      ),
     }
   }
   if (workArea !== null) {

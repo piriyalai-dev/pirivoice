@@ -63,7 +63,10 @@ export function resolveWorkAreaForRoute(
   ) {
     return 'queue'
   }
-  if ((routeName === 'playbooks' || routeName === 'playbook-reader') && manualWorkMode.value) {
+  if (
+    (routeName === 'playbooks' || routeName === 'playbook-reader') &&
+    (manualWorkMode.value || import.meta.env.VITE_UI_FIXTURE === '1')
+  ) {
     return 'help'
   }
   return ROUTE_NAME_TO_WORK_AREA[routeName] ?? null

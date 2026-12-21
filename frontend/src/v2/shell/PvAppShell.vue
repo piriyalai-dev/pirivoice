@@ -11,6 +11,7 @@ import PvCreateSheet from '@/v2/shell/PvCreateSheet.vue'
 import PvSearchSheet from '@/v2/shell/PvSearchSheet.vue'
 import PvPixelInfoSheet from '@/v2/shell/PvPixelInfoSheet.vue'
 import PvSchoolTools from '@/v2/shell/PvSchoolTools.vue'
+import PvInstallBanner from '@/v2/shell/PvInstallBanner.vue'
 import PvLinkRow from '@/v2/primitives/PvLinkRow.vue'
 import PvSheet from '@/v2/primitives/PvSheet.vue'
 import PvToast from '@/v2/primitives/PvToast.vue'
@@ -44,7 +45,12 @@ const activeStudentTab = computed(() =>
     ? 'today'
     : nav.activeStudentTab.value,
 )
-const isFullscreen = computed(() => route.meta.fullscreen === true || route.name === 'new-issue')
+const isFullscreen = computed(
+  () =>
+    route.meta.fullscreen === true ||
+    route.name === 'new-issue' ||
+    route.name === 'sso-logout',
+)
 
 const fixtureIdentity = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode
@@ -290,6 +296,7 @@ function openAnnouncement(id: number) {
 
     <PvSearchSheet v-model="searchSheetOpen" />
     <PvPixelInfoSheet v-model="pixelSheetOpen" @connect="connectPixel" />
+    <PvInstallBanner />
     <PvToast :message="toastMessage" />
   </template>
 </template>

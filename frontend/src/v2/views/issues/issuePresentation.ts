@@ -33,12 +33,12 @@ export function issueStatusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status
 }
 
-export function issueDueLabel(issue: Issue): string {
+export function issueDueLabel(issue: Issue, nowMs = Date.now()): string {
   if (['resolved', 'cancelled', 'rejected'].includes(issue.status)) return 'สิ้นสุดแล้ว'
   if (!issue.current_assignee_id) return 'ยังไม่รับ'
   const countdown = issue.countdown
   if (countdown) {
-    const days = Math.ceil((new Date(countdown.deadline).getTime() - Date.now()) / 86_400_000)
+    const days = Math.ceil((new Date(countdown.deadline).getTime() - nowMs) / 86_400_000)
     if (days <= 0) return 'เกินกำหนด'
     return `เหลือ ${days} วัน`
   }

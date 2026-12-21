@@ -1,0 +1,111 @@
+import type { Announcement } from '@/types/announcement'
+import type { NotificationItem, NotificationPreference } from '@/types/notification'
+import type { QuietHours } from '@/types/quietHours'
+
+export const FIXTURE_ANNOUNCEMENTS: readonly Announcement[] = [
+  {
+    id: 1,
+    message: 'เปิดรับลงทะเบียนกิจกรรมกีฬาสีประจำปี 2569 ถึงวันศุกร์นี้ 16.00 น.',
+    priority: 'high',
+    link: 'https://pirivoice.local/app/events/1',
+    created_at: '2026-12-20T09:00:00+07:00',
+    updated_at: null,
+    deleted_at: null,
+    retired_at: null,
+    created_by: 1,
+    updated_by: null,
+    created_by_name: 'สภานักเรียน',
+    updated_by_name: null,
+    image: null,
+  },
+  {
+    id: 2,
+    message: 'งดใช้สนามบาสเกตบอลชั่วคราววันพุธเพื่อปรับปรุงพื้นสนาม',
+    priority: 'normal',
+    link: null,
+    created_at: '2026-12-19T14:00:00+07:00',
+    updated_at: null,
+    deleted_at: null,
+    retired_at: null,
+    created_by: 1,
+    updated_by: null,
+    created_by_name: 'ฝ่ายกิจกรรม',
+    updated_by_name: null,
+    image: null,
+  },
+  {
+    id: 3,
+    message: 'แจ้งผลคัดเลือกวงดนตรีพักเที่ยงรอบแรกเรียบร้อยแล้ว',
+    priority: 'normal',
+    link: null,
+    created_at: '2026-12-15T10:00:00+07:00',
+    updated_at: null,
+    deleted_at: null,
+    retired_at: '2026-12-18T17:00:00+07:00',
+    created_by: 1,
+    updated_by: null,
+    created_by_name: 'สภานักเรียน',
+    updated_by_name: null,
+    image: null,
+  },
+]
+
+export const FIXTURE_NOTIFICATIONS: readonly NotificationItem[] = [
+  {
+    id: 1,
+    type: 'announcement_urgent',
+    group_type: 'announcement',
+    title: 'ประกาศโรงเรียน',
+    body: 'เปิดรับลงทะเบียนกิจกรรมกีฬาสีประจำปี 2569 ถึงวันศุกร์นี้ 16.00 น.',
+    entity_type: 'announcement',
+    entity_id: 1,
+    board_id: null,
+    actor_id: null,
+    actor_name: null,
+    read_at: null,
+    created_at: '2026-12-21T08:30:00+07:00',
+  },
+  {
+    id: 2,
+    type: 'issue_update',
+    group_type: 'issue_mine',
+    title: 'เรื่องของคุณมีความคืบหน้า',
+    body: 'เรื่อง #108 พัดลมเพดานห้อง ม.4/1 ชำรุด กำลังดำเนินการ',
+    entity_type: 'issue',
+    entity_id: 108,
+    board_id: null,
+    actor_id: null,
+    actor_name: null,
+    read_at: null,
+    created_at: '2026-12-21T08:00:00+07:00',
+  },
+  {
+    id: 3,
+    type: 'event_reminder',
+    group_type: 'event',
+    title: 'นัดกิจกรรมวันนี้',
+    body: 'วันนี้มีซ้อมแปรอักษร เวลา 15.40 น. ที่โรงยิม',
+    entity_type: 'event',
+    entity_id: 1,
+    board_id: null,
+    actor_id: null,
+    actor_name: null,
+    read_at: '2026-12-20T18:05:00+07:00',
+    created_at: '2026-12-20T18:00:00+07:00',
+  },
+]
+
+export const FIXTURE_PREFERENCES: readonly NotificationPreference[] = [
+  { group_type: 'issue_mine', enabled: true },
+  { group_type: 'issue_received', enabled: true },
+  { group_type: 'board', enabled: true },
+  { group_type: 'report', enabled: true },
+  { group_type: 'event', enabled: true },
+]
+
+export const FIXTURE_QUIET_HOURS: QuietHours = {
+  enabled: true,
+  start: '22:00',
+  end: '06:00',
+  updated_at: '2026-12-15T10:00:00+07:00',
+}
