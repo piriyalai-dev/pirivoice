@@ -14,6 +14,7 @@ import PvLinkRow from '@/v2/primitives/PvLinkRow.vue'
 import PvPaper from '@/v2/primitives/PvPaper.vue'
 import PvTitleBar from '@/v2/primitives/PvTitleBar.vue'
 import PvFooterNote from '@/v2/shell/PvFooterNote.vue'
+import PvSystemHealthStrip from '@/v2/views/admin/system/PvSystemHealthStrip.vue'
 
 const isFixture = import.meta.env.VITE_UI_FIXTURE === '1'
 const route = useRoute()
@@ -198,7 +199,7 @@ onMounted(() => {
         <PvIcon name="time" />รีเฟรช
       </button>
     </PvTitleBar>
-    <button v-if="authStore.isAdmin" class="light" @click="router.push({name:'server-status'})">สถานะเซิร์ฟเวอร์</button>
+    <PvSystemHealthStrip v-if="authStore.isAdmin && !isFixture" />
 
     <PvEmpty
       v-if="!canViewDashboard"
@@ -235,7 +236,12 @@ onMounted(() => {
           <span class="badge"><PvIcon name="job" /></span>
         </button>
 
-        <button type="button" class="metric" data-testid="metric-pending" @click="goToQueue('pending')">
+        <button
+          type="button"
+          class="metric"
+          data-testid="metric-pending"
+          @click="goToQueue('pending')"
+        >
           <small>รอรับเรื่อง</small>
           <strong>{{ fmtNum(data.pending) }}</strong>
           <span class="badge sand"><PvIcon name="time" /></span>
@@ -252,7 +258,12 @@ onMounted(() => {
           <span class="badge"><PvIcon name="edit" /></span>
         </button>
 
-        <button type="button" class="metric" data-testid="metric-resolved" @click="goToQueue('resolved')">
+        <button
+          type="button"
+          class="metric"
+          data-testid="metric-resolved"
+          @click="goToQueue('resolved')"
+        >
           <small>แก้ไขแล้ว</small>
           <strong>{{ fmtNum(data.resolved) }}</strong>
           <span class="badge mint"><PvIcon name="tick" /></span>
@@ -291,7 +302,9 @@ onMounted(() => {
       <PvPaper as="section" class="sp" data-testid="dashboard-next-actions">
         <h3>สิ่งที่ต้องดูต่อ</h3>
         <PvLinkRow
-          v-if="isFixture || authStore.hasPermission('RECEIVE_ISSUES') || authStore.isCouncilAuthority"
+          v-if="
+            isFixture || authStore.hasPermission('RECEIVE_ISSUES') || authStore.isCouncilAuthority
+          "
           icon="job"
           :title="`${fmtNum(data.pending)} เรื่องรอรับในคิว`"
           subtitle="ดูเรื่องที่รับผิดชอบและตั้งเวลานับถอยหลัง"
@@ -319,7 +332,11 @@ onMounted(() => {
           @click="router.push({ name: 'announcements' })"
         />
         <PvLinkRow
-          v-if="isFixture ? data.scope === 'all' : authStore.hasPermission('MANAGE_STUDENTS') || authStore.isAdmin"
+          v-if="
+            isFixture
+              ? data.scope === 'all'
+              : authStore.hasPermission('MANAGE_STUDENTS') || authStore.isAdmin
+          "
           icon="shield"
           title="ตรวจสิทธิ์และสมาชิก"
           subtitle="สมาชิก ห้องเรียน และผู้รับช่วงงานเมื่อเปลี่ยนวาระ"
@@ -366,12 +383,7 @@ onMounted(() => {
         <PvPaper as="section" class="sp" data-testid="dashboard-traffic-card">
           <div class="row sp">
             <h3 class="grow">สถิติการเข้าใช้งาน (30 วัน)</h3>
-            <button
-              v-if="trafficError"
-              type="button"
-              class="textbtn"
-              @click="loadTraffic"
-            >
+            <button v-if="trafficError" type="button" class="textbtn" @click="loadTraffic">
               ลองใหม่
             </button>
           </div>
@@ -380,7 +392,8 @@ onMounted(() => {
           <template v-else-if="traffic">
             <p class="muted">
               เข้าสู่ระบบ {{ fmtNum(traffic.total_logins) }} ครั้ง · ผู้ใช้งานไม่ซ้ำ
-              {{ fmtNum(traffic.unique_users) }} คน · ไม่สำเร็จ {{ fmtNum(traffic.failed_logins) }} ครั้ง
+              {{ fmtNum(traffic.unique_users) }} คน · ไม่สำเร็จ
+              {{ fmtNum(traffic.failed_logins) }} ครั้ง
             </p>
             <template v-for="act in traffic.action_breakdown.slice(0, 6)" :key="act.action">
               <div class="row sp">

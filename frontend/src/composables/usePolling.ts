@@ -11,7 +11,7 @@ import { computed, getCurrentInstance, onBeforeUnmount, ref, shallowRef, type Re
  * - หยุดเมื่อแท็บถูกซ่อน (ไม่เปลืองเน็ต/CPU ของมือถือ)
  */
 export interface UsePollingOptions<T> {
-  fetcher: () => Promise<T>
+  fetcher: (signal?: AbortSignal) => Promise<T>
   intervalMs?: number
   enabled?: () => boolean
   immediate?: boolean
@@ -36,6 +36,7 @@ export function usePolling<T>(options: UsePollingOptions<T>) {
 
   let timer: ReturnType<typeof setInterval> | null = null
   let inFlight = false
+  let currentController: AbortController | null = null
 
   function shouldRun(): boolean {
     if (!enabled()) return false
@@ -44,31 +45,56 @@ export function usePolling<T>(options: UsePollingOptions<T>) {
     return true
   }
 
+  function isAbortedError(err: unknown, controller: AbortController): boolean {
+    if (controller.signal.aborted) return true
+    return err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError')
+  }
+
   async function tick(): Promise<void> {
     if (inFlight || !shouldRun()) return
     inFlight = true
     isFetching.value = true
+    const controller = new AbortController()
+    currentController = controller
     try {
-      const result = await options.fetcher()
+      const result = await options.fetcher(controller.signal)
+      if (controller.signal.aborted) return
       data.value = result
       error.value = null
       failStreak.value = 0
       lastSuccessAt.value = new Date()
     } catch (e) {
+      if (isAbortedError(e, controller)) return
       failStreak.value += 1
       // ⚠️ ล้าง error เฉพาะตอนยังไม่เคยมีข้อมูล — ถ้ามีแล้วให้คงหน้าเดิม (stale)
       if (data.value === null) {
         error.value = e instanceof Error ? e : new Error('เกิดข้อผิดพลาด')
       }
     } finally {
+      if (currentController === controller) {
+        currentController = null
+        isFetching.value = false
+        isLoading.value = false
+        inFlight = false
+      }
+    }
+  }
+
+  function abortInFlight(): void {
+    if (currentController) {
+      currentController.abort()
+      currentController = null
       isFetching.value = false
-      isLoading.value = false
       inFlight = false
     }
   }
 
   function onVisibilityChange(): void {
-    if (document.visibilityState === 'visible') void tick()
+    if (document.visibilityState === 'visible') {
+      void tick()
+    } else {
+      abortInFlight()
+    }
   }
 
   function start(): void {
@@ -83,6 +109,7 @@ export function usePolling<T>(options: UsePollingOptions<T>) {
   }
 
   function stop(): void {
+    abortInFlight()
     if (timer !== null) {
       clearInterval(timer)
       timer = null
@@ -92,7 +119,8 @@ export function usePolling<T>(options: UsePollingOptions<T>) {
     }
   }
 
-  function refresh(): Promise<void> {
+  function refresh(force = false): Promise<void> {
+    if (force) abortInFlight()
     return tick()
   }
 

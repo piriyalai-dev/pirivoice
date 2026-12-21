@@ -28,96 +28,152 @@ import type {
  */
 const NO_CACHE = { noCache: true } as const
 
-export async function getMonitorHealth(): Promise<MonitorHealth> {
-  return (await api.get('/api/monitor/health', NO_CACHE)) as MonitorHealth
+function buildGetConfig(extra?: { params?: Record<string, unknown>; signal?: AbortSignal }) {
+  if (!extra) return NO_CACHE
+  return {
+    ...NO_CACHE,
+    ...(extra.params ? { params: extra.params } : {}),
+    ...(extra.signal ? { signal: extra.signal } : {}),
+  }
 }
 
-export async function getMonitorSnapshot(): Promise<MonitorSnapshot> {
-  return (await api.get('/api/monitor/snapshot', NO_CACHE)) as MonitorSnapshot
+export async function getMonitorHealth(signal?: AbortSignal): Promise<MonitorHealth> {
+  return (await api.get(
+    '/api/monitor/health',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorHealth
+}
+
+export async function getMonitorSnapshot(signal?: AbortSignal): Promise<MonitorSnapshot> {
+  return (await api.get(
+    '/api/monitor/snapshot',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorSnapshot
 }
 
 export async function getMonitorHostSeries(
   window: MonitorWindow,
   perCore = false,
+  signal?: AbortSignal,
 ): Promise<MonitorHostSeries> {
-  return (await api.get('/api/monitor/host/series', {
-    ...NO_CACHE,
-    params: { window, per_core: perCore },
-  })) as MonitorHostSeries
+  return (await api.get(
+    '/api/monitor/host/series',
+    buildGetConfig({ params: { window, per_core: perCore }, signal }),
+  )) as MonitorHostSeries
 }
 
-export async function getMonitorHostInfo(): Promise<MonitorHostInfo> {
-  return (await api.get('/api/monitor/host/info', NO_CACHE)) as MonitorHostInfo
+export async function getMonitorHostInfo(signal?: AbortSignal): Promise<MonitorHostInfo> {
+  return (await api.get(
+    '/api/monitor/host/info',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorHostInfo
 }
 
-export async function getMonitorContainers(): Promise<MonitorContainers> {
-  return (await api.get('/api/monitor/containers', NO_CACHE)) as MonitorContainers
+export async function getMonitorContainers(signal?: AbortSignal): Promise<MonitorContainers> {
+  return (await api.get(
+    '/api/monitor/containers',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorContainers
 }
 
-export async function getMonitorContainerInspect(id: string): Promise<MonitorInspect> {
+export async function getMonitorContainerInspect(
+  id: string,
+  signal?: AbortSignal,
+): Promise<MonitorInspect> {
   return (await api.get(
     `/api/monitor/containers/${encodeURIComponent(id)}/inspect`,
-    NO_CACHE,
+    buildGetConfig(signal ? { signal } : undefined),
   )) as MonitorInspect
 }
 
 export async function getMonitorContainerLogs(
   id: string,
   tail = 500,
+  signal?: AbortSignal,
 ): Promise<MonitorLogs> {
   return (await api.get(
     `/api/monitor/containers/${encodeURIComponent(id)}/logs`,
-    { ...NO_CACHE, params: { tail } },
+    buildGetConfig({ params: { tail }, signal }),
   )) as MonitorLogs
 }
 
-export async function getMonitorStorage(): Promise<MonitorStorage> {
-  return (await api.get('/api/monitor/docker/storage', NO_CACHE)) as MonitorStorage
+export async function getMonitorStorage(signal?: AbortSignal): Promise<MonitorStorage> {
+  return (await api.get(
+    '/api/monitor/docker/storage',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorStorage
 }
 
-export async function getMonitorEvents(window: MonitorWindow = '24h'): Promise<MonitorEvents> {
-  return (await api.get('/api/monitor/events', {
-    ...NO_CACHE,
-    params: { window },
-  })) as MonitorEvents
+export async function getMonitorEvents(
+  window: MonitorWindow = '24h',
+  signal?: AbortSignal,
+): Promise<MonitorEvents> {
+  return (await api.get(
+    '/api/monitor/events',
+    buildGetConfig({ params: { window }, signal }),
+  )) as MonitorEvents
 }
 
 // ============================================================
 // 🆕 Phase 3–4
 // ============================================================
-export async function getMonitorApm(window: MonitorWindow): Promise<MonitorApm> {
-  return (await api.get('/api/monitor/apm', { ...NO_CACHE, params: { window } })) as MonitorApm
+export async function getMonitorApm(
+  window: MonitorWindow,
+  signal?: AbortSignal,
+): Promise<MonitorApm> {
+  return (await api.get(
+    '/api/monitor/apm',
+    buildGetConfig({ params: { window }, signal }),
+  )) as MonitorApm
 }
 
-export async function getMonitorSlowRequests(window: MonitorWindow): Promise<MonitorSlowRequests> {
-  return (await api.get('/api/monitor/apm/slow', {
-    ...NO_CACHE,
-    params: { window },
-  })) as MonitorSlowRequests
+export async function getMonitorSlowRequests(
+  window: MonitorWindow,
+  signal?: AbortSignal,
+): Promise<MonitorSlowRequests> {
+  return (await api.get(
+    '/api/monitor/apm/slow',
+    buildGetConfig({ params: { window }, signal }),
+  )) as MonitorSlowRequests
 }
 
-export async function getMonitorDb(window: MonitorWindow): Promise<MonitorDb> {
-  return (await api.get('/api/monitor/db', { ...NO_CACHE, params: { window } })) as MonitorDb
+export async function getMonitorDb(
+  window: MonitorWindow,
+  signal?: AbortSignal,
+): Promise<MonitorDb> {
+  return (await api.get(
+    '/api/monitor/db',
+    buildGetConfig({ params: { window }, signal }),
+  )) as MonitorDb
 }
 
-export async function getMonitorDiagnostics(): Promise<MonitorDiagnostics> {
-  return (await api.get('/api/monitor/diagnostics', NO_CACHE)) as MonitorDiagnostics
+export async function getMonitorDiagnostics(signal?: AbortSignal): Promise<MonitorDiagnostics> {
+  return (await api.get(
+    '/api/monitor/diagnostics',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorDiagnostics
 }
 
-export async function getMonitorBackups(days = 30): Promise<MonitorBackups> {
-  return (await api.get('/api/monitor/backups', {
-    ...NO_CACHE,
-    params: { days },
-  })) as MonitorBackups
+export async function getMonitorBackups(days = 30, signal?: AbortSignal): Promise<MonitorBackups> {
+  return (await api.get(
+    '/api/monitor/backups',
+    buildGetConfig({ params: { days }, signal }),
+  )) as MonitorBackups
 }
 
-export async function getMonitorProbes(): Promise<MonitorProbes> {
-  return (await api.get('/api/monitor/probes', NO_CACHE)) as MonitorProbes
+export async function getMonitorProbes(signal?: AbortSignal): Promise<MonitorProbes> {
+  return (await api.get(
+    '/api/monitor/probes',
+    buildGetConfig(signal ? { signal } : undefined),
+  )) as MonitorProbes
 }
 
-export async function getMonitorTraffic(window: MonitorWindow = '24h'): Promise<MonitorTraffic> {
-  return (await api.get('/api/monitor/traffic', {
-    ...NO_CACHE,
-    params: { window },
-  })) as MonitorTraffic
+export async function getMonitorTraffic(
+  window: MonitorWindow = '24h',
+  signal?: AbortSignal,
+): Promise<MonitorTraffic> {
+  return (await api.get(
+    '/api/monitor/traffic',
+    buildGetConfig({ params: { window }, signal }),
+  )) as MonitorTraffic
 }

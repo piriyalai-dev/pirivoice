@@ -345,7 +345,13 @@ it('creates and updates terms, guards invalid dates, and discards out-of-order t
     .trigger('click')
   resolveFirst({
     items: [
-      { id: 99, name: 'คำขอเก่า', start_date: '2026-01-01', end_date: '2026-02-01', academic_year_id: 1 },
+      {
+        id: 99,
+        name: 'คำขอเก่า',
+        start_date: '2026-01-01',
+        end_date: '2026-02-01',
+        academic_year_id: 1,
+      },
     ],
     total: 1,
   })
@@ -368,7 +374,12 @@ it('creates and updates terms, guards invalid dates, and discards out-of-order t
 it('recovers unsaved year draft from sessionStorage on load', async () => {
   sessionStorage.setItem(
     'year-form:42:new',
-    JSON.stringify({ year_be: '2571', name: 'ฉบับร่าง', start_date: '2028-05-01', end_date: '2029-03-31' }),
+    JSON.stringify({
+      year_be: '2571',
+      name: 'ฉบับร่าง',
+      start_date: '2028-05-01',
+      end_date: '2029-03-31',
+    }),
   )
   const router = createRouter({
     history: createMemoryHistory(),
@@ -388,13 +399,75 @@ it('switches monitor tabs via route query and toggles polling pause/resume', asy
   try {
     get.mockImplementation(async (url) => {
       if (url === '/api/monitor/health')
-        return { status: 'ok', data_available: true, issues: [], cpu_pct: 12, mem_pct: 34, disk_pct: 56, api_p95_ms: 8 }
+        return {
+          status: 'ok',
+          data_available: true,
+          issues: [],
+          cpu_pct: 12,
+          mem_pct: 34,
+          disk_pct: 56,
+          api_p95_ms: 8,
+        }
       if (url === '/api/monitor/snapshot') return { host: {}, containers: [] }
-      if (url === '/api/monitor/host/info') return { hostname: 'node-1' }
-      if (url === '/api/monitor/host/series') return { points: [] }
-      if (url === '/api/monitor/apm') return { requests: 100, p95_ms: 12, errors_4xx: 0, errors_5xx: 0 }
-      if (url === '/api/monitor/slow-requests') return { items: [] }
-      if (url === '/api/monitor/traffic') return { items: [] }
+      if (url === '/api/monitor/host/info') return { payload: {}, updated_at: null }
+      if (url === '/api/monitor/host/series')
+        return {
+          window: '15m',
+          timestamps: [],
+          cpu: [],
+          cpu_user: [],
+          cpu_system: [],
+          cpu_iowait: [],
+          cpu_steal: [],
+          load1: [],
+          mem_used: [],
+          mem_total: [],
+          mem_cache: [],
+          swap_used: [],
+          swap_total: [],
+          net_rx_bps: [],
+          net_tx_bps: [],
+          io_read_bps: [],
+          io_write_bps: [],
+          disk_max_used_pct: [],
+          disk_free_bytes: [],
+          per_core: null,
+          disk_forecast_days: null,
+        }
+      if (url === '/api/monitor/apm')
+        return {
+          requests: 100,
+          p95_ms: 12,
+          errors_4xx: 0,
+          errors_5xx: 0,
+          percentile_window_hours: 1,
+          timestamps: [],
+          series_p50: [],
+          series_p95: [],
+          series_p99: [],
+          volume: [],
+          endpoints: [],
+        }
+      if (url === '/api/monitor/apm/slow') return { items: [] }
+      if (url === '/api/monitor/db')
+        return {
+          connections: {
+            active: 0,
+            idle: 0,
+            idle_in_transaction: 0,
+            total: 0,
+            max_connections: 100,
+            pool_size: 0,
+            pool_idle: 0,
+            pool_max: 10,
+          },
+          cache_hit_ratio: null,
+          locks: [],
+          long_queries: [],
+          top_queries: [],
+          tables: [],
+        }
+      if (url === '/api/monitor/traffic') return { hourly: [], top_ips: [] }
       return { items: [] }
     })
     const router = createRouter({
@@ -404,10 +477,13 @@ it('switches monitor tabs via route query and toggles polling pause/resume', asy
     await router.push('/system')
     const w = mount(RouterView, { global: { plugins: [router] } })
     await flushPromises()
-    expect(get).toHaveBeenCalledWith('/api/monitor/health', { noCache: true })
+    expect(get).toHaveBeenCalledWith(
+      '/api/monitor/health',
+      expect.objectContaining({ noCache: true }),
+    )
     await w
       .findAll('button')
-      .find((b) => b.text() === 'APM')!
+      .find((b) => b.text().trim() === 'APM')!
       .trigger('click')
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/api/monitor/apm', expect.anything())

@@ -107,4 +107,27 @@ describe('usePolling', () => {
     expect(fetcher).not.toHaveBeenCalled()
     poll.stop()
   })
+
+  it('stop() ยกเลิก in-flight request ผ่าน AbortSignal โดยไม่นับเป็น failStreak', async () => {
+    let capturedSignal: AbortSignal | undefined
+    let rejectFn!: (err: unknown) => void
+    const fetcher = vi.fn<(signal?: AbortSignal) => Promise<number>>(
+      (signal) =>
+        new Promise<number>((_resolve, reject) => {
+          capturedSignal = signal
+          rejectFn = reject
+        }),
+    )
+    const poll = usePolling({ fetcher, intervalMs: 5000 })
+    poll.start()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(capturedSignal?.aborted).toBe(false)
+
+    poll.stop()
+    expect(capturedSignal?.aborted).toBe(true)
+    rejectFn(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(poll.failStreak.value).toBe(0)
+    expect(poll.error.value).toBeNull()
+  })
 })
