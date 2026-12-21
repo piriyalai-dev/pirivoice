@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { fmtRelative, fmtTimestampBkk, windowLabelTh } from '@/utils/monitorFormat'
 import type { MonitorEnvironmentInfo, MonitorTabSpec, MonitorWindow } from '@/types/monitor'
 
@@ -25,7 +25,21 @@ const emit = defineEmits<{
   refresh: []
 }>()
 
+const tabStrip = ref<HTMLElement | null>(null)
 const tabRefs = ref<HTMLButtonElement[]>([])
+
+function revealActiveTab() {
+  const strip = tabStrip.value
+  const active = tabRefs.value[props.tabs.findIndex((tab) => tab.key === props.activeTab)]
+  if (!strip || !active || strip.scrollWidth <= strip.clientWidth) return
+  const viewport = strip.getBoundingClientRect()
+  const bounds = active.getBoundingClientRect()
+  if (bounds.left < viewport.left) strip.scrollLeft += bounds.left - viewport.left
+  else if (bounds.right > viewport.right) strip.scrollLeft += bounds.right - viewport.right
+}
+
+onMounted(revealActiveTab)
+watch(() => props.activeTab, revealActiveTab, { flush: 'post' })
 
 function setTabRef(el: unknown, index: number) {
   if (el instanceof HTMLButtonElement) {
@@ -46,7 +60,7 @@ function onTabKeyDown(e: KeyboardEvent, index: number) {
   const target = props.tabs[nextIndex]
   if (!target) return
   emit('update:activeTab', target.key)
-  tabRefs.value[nextIndex]?.focus()
+  tabRefs.value[nextIndex]?.focus({ preventScroll: true })
 }
 </script>
 
@@ -77,7 +91,7 @@ function onTabKeyDown(e: KeyboardEvent, index: number) {
       </div>
     </div>
 
-    <nav class="pv-mon-tabs" role="tablist" aria-label="หมวดข้อมูลสถานะเซิร์ฟเวอร์">
+    <nav ref="tabStrip" class="pv-mon-tabs" role="tablist" aria-label="หมวดข้อมูลสถานะเซิร์ฟเวอร์">
       <button
         v-for="(item, idx) in tabs"
         :key="item.key"

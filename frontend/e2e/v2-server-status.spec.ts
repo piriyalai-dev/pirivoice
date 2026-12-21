@@ -791,6 +791,29 @@ test.describe('Phase A7 — /app/system Responsive, A11y, Contrast, and Security
   })
 })
 
+test('mobile status tabs fit one row and leave room to scroll the page', async ({ page }) => {
+  await mockMonitorApis(page, 'admin')
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/app/system')
+  const header = page.locator('.pv-mon-head')
+  const tabs = header.getByRole('tablist')
+  await expect(tabs).toBeVisible()
+  const tabLayout = await tabs.evaluate((element) => ({
+    height: element.clientHeight,
+    rows: new Set(Array.from(element.querySelectorAll('button'), (tab) => tab.offsetTop)).size,
+  }))
+  expect(tabLayout.rows).toBe(1)
+  expect(tabLayout.height).toBeLessThanOrEqual(56)
+
+  await tabs.locator('[data-tab="jobs"]').click()
+  await expect(page.getByTestId('jobs-tab')).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 360))
+  await expect
+    .poll(() => header.evaluate((element) => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(0)
+  await assertNoHorizontalOverflow(page, '360px mobile status tabs')
+})
+
 test('Live Logs displays SSE, clears on denial and leaves all status tabs usable', async ({
   page,
 }) => {
@@ -826,7 +849,9 @@ test('Live Logs displays SSE, clears on denial and leaves all status tabs usable
       body: `event: source_status\ndata: {"sources":{"audit":"ready"}}\n\nevent: gap\ndata: {}\n\nevent: log\ndata: ${JSON.stringify(event)}\n\nevent: heartbeat\ndata: {}\n\n`,
     })
   })
+  await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/app/system?tab=logs')
+  await expect(page.locator('[data-tab="logs"]')).toBeInViewport({ ratio: 0.95 })
   await expect(page.getByText('มีข้อมูลขาด 1 ช่วง')).toBeVisible()
   const row = page.getByRole('button', { name: /รับเรื่องแจ้งปัญหาแล้ว/ })
   await expect(row).toHaveCount(1)

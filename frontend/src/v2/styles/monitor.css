@@ -115,6 +115,24 @@
   display: none;
 }
 
+@media (max-width: 760px) {
+  html[data-ui='v2'] .pv-mon-head {
+    position: static;
+  }
+
+  .pv-mon-head > .pv-mon-tabs {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .pv-mon-head > .pv-mon-tabs button {
+    flex: 0 0 auto;
+    padding-inline: 10px;
+  }
+}
+
 @media (max-width: 740px) {
   .pv-mon-title-row .pv-mon-meta {
     margin-left: 0;
