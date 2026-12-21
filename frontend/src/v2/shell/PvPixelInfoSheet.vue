@@ -16,11 +16,11 @@ const emit = defineEmits<{ connect: [] }>()
       <h2>Pixel Stand</h2>
       <p>ระบบแปรอักษรของโรงเรียน</p>
     </div>
-    <PvNote>เข้าใช้ผ่านบัญชีโรงเรียนด้วย SSO ระบบ Pixel จะแสดงข้อมูลตามสิทธิ์ของคุณ</PvNote>
+    <PvNote>เข้าใช้งานได้เลยด้วยบัญชีโรงเรียนของคุณ ไม่ต้องกรอกรหัสผ่านใหม่</PvNote>
     <PvButton variant="primary" icon="out" wide @click="emit('connect')">
-      ไปที่ Pixel ผ่าน SSO
+      เข้าสู่ระบบพิกเซล
     </PvButton>
-    <small class="pixel-help sp">หากเชื่อมต่อไม่ได้ ให้ลองใหม่จากหน้าเข้าสู่ Pixel</small>
+    <small class="pixel-help sp">หากเข้าไม่ได้ ให้ลองกดใหม่อีกครั้ง</small>
   </PvSheet>
 </template>
 

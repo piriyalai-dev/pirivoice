@@ -511,8 +511,8 @@ async function sharePost(post: FixtureFeedPost) {
   >
     <span class="badge"><PvIcon name="grid" /></span>
     <span class="grow">
-      <b>เข้าสู่ระบบแปรอักษร (Pixel Stand) ผ่าน SSO</b>
-      <small>ระบบแยกของโรงเรียน · กดเพื่อเชื่อมต่อและเช็กสิทธิ์การใช้งาน</small>
+      <b>ระบบแปรอักษร (Pixel Stand)</b>
+      <small>กดตรงนี้เพื่อเข้าสู่ระบบพิกเซล</small>
     </span>
     <PvIcon name="out" />
   </button>
