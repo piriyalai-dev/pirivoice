@@ -1,0 +1,14 @@
+/* Styles เฉพาะหน้าสาธารณะ Landing.vue (คงดีไซน์เดิมตามคำขอเจ้าของระบบ — lazy-load เฉพาะ path `/`) */
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html[data-ui='landing'] body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #fafaf9;
+  color: #1c1917;
+  font-family: 'Noto Sans Thai', Tahoma, Arial, system-ui, -apple-system, sans-serif;
+}

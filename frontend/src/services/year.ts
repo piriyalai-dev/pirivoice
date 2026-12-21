@@ -19,6 +19,7 @@ export async function listYears(params: {
   offset?: number
 } = {}): Promise<AcademicYearListResponse> {
   return (await api.get('/api/settings/years', {
+    noCache: true,
     params: {
       status: params.status || undefined,
       limit: params.limit ?? 50,

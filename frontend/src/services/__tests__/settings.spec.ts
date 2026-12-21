@@ -51,6 +51,7 @@ describe('settings services (ภาคเรียน)', () => {
 
     expect(getMock).toHaveBeenCalledTimes(1)
     expect(getMock).toHaveBeenCalledWith('/api/settings/terms', {
+      noCache: true,
       params: { status: 'current', limit: 50, offset: 0 },
     })
     expect(result).toEqual(fakeRes)
@@ -62,6 +63,7 @@ describe('settings services (ภาคเรียน)', () => {
     await listTerms()
 
     expect(getMock).toHaveBeenCalledWith('/api/settings/terms', {
+      noCache: true,
       params: { status: undefined, limit: 50, offset: 0 },
     })
   })

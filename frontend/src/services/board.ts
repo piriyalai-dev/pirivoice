@@ -24,13 +24,13 @@ export async function listBoards(params: {
   return (await api.get('/api/boards', { params })) as BoardListResponse
 }
 
-export async function getBoard(id: number): Promise<BoardDetail> {
-  return (await api.get(`/api/boards/${id}`)) as BoardDetail
+export async function getBoard(id: number, fresh = false): Promise<BoardDetail> {
+  return (await api.get(`/api/boards/${id}`, ...(fresh ? [{ noCache: true }] : []))) as BoardDetail
 }
 
 /** 🔍 อ่านรายละเอียดบอร์ดสาธารณะ (ไม่ต้องล็อกอิน) */
-export async function getPublicBoard(id: number): Promise<BoardDetail> {
-  return (await api.get(`/api/v1/public/boards/${id}`)) as BoardDetail
+export async function getPublicBoard(id: number, fresh = false): Promise<BoardDetail> {
+  return (await api.get(`/api/v1/public/boards/${id}`, ...(fresh ? [{ noCache: true }] : []))) as BoardDetail
 }
 
 /** 🔗 ลิงก์แชร์ที่มี Open Graph (สำหรับแอพแชท LINE / Facebook / Discord) */

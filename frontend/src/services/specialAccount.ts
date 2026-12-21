@@ -18,6 +18,7 @@ export async function listSpecialAccounts(params: {
   page_size?: number
 } = {}): Promise<SpecialAccountListResponse> {
   return (await api.get('/api/special-accounts', {
+    noCache: true,
     params: {
       q: params.q || undefined,
       role: params.role || undefined,

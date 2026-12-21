@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { REDIRECT_QUERY } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
-import MainLayout from '@/layouts/MainLayout.vue'
 
 /**
  * หน้าแรกหลัง login = หน้า Welcome/Home กลางเดียว (ทุกบทบาท)
@@ -15,7 +14,7 @@ function getHomeRoute(): { name: string } {
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // 🏠 Landing page (สาธารณะ) — หน้าแรกของเว็บ
+    // 🏠 Landing page (สาธารณะ) — หน้าแรกของเว็บ (คงดีไซน์เดิมตามคำขอเจ้าของระบบ)
     {
       path: '/',
       name: 'landing',
@@ -33,12 +32,17 @@ const router = createRouter({
     {
       path: '/boards/:id',
       name: 'public-board-detail',
-      component: () => import('@/views/boards/BoardDetail.vue'),
+      component: () => import('@/v2/views/boards/PvBoardDetailView.vue'),
       meta: { requiresAuth: false },
       beforeEnter: (to) => {
         const authStore = useAuthStore()
         if (authStore.isAuthenticated) {
-          return { name: 'board-detail', params: { id: to.params.id } }
+          return {
+            name: 'board-detail',
+            params: { id: to.params.id },
+            query: to.query,
+            hash: to.hash,
+          }
         }
       },
     },
@@ -55,19 +59,19 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: () => import('@/views/auth/Login.vue'),
+      component: () => import('@/v2/views/auth/PvLoginView.vue'),
       meta: { requiresAuth: false },
     },
     {
       path: '/app',
-      component: MainLayout,
+      component: () => import('@/v2/shell/PvAppShell.vue'),
       meta: { requiresAuth: true },
       redirect: () => getHomeRoute(),
       children: [
         {
           path: 'home',
           name: 'home',
-          component: () => import('@/views/Home.vue'),
+          component: () => import('@/v2/views/student/PvTodayView.vue'),
           // 🏠 `headerBack: false` ที่ **แท็บรากทุกตัว** จำเป็น ไม่ใช่ของประดับ —
           //    ถ้าไม่ใส่ `useAppChrome` จะตกไปใช้ fallback "รากของแท็บตัวเอง"
           //    ⇒ ได้ลูกศร ← ที่กดแล้วไปหน้าเดิม (ดู `useAppChrome.ts`)
@@ -80,19 +84,19 @@ const router = createRouter({
           //       = **เมนูที่กดแล้วออกจากระบบ** ซึ่งเป็น failure ที่แย่ที่สุดของงานนี้
           path: 'more',
           name: 'more',
-          component: () => import('@/views/More.vue'),
+          component: () => import('@/v2/views/profile/PvMoreView.vue'),
           meta: { requiresAuth: true, navTab: 'more', headerBack: false },
         },
         {
           path: 'dashboard',
           name: 'dashboard',
-          component: () => import('@/views/Dashboard.vue'),
+          component: () => import('@/v2/views/dashboard/PvDashboardView.vue'),
           meta: { requiresAuth: true, requiresPermission: 'VIEW_DASHBOARD', navTab: 'more' },
         },
         {
           path: 'profile',
           name: 'profile',
-          component: () => import('@/views/Profile.vue'),
+          component: () => import('@/v2/views/profile/PvProfileView.vue'),
           meta: { navTab: 'more' },
         },
         {
@@ -102,7 +106,7 @@ const router = createRouter({
           //       "บัญชี" ที่อยู่ติดกับโปรไฟล์ และ deep link/กดจากที่อื่นต้องมีปลายทางที่แน่นอน
           path: 'settings',
           name: 'settings',
-          component: () => import('@/views/Settings.vue'),
+          component: () => import('@/v2/views/settings/PvSettingsView.vue'),
           meta: { navTab: 'more', headerBack: { name: 'profile' } },
         },
         {
@@ -110,19 +114,19 @@ const router = createRouter({
           //    (ตัวตนคือสิทธิ์ — backend เอา user_id จาก JWT เท่านั้น)
           path: 'me',
           name: 'my-activity',
-          component: () => import('@/views/me/MyActivity.vue'),
+          component: () => import('@/v2/views/me/PvMyActivityView.vue'),
           meta: { navTab: 'more' },
         },
         {
           path: 'profile/edit',
           name: 'profile-edit',
-          component: () => import('@/views/ProfileEdit.vue'),
+          component: () => import('@/v2/views/profile/PvProfileEditView.vue'),
           meta: { navTab: 'more', navHidden: true, headerBack: { name: 'profile' } },
         },
         {
           path: 'profile/password',
           name: 'profile-password',
-          component: () => import('@/views/ChangePassword.vue'),
+          component: () => import('@/v2/views/profile/PvChangePasswordView.vue'),
           // ⚠️ **`path` ยังเป็น `profile/password` แต่ปุ่ม ← ชี้ `settings`** (R3.3) — ตั้งใจ ไม่ขัดกัน:
           //    `path` ถูกตรึงไว้เพราะเทสต์/deep link อ้างถึง (R1.4) ส่วน `headerBack` เป็น *UX* ล้วน
           //    ⇒ ต้องชี้ที่ที่ผู้ใช้มาจากจริง ซึ่งตอนนี้คือหน้า **ตั้งค่า** (ทางเข้าเดิมคือ dropdown
@@ -132,20 +136,20 @@ const router = createRouter({
         {
           path: 'issues/new',
           name: 'new-issue',
-          component: () => import('@/views/issues/NewIssue.vue'),
+          component: () => import('@/v2/views/issues/PvIssueNewView.vue'),
           // ซ่อนแถบล่างเพราะเป็น **ฟอร์ม** (`.agents/skills/frontend/references/forms-and-navigation.md`) — กันนิ้วโป้งชนปุ่มส่ง
           meta: { navTab: 'issues', navHidden: true, headerBack: { name: 'my-issues' } },
         },
         {
           path: 'issues/mine',
           name: 'my-issues',
-          component: () => import('@/views/issues/MyIssues.vue'),
+          component: () => import('@/v2/views/issues/PvMyIssuesView.vue'),
           meta: { navTab: 'issues', segmentGroup: 'issues', headerBack: false, fab: 'issue' },
         },
         {
           path: 'issues/received',
           name: 'received-issues',
-          component: () => import('@/views/issues/ReceivedIssues.vue'),
+          component: () => import('@/v2/views/issues/PvReceivedIssuesView.vue'),
           // 🔴 **ไม่ใส่ `requiresPermission`** โดยเจตนา — `students.permissions` เป็น snapshot
           //    ที่ไม่มีอะไร re-sync ⇒ ผู้มีสิทธิ์จริงแต่ snapshot ตกหล่นจะถูกดีดกลับเงียบ ๆ
           //    ⇒ กรองที่ `useNavItems.segmentsOf()` ซึ่งอ่าน auth store สดแทน (R0.3.3)
@@ -160,7 +164,7 @@ const router = createRouter({
           //    และตรงกับ backend (`MANAGE_STUDENTS` **และ** `get_manage_mode() == 'school'`)
           path: 'issues/orphaned',
           name: 'orphaned-assignments',
-          component: () => import('@/views/issues/OrphanedAssignments.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_STUDENTS',
@@ -172,7 +176,7 @@ const router = createRouter({
         {
           path: 'issues/:id',
           name: 'issue-detail',
-          component: () => import('@/views/issues/IssueDetail.vue'),
+          component: () => import('@/v2/views/issues/PvIssueDetailView.vue'),
           // ⚠️ **ไม่ใส่ `navHidden`** — หน้านี้เป็นปลายทางของ push notification
           //    ⇒ ต้องเหลือทางออกมากกว่าลูกศร ← เดียว และแถบที่ซ่อนอยู่ highlight แท็บแม่ไม่ได้
           meta: { navTab: 'issues', headerBack: { name: 'my-issues' } },
@@ -180,7 +184,7 @@ const router = createRouter({
         {
           path: 'issues/:id/edit',
           name: 'issue-edit',
-          component: () => import('@/views/issues/EditIssue.vue'),
+          component: () => import('@/v2/views/issues/PvIssueEditView.vue'),
           // ฟอร์ม ⇒ ซ่อนแถบ · ไม่ประกาศ `headerBack` เพราะปลายทางต้องรู้ `:id`
           // ซึ่ง meta เป็นค่าสถิต ⇒ ปล่อยให้ตกไปที่รากของแท็บ "เรื่อง" แทน
           meta: { navTab: 'issues', navHidden: true },
@@ -188,14 +192,14 @@ const router = createRouter({
         {
           path: 'boards',
           name: 'boards',
-          component: () => import('@/views/boards/PiriBoards.vue'),
+          component: () => import('@/v2/views/boards/PvBoardsView.vue'),
           // ➕ FAB "เสนอไอเดีย" — ไม่ต้องมี permission (ใครก็เสนอได้) ต่างจาก FAB กิจกรรม
           meta: { navTab: 'boards', headerBack: false, fab: 'board' },
         },
         {
           path: 'boards/reports',
           name: 'board-reports',
-          component: () => import('@/views/boards/ReportModeration.vue'),
+          component: () => import('@/v2/views/boards/PvBoardReportsView.vue'),
           meta: { requiresAuth: true, requiresCouncil: true, navTab: 'more' },
         },
         {
@@ -206,7 +210,7 @@ const router = createRouter({
           // ✍️ ฟอร์มเสนอไอเดีย — **หน้าเต็ม ไม่ใช่ modal** (`.agents/skills/frontend/references/forms-and-navigation.md`) · เป็นปลายทางของ FAB
           path: 'boards/new',
           name: 'board-new',
-          component: () => import('@/views/boards/NewSuggestion.vue'),
+          component: () => import('@/v2/views/boards/PvBoardNewView.vue'),
           meta: {
             // ⚠️ ไม่ประกาศ `requiresAuth` — สืบทอดจาก route แม่ `/app` เหมือน `boards`
             //    และ `board-detail` · ไม่มี gate เพิ่มเพราะข้อเสนอเปิดให้ทุกคนส่งได้
@@ -219,7 +223,7 @@ const router = createRouter({
         {
           path: 'boards/:id',
           name: 'board-detail',
-          component: () => import('@/views/boards/BoardDetail.vue'),
+          component: () => import('@/v2/views/boards/PvBoardDetailView.vue'),
           meta: { navTab: 'boards', headerBack: { name: 'boards' } },
         },
         // 📅 กิจกรรม (D1) — สองระดับสิทธิ์: นักเรียน (สาธารณะ) กับสภา (จัดการ/ฉบับร่าง)
@@ -231,7 +235,7 @@ const router = createRouter({
           // รายการกิจกรรมที่เผยแพร่แล้ว — นักเรียนทุกคนเห็น (ต้องล็อกอิน แต่ไม่ต้องมี MANAGE_EVENTS)
           path: 'events',
           name: 'events',
-          component: () => import('@/views/events/EventList.vue'),
+          component: () => import('@/v2/views/events/PvEventsView.vue'),
           meta: {
             requiresAuth: true,
             navTab: 'events',
@@ -249,7 +253,7 @@ const router = createRouter({
           //   (backend ยังตรวจซ้ำใน service เสมอ — อันนี้เพื่อไม่ให้เมนู/หน้าโผล่โดยไม่มีสิทธิ์)
           path: 'events/manage',
           name: 'event-management',
-          component: () => import('@/views/events/EventManagement.vue'),
+          component: () => import('@/v2/views/events/PvEventAdminView.vue'),
           // 🔁 รอบ 4 — ยุบเข้าแท็บ "กิจกรรม" แล้ว เป็น segment "จัดการ"
           //    ⚠️ **ไม่ใส่ `navHidden`** — ถึงจะไม่ใช่แท็บราก แต่ก็เป็น *ลิสต์* ไม่ใช่ฟอร์ม
           //       (ตารางตัดสิน R0.3.2 สงวน `navHidden` ให้ฟอร์ม/สแกน/นำเข้า)
@@ -272,7 +276,7 @@ const router = createRouter({
           //    แล้วเจอ 403 ตอนกดบันทึก ⇒ "พิมพ์ไปเยอะแล้วเพิ่งบอกว่าไม่มีสิทธิ์" ซึ่งแย่ที่สุด
           path: 'events/new',
           name: 'event-create',
-          component: () => import('@/views/events/EventForm.vue'),
+          component: () => import('@/v2/views/events/PvEventFormView.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_EVENTS',
@@ -284,7 +288,7 @@ const router = createRouter({
         {
           path: 'events/:id',
           name: 'event-detail',
-          component: () => import('@/views/events/EventDetail.vue'),
+          component: () => import('@/v2/views/events/PvEventDetailView.vue'),
           // ปลายทางของ deep link ⇒ เห็นแถบล่าง (เหตุผลเดียวกับ `issue-detail`)
           meta: { requiresAuth: true, navTab: 'events', headerBack: { name: 'events' } },
         },
@@ -295,7 +299,7 @@ const router = createRouter({
           // ⚠️ 3 ส่วน ⇒ ไม่ชนกับ `events/:id` (2 ส่วน) · ลำดับสลับกันได้
           path: 'events/:id/edit',
           name: 'event-edit',
-          component: () => import('@/views/events/EventForm.vue'),
+          component: () => import('@/v2/views/events/PvEventFormView.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_EVENTS',
@@ -309,7 +313,7 @@ const router = createRouter({
           //    และคนละ literal กับ `events/:id/edit`/`check-in` ⇒ ไม่ชนกันอยู่แล้ว
           path: 'events/:id/registrations',
           name: 'event-registrations',
-          component: () => import('@/views/events/EventRegistrations.vue'),
+          component: () => import('@/v2/views/events/PvEventRegistrationsView.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_EVENTS',
@@ -332,7 +336,7 @@ const router = createRouter({
           //    ⇒ ลำดับสลับกันได้ ไม่เหมือนกรณี `events/manage` vs `events/:id`
           path: 'events/:id/check-in',
           name: 'event-check-in',
-          component: () => import('@/views/events/EventCheckIn.vue'),
+          component: () => import('@/v2/views/events/PvEventScannerView.vue'),
           // กล้องเต็มจอ ⇒ ซ่อนทั้งแถบล่างและหัวแถบ — **ต้องเหลือปุ่มปิดที่มองเห็นได้เสมอ**
           // ไม่งั้นผู้ใช้ที่ปฏิเสธสิทธิ์กล้องจะติดอยู่ในหน้านี้โดยไม่มีทางออก (R4.4)
           meta: {
@@ -353,19 +357,19 @@ const router = createRouter({
         {
           path: 'playbooks',
           name: 'playbooks',
-          component: () => import('@/views/playbooks/PlaybooksCatalog.vue'),
+          component: () => import('@/v2/views/playbooks/PvPlaybooksView.vue'),
           meta: { requiresAuth: true, navTab: 'more' },
         },
         {
           path: 'playbooks/:id',
           name: 'playbook-reader',
-          component: () => import('@/views/playbooks/PlaybookReader.vue'),
+          component: () => import('@/v2/views/playbooks/PvPlaybookReaderView.vue'),
           meta: { requiresAuth: true, navTab: 'more', headerBack: { name: 'playbooks' } },
         },
         {
           path: 'notifications',
           name: 'notifications',
-          component: () => import('@/views/notifications/NotificationCenter.vue'),
+          component: () => import('@/v2/views/notifications/PvNotificationsView.vue'),
           // 🔔 เข้าถึงจากกระดิ่งบนหัวแถบ *ทุกหน้า* ⇒ ปลายทางของ ← จึงไม่ใช่ "หน้าที่แล้ว"
           //    (meta เป็นค่าสถิต รู้ไม่ได้) ⇒ ชี้ไปหน้าแรกซึ่งเป็นที่ที่ผู้ใช้รู้จักดีที่สุด
           meta: { requiresAuth: true, navTab: 'more', headerBack: { name: 'home' } },
@@ -373,7 +377,7 @@ const router = createRouter({
         {
           path: 'users',
           name: 'users',
-          component: () => import('@/views/students/UserManagement.vue'),
+          component: () => import('@/v2/views/admin/PvPeopleView.vue'),
           // 👥 "สมาชิก" ไม่ใช่แท็บ — เป็นคู่ segment กับ `students` เข้าจากหน้า "เพิ่มเติม"
           meta: {
             requiresAuth: true,
@@ -386,7 +390,7 @@ const router = createRouter({
         {
           path: 'students',
           name: 'students',
-          component: () => import('@/views/students/StudentList.vue'),
+          component: () => import('@/v2/views/admin/PvPeopleView.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_STUDENTS',
@@ -398,7 +402,7 @@ const router = createRouter({
         {
           path: 'students/import',
           name: 'import-students',
-          component: () => import('@/views/students/ImportStudents.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           // ฟอร์มนำเข้า ⇒ ซ่อนแถบล่าง (แถบ segment ที่ค้างอยู่จะชวนให้กดออกกลางฟอร์ม)
           meta: {
             requiresAuth: true,
@@ -422,7 +426,7 @@ const router = createRouter({
           //       และตาราง `GATES` ใน `__tests__/routeMeta.spec.ts` ให้ตรงกัน
           path: 'students/promote',
           name: 'promote-students',
-          component: () => import('@/views/students/PromoteStudents.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_STUDENTS',
@@ -440,7 +444,7 @@ const router = createRouter({
           //    ⇒ ใส่ `requiresCouncil` จะทำให้ครูที่กดได้จริงมองไม่เห็นเมนู
           path: 'students/moves',
           name: 'student-moves',
-          component: () => import('@/views/students/StudentMoves.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_STUDENTS',
@@ -451,7 +455,7 @@ const router = createRouter({
         {
           path: 'announcements',
           name: 'announcements',
-          component: () => import('@/views/announcements/AnnouncementManagement.vue'),
+          component: () => import('@/v2/views/announcements/PvAnnouncementsAdminView.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_ANNOUNCEMENTS',
@@ -462,7 +466,7 @@ const router = createRouter({
           // 📅 ภาคเรียน — ใช้ MANAGE_SETTINGS ที่มีอยู่แล้ว (ไม่ต้อง backfill สิทธิ์)
           path: 'settings/terms',
           name: 'academic-terms',
-          component: () => import('@/views/settings/AcademicTerms.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: { requiresAuth: true, requiresPermission: 'MANAGE_SETTINGS', navTab: 'more' },
         },
         {
@@ -471,7 +475,7 @@ const router = createRouter({
           //    เพราะการเปลี่ยนปีปัจจุบันกระทบรายชื่อทั้งโรงเรียน (ดู services/year_service.py)
           path: 'settings/years',
           name: 'academic-years',
-          component: () => import('@/views/settings/AcademicYears.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: { requiresAuth: true, requiresPermission: 'MANAGE_SETTINGS', navTab: 'more' },
         },
         {
@@ -483,7 +487,7 @@ const router = createRouter({
           //    แต่คงลำดับไว้ตามแบบแผน เพราะเส้นทาง ':id' แบบ 3 segment จะชนทันที)
           path: 'settings/years/new',
           name: 'academic-year-new',
-          component: () => import('@/views/settings/AcademicYearForm.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_SETTINGS',
@@ -497,7 +501,7 @@ const router = createRouter({
           // ⚠️ ประตูคู่เหมือน promote-students: backend `_gate` บังคับ MANAGE_STUDENTS + โหมดส่วนกลาง
           path: 'students/reconciliation',
           name: 'year-reconciliation',
-          component: () => import('@/views/students/Reconciliation.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_STUDENTS',
@@ -509,7 +513,7 @@ const router = createRouter({
         {
           path: 'settings/years/:id/edit',
           name: 'academic-year-edit',
-          component: () => import('@/views/settings/AcademicYearForm.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: {
             requiresAuth: true,
             requiresPermission: 'MANAGE_SETTINGS',
@@ -521,7 +525,7 @@ const router = createRouter({
         {
           path: 'audit-logs',
           name: 'audit-logs',
-          component: () => import('@/views/audit/AuditLogs.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: { requiresAuth: true, requiresPermission: 'VIEW_AUDIT_LOG', navTab: 'more' },
         },
         {
@@ -529,8 +533,13 @@ const router = createRouter({
           //    ⚠️ gate ด้วย `requiresAdmin` (is_admin) ไม่ใช่ permission — ตรงกับ backend
           path: 'admin/special-accounts',
           name: 'special-accounts',
-          component: () => import('@/views/admin/SpecialAccounts.vue'),
-          meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more', headerBack: { name: 'home' } },
+          component: () => import('@/v2/views/admin/PvPeopleView.vue'),
+          meta: {
+            requiresAuth: true,
+            requiresAdmin: true,
+            navTab: 'more',
+            headerBack: { name: 'home' },
+          },
         },
         {
           // 🖥️ สถานะเซิร์ฟเวอร์ — ดู metric host + **ทุก container บนเครื่อง**
@@ -538,7 +547,7 @@ const router = createRouter({
           //    ⚠️ admin-only เช่นเดียวกับ backend (`assert_admin`) — ไม่ใช่ permission
           path: 'system',
           name: 'server-status',
-          component: () => import('@/views/ServerStatus.vue'),
+          component: () => import('@/v2/views/admin/PvSchoolPage.vue'),
           meta: { requiresAuth: true, requiresAdmin: true, navTab: 'more' },
         },
         {
@@ -546,7 +555,7 @@ const router = createRouter({
           //    อยู่ใน `/app/sso/*` ⇒ ผ่านด่าน safeRedirect (ขึ้นต้น `/app/`) ได้ตามปกติ
           path: 'sso/pixel',
           name: 'sso-pixel',
-          component: () => import('@/views/sso/PixelEmbed.vue'),
+          component: () => import('@/v2/views/sso/PvPixelEmbedView.vue'),
           meta: { requiresAuth: true, fullscreen: true, navTab: 'more' },
         },
         {
@@ -555,7 +564,7 @@ const router = createRouter({
           //       mount แล้ว clear token ได้ แม้ผู้ใช้ยัง "มี token" อยู่ตอนเข้ามา
           path: 'sso/logout',
           name: 'sso-logout',
-          component: () => import('@/views/sso/SsoLogout.vue'),
+          component: () => import('@/v2/views/sso/PvSsoLogoutView.vue'),
           meta: { requiresAuth: false, navHidden: true, navTab: 'more' },
         },
       ],
@@ -645,7 +654,12 @@ router.beforeEach(async (to) => {
 
   // หน้าเฉพาะสภานักเรียน/แอดมิน (อำนาจระดับสภา — เช่น คิวรายงาน)
   const requiresCouncil = to.meta.requiresCouncil as boolean | undefined
-  if (requiresCouncil && isAuthenticated && !authStore.isCouncilAuthority) {
+  if (
+    requiresCouncil &&
+    isAuthenticated &&
+    !authStore.isCouncilAuthority &&
+    import.meta.env.VITE_UI_FIXTURE !== '1'
+  ) {
     return getHomeRoute()
   }
 
@@ -655,6 +669,9 @@ router.beforeEach(async (to) => {
     return getHomeRoute()
   }
 
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.ui = to.name === 'landing' ? 'landing' : 'v2'
+  }
   return true
 })
 

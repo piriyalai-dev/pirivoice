@@ -1,0 +1,518 @@
+{
+  "prototypePath": "/home/singto1597/reports/PIRIvoice-Rewrite-Kit/PIRIvoice-Lite.html",
+  "pinned": {
+    "locale": "th-TH",
+    "timezoneId": "Asia/Bangkok",
+    "deviceScaleFactor": 1,
+    "requiredFont": "15px \"Noto Sans Thai\"",
+    "geometryTriagePx": 2
+  },
+  "viewports": {
+    "mobile": { "width": 390, "height": 844 },
+    "desktop": { "width": 1366, "height": 768 },
+    "smallMobile": { "width": 320, "height": 740 },
+    "tablet": { "width": 768, "height": 1024 },
+    "shortDesktop": { "width": 1366, "height": 650 }
+  },
+  "breakpointPairs": [
+    { "name": "bp-365", "below": 365, "above": 366, "height": 844 },
+    { "name": "bp-480", "below": 480, "above": 481, "height": 844 },
+    { "name": "bp-760", "below": 760, "above": 761, "height": 844 },
+    { "name": "bp-945", "below": 945, "above": 946, "height": 844 },
+    { "name": "bp-1080", "below": 1080, "above": 1081, "height": 844 },
+    { "name": "bp-1100", "below": 1100, "above": 1101, "height": 844 }
+  ],
+  "targets": [
+    {
+      "id": "01-student-home-for-me",
+      "phase": "01",
+      "appRoute": "/app/home",
+      "fragment": "#student",
+      "appWait": "#main .post",
+      "script": "switchTo(0); practice=true; go(0,0);",
+      "viewports": ["mobile", "desktop", "smallMobile", "tablet", "shortDesktop"],
+      "fullPage": true,
+      "measure": ["header .top", ".left .nav", ".hero", ".tabs", ".post", "#side .paper"]
+    },
+    {
+      "id": "02-student-home-no-pixel",
+      "phase": "02",
+      "appRoute": "/app/home?fixture=no-pixel",
+      "fragment": "#no-pixel",
+      "appWait": "#main .post",
+      "script": "switchTo(0); practice=false; go(0,0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["header .top", ".announce", ".tabs", ".post"]
+    },
+    {
+      "id": "03-student-home-urgent-ann",
+      "phase": "02",
+      "appRoute": "/app/home?fixture=urgent",
+      "fragment": "#student",
+      "appWait": "#main .post",
+      "script": "switchTo(0); news.unshift({id:99, body:'แจ้งด่วน: เลื่อนกิจกรรมกลางแจ้งวันนี้เข้าหอประชุมใหญ่เนื่องจากฝนตกหนัก', prio:2, author:'ฝ่ายกิจการนักเรียน', active:true, link:-1}); go(0,0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".urgent", ".tabs", ".post"]
+    },
+    {
+      "id": "04-student-home-announcements",
+      "phase": "05",
+      "appRoute": "/app/home?tab=announcements",
+      "appWait": "#main .announce",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,2);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".tabs", ".announce"]
+    },
+    {
+      "id": "05-student-home-votes",
+      "phase": "02",
+      "appRoute": "/app/home?tab=votes",
+      "appClicks": [".poll .opt:nth-child(2)"],
+      "appWait": ".poll .opt.sel",
+      "fragment": "#student",
+      "script": "switchTo(0); pickVote(1,1,false); go(0,3);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".poll", ".opt", ".opt.sel"]
+    },
+    {
+      "id": "06-student-home-vote-cast",
+      "phase": "02",
+      "appRoute": "/app/home?tab=votes",
+      "appClicks": [".poll .opt:nth-child(2)",".poll .primary"],
+      "appWait": ".poll .opt.sel .bar",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,3); pickVote(1,1,false); cast(1,false);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".poll", ".opt.sel", ".opt .bar"]
+    },
+    {
+      "id": "07-student-talk-board",
+      "phase": "02",
+      "appRoute": "/app/boards",
+      "appWait": "#main .post",
+      "fragment": "#student",
+      "script": "switchTo(0); go(1,0);",
+      "viewports": ["mobile", "desktop", "smallMobile", "tablet"],
+      "fullPage": true,
+      "measure": [".titlebar", ".tabs", ".post", ".gallery", ".actions"]
+    },
+    {
+      "id": "08-student-events-upcoming",
+      "phase": "05",
+      "appRoute": "/app/events",
+      "appWait": "#main .slot",
+      "fragment": "#student",
+      "script": "switchTo(0); go(2,0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".titlebar", ".tabs", ".slot", ".artbig"]
+    },
+    {
+      "id": "09-student-events-mine",
+      "phase": "05",
+      "appRoute": "/app/events?tab=mine",
+      "appWait": "#main .slot",
+      "fragment": "#student",
+      "script": "switchTo(0); go(2,1);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".tabs", ".slot"]
+    },
+    {
+      "id": "10-student-me-issues",
+      "phase": "03",
+      "appRoute": "/app/issues/mine",
+      "appWait": "#main .ticketLine",
+      "fragment": "#mine",
+      "script": "switchTo(0); go(3,0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["main > .paper.row", ".tabs", ".ticketLine", ".linkrow"]
+    },
+    {
+      "id": "11-student-me-saved-empty",
+      "phase": "02",
+      "appRoute": "/app/me",
+      "appClicks": ["button:has-text(\"บันทึกไว้\")"],
+      "appWait": "text=ยังไม่มีเรื่องที่บันทึกไว้",
+      "appEmptyBookmarks": true,
+      "fragment": "#mine",
+      "script": "switchTo(0); go(3,2);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".tabs", ".paper.empty"]
+    },
+    {
+      "id": "12-sheet-create-menu",
+      "phase": "01",
+      "appRoute": "/app/home#create",
+      "appWait": "dialog[open] .linkrow",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,0); create();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".sheet", ".sheethead", "dialog .linkrow"]
+    },
+    {
+      "id": "13-sheet-post-form",
+      "phase": "02",
+      "appRoute": "/app/boards/new",
+      "appWait": "#pt",
+      "fragment": "#photos",
+      "script": "switchTo(0); go(1,0); postForm();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".sheethead", "#pt", "#pb", ".switchline", ".foot"]
+    },
+    {
+      "id": "14-sheet-post-detail-comments",
+      "phase": "02",
+      "appRoute": "/app/boards/0",
+      "appWait": "dialog[open] .comments",
+      "fragment": "#comments",
+      "script": "switchTo(0); go(0,0); detail(0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".sheet .gallery", ".comments", ".cm", ".replybox"]
+    },
+    {
+      "id": "15-sheet-post-menu-reactions",
+      "phase": "02",
+      "appRoute": "/app/boards/0#menu",
+      "appWait": "dialog[open] .reaction",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,0); postMenu(0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".reaction", "dialog .linkrow"]
+    },
+    {
+      "id": "16-overlay-lightbox",
+      "phase": "02",
+      "appRoute": "/app/boards/0#lightbox",
+      "appWait": ".overlay img",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,0); zoom(files[0]);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".overlay", ".overlay img"]
+    },
+    {
+      "id": "17-sheet-issue-step1-categories",
+      "phase": "03",
+      "appRoute": "/app/issues/new",
+      "fragment": "#issue",
+      "script": "switchTo(0); go(0,0); startIssue(0); setCat(2);",
+      "appIssue": { "main": 2 },
+      "appMeasure": { "dialog[open]": ".issue-form" },
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".stepper", ".choice", ".choice.chosen", ".subchoices", ".subpick"]
+    },
+    {
+      "id": "18-sheet-issue-step2-details",
+      "phase": "03",
+      "appRoute": "/app/issues/new",
+      "fragment": "#issue",
+      "script": "switchTo(0); go(0,0); startIssue(0); setCat(2); setSub('complaint'); document.getElementById('it').value='พัดลมเพดานห้อง ม.4/1 ชำรุด'; document.getElementById('ib').value='พัดลมตัวริมหน้าต่างมีเสียงดังและหมุนช้ามากครับ'; uploads=[files[0], files[2]]; paintPics();",
+      "appIssue": {
+        "main": 2,
+        "sub": 0,
+        "title": "พัดลมเพดานห้อง ม.4/1 ชำรุด",
+        "description": "พัดลมตัวริมหน้าต่างมีเสียงดังและหมุนช้ามากครับ",
+        "photos": [810, 720]
+      },
+      "appMeasure": { "dialog[open]": ".issue-form" },
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".stepper", "#it", "#ib", ".thumb", ".switchline", ".foot"]
+    },
+    {
+      "id": "19-sheet-issue-step3-review",
+      "phase": "03",
+      "appRoute": "/app/issues/new?dest=talk",
+      "fragment": "#issue",
+      "script": "switchTo(0); go(0,0); startIssue(1); setCat(0); setSub('activity'); document.getElementById('it').value='ขอเปิดพื้นที่ซ้อมดนตรีหลังเลิกเรียน'; document.getElementById('ib').value='อยากให้เปิดลานหน้าอาคาร 3 วันพุธและศุกร์ครับ'; uploads=[files[0]]; reviewIssue();",
+      "appIssue": {
+        "main": 0,
+        "sub": 2,
+        "title": "ขอเปิดพื้นที่ซ้อมดนตรีหลังเลิกเรียน",
+        "description": "อยากให้เปิดลานหน้าอาคาร 3 วันพุธและศุกร์ครับ",
+        "photos": [810],
+        "review": true
+      },
+      "appMeasure": { "dialog[open]": ".issue-form" },
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".stepper", "#dest", ".note.private", ".foot"]
+    },
+    {
+      "id": "20-sheet-ticket-student-own",
+      "phase": "03",
+      "appRoute": "/app/issues/:id",
+      "appRouteParams": { "id": 108 },
+      "appWait": "dialog[open] .ticketTitle",
+      "fragment": "#mine",
+      "script": "switchTo(0); go(3,0); ticket(108);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".ticketTitle", ".history", ".note.private", ".replybox"]
+    },
+    {
+      "id": "21-sheet-event-detail",
+      "phase": "05",
+      "appRoute": "/app/events/1",
+      "appWait": "dialog[open] .note",
+      "fragment": "#student",
+      "script": "switchTo(0); go(2,0); eventInfo(1);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".note", ".foot"]
+    },
+    {
+      "id": "22-sheet-pixel-sso",
+      "phase": "02",
+      "appRoute": "/app/home",
+      "appClick": "#main .hero",
+      "appWait": "dialog[open] .hero",
+      "fragment": "#pixel",
+      "script": "switchTo(0); go(0,0); pixel();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "dialog .hero", "dialog .primary"]
+    },
+    {
+      "id": "23-sheet-global-search",
+      "phase": "02",
+      "appRoute": "/app/home#search",
+      "appInput": { "selector": "#query", "value": "ห้อง" },
+      "appWait": "#results .linkrow",
+      "fragment": "#student",
+      "script": "switchTo(0); go(0,0); showSearch(); document.getElementById('query').value='ห้อง'; findItems();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "#query", "#results .linkrow"]
+    },
+    {
+      "id": "24-sheet-notifications",
+      "phase": "05",
+      "appRoute": "/app/notifications",
+      "appWait": "dialog[open] .linkrow",
+      "fragment": "#alerts",
+      "script": "switchTo(0); go(0,0); notifs(0);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "dialog .tabs", "dialog .linkrow"]
+    },
+    {
+      "id": "25-sheet-notification-settings",
+      "phase": "05",
+      "appRoute": "/app/settings",
+      "appWait": "dialog[open] .switchline",
+      "fragment": "#settings",
+      "script": "switchTo(0); go(0,0); settings();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".switchline", ".note"]
+    },
+    {
+      "id": "26-sheet-account-profile",
+      "phase": "07",
+      "appRoute": "/app/profile",
+      "appWait": "dialog[open] #nickname",
+      "fragment": "#mine",
+      "script": "switchTo(0); go(3,0); account();",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "#nickname", "dialog .linkrow"]
+    },
+    {
+      "id": "27-work-room-queue",
+      "phase": "04",
+      "appRoute": "/app/issues/received",
+      "appWait": "#queueRows .tr:not(.hd)",
+      "fragment": "#room",
+      "script": "switchTo(1);",
+      "viewports": ["mobile", "desktop", "smallMobile", "tablet", "shortDesktop"],
+      "fullPage": true,
+      "measure": [".work .frame.body", ".staffMobile", ".metricrow", ".metric", ".queueTools", ".tr"]
+    },
+    {
+      "id": "28-work-deputy-queue",
+      "phase": "04",
+      "appRoute": "/app/issues/received?fixture=deputy",
+      "appWait": "#queueRows .tr:not(.hd)",
+      "fragment": "#deputy",
+      "script": "switchTo(2);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".metricrow", ".tr"]
+    },
+    {
+      "id": "29-work-grade-queue",
+      "phase": "04",
+      "appRoute": "/app/issues/received?fixture=grade",
+      "appWait": "#queueRows .tr:not(.hd)",
+      "fragment": "#grade",
+      "script": "switchTo(3);",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".metricrow", ".tr"]
+    },
+    {
+      "id": "30-work-ticket-unassigned",
+      "phase": "04",
+      "appRoute": "/app/issues/109?from=received",
+      "appWait": "[data-testid=accept]",
+      "fragment": "#inbox",
+      "script": "switchTo(1); ticket(109);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".ticketTitle", "dialog .primary.wide", ".history"]
+    },
+    {
+      "id": "31-work-ticket-receive-countdown",
+      "phase": "04",
+      "appRoute": "/app/issues/109?from=received",
+      "appClicks": ["[data-testid=accept]"],
+      "appWait": "#days",
+      "fragment": "#inbox",
+      "script": "switchTo(1); take(109);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "#days", ".foot"]
+    },
+    {
+      "id": "32-work-ticket-in-progress-steps",
+      "phase": "04",
+      "appRoute": "/app/issues/103?from=received",
+      "appWait": "#stepText",
+      "fragment": "#room",
+      "script": "switchTo(1); ticket(103);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".stafflinks", ".opscard", ".step"]
+    },
+    {
+      "id": "33-work-council-publication-review",
+      "phase": "04",
+      "appRoute": "/app/issues/106?from=received&fixture=president",
+      "appClicks": ["[data-testid=approve]"],
+      "appWait": "#choices",
+      "appInput": { "selector": "#choices", "value": "เห็นด้วย\nควรปรับปรุง" },
+      "fragment": "#president",
+      "script": "switchTo(5); work('queue'); receiveIssue_sim = (() => { let c=get(106); c.owner=5; c.days=3; c.status='in_progress'; })(); publication(106);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "#publicTitle", "#publicText", "#choices", ".foot"]
+    },
+    {
+      "id": "34-work-council-announcements",
+      "phase": "05",
+      "appRoute": "/app/announcements",
+      "appWait": "#main .stafflinks",
+      "fragment": "#announcements",
+      "script": "switchTo(4); work('ann');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".titlebar", ".tabs", "main .paper", ".stafflinks"]
+    },
+    {
+      "id": "35-work-teacher-moderation",
+      "phase": "06",
+      "appRoute": "/app/boards/reports",
+      "appWait": "#main .paper .tag.pink",
+      "fragment": "#moderation",
+      "script": "switchTo(6); work('mod');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".titlebar", ".tabs", "main .paper", ".tag.pink"]
+    },
+    {
+      "id": "36-work-president-dashboard",
+      "phase": "06",
+      "appRoute": "/app/dashboard",
+      "appWait": "#main .statsgrid .barline",
+      "fragment": "#president",
+      "script": "switchTo(5); work('dash');",
+      "viewports": ["mobile", "desktop"],
+      "fullPage": true,
+      "measure": [".metricrow", ".statsgrid", ".barline", "main .linkrow"]
+    },
+    {
+      "id": "37-work-teacher-dashboard",
+      "phase": "06",
+      "appRoute": "/app/dashboard?fixture=teacher",
+      "appWait": "#main .statsgrid",
+      "fragment": "#teacher",
+      "script": "switchTo(6); work('dash');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".metricrow", ".statsgrid"]
+    },
+    {
+      "id": "38-work-events-admin",
+      "phase": "05",
+      "appRoute": "/app/events/manage",
+      "appWait": "#main .stafflinks",
+      "fragment": "#events",
+      "script": "switchTo(5); work('event');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".titlebar", ".tabs", "main .paper", ".stafflinks"]
+    },
+    {
+      "id": "39-work-events-checkin-sheet",
+      "phase": "05",
+      "appRoute": "/app/events/1/registrations",
+      "appWait": "dialog[open] .switchline",
+      "fragment": "#events",
+      "script": "switchTo(5); work('event'); attendees(1);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", ".switchline"]
+    },
+    {
+      "id": "40-work-admin-people",
+      "phase": "06",
+      "appRoute": "/app/students",
+      "appWait": "#memberList .linkrow",
+      "fragment": "#admin",
+      "script": "switchTo(7); work('people');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".titlebar", ".tabs", "#memberList .linkrow"]
+    },
+    {
+      "id": "41-work-admin-year",
+      "phase": "06",
+      "appRoute": "/app/settings/years",
+      "appWait": ".year-current .linkrow",
+      "fragment": "#year",
+      "script": "switchTo(7); work('year');",
+      "viewports": ["mobile", "desktop"],
+      "fullPage": true,
+      "measure": ["main .paper", ".line.row"]
+    },
+    {
+      "id": "42-work-admin-year-reconcile",
+      "phase": "06",
+      "appRoute": "/app/students/reconciliation",
+      "appWait": "dialog[open] #from-year:has(option)",
+      "appMeasure": { "#resolve0": "#from-year" },
+      "fragment": "#year",
+      "script": "switchTo(7); work('year'); yearStep(2);",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["dialog[open]", "#resolve0", ".foot"]
+    },
+    {
+      "id": "43-work-admin-audit",
+      "phase": "06",
+      "appRoute": "/app/audit-logs",
+      "appWait": "main button.line.row",
+      "fragment": "#admin",
+      "script": "switchTo(7); work('audit');",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["main .paper", ".line.row"]
+    },
+    {
+      "id": "44-work-admin-quiet-hours",
+      "phase": "05",
+      "appRoute": "/app/settings#quiet-hours",
+      "appWait": ".paper.narrow #qFrom",
+      "fragment": "#admin",
+      "script": "switchTo(7); work('prefs');",
+      "viewports": ["mobile", "desktop"],
+      "measure": [".paper.narrow", ".switchline", "#qFrom", "#qTo"]
+    },
+    {
+      "id": "45-work-playbooks-catalog",
+      "phase": "07",
+      "appRoute": "/app/playbooks",
+      "appWait": "main .linkrow",
+      "fragment": "#room",
+      "script": "switchTo(1); work('help');",
+      "viewports": ["mobile", "desktop"],
+      "measure": ["main .paper", "main .linkrow"]
+    },
+    {
+      "id": "46-work-mobile-staff-menu",
+      "phase": "01",
+      "appRoute": "/app/dashboard#staff-menu",
+      "fragment": "#president",
+      "script": "switchTo(5); staffMenu();",
+      "viewports": ["mobile"],
+      "measure": ["dialog[open]", ".staffMenu button"]
+    }
+  ]
+}

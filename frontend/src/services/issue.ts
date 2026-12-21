@@ -153,6 +153,7 @@ export async function deleteComment(issueId: number, commentId: number): Promise
 /** เรื่องที่ยังเปิดอยู่แต่ผู้รับไม่มีแถว active ในปีที่ระบุ (ไม่ระบุ = ปีปัจจุบัน) */
 export async function listOrphanedAssignments(yearId?: number): Promise<OrphanedAssignments> {
   return (await api.get('/api/issues/orphaned-assignments', {
+    noCache: true,
     params: yearId ? { year_id: yearId } : undefined,
   })) as OrphanedAssignments
 }

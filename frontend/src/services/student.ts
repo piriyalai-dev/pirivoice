@@ -15,7 +15,7 @@ import type {
 // Student API
 
 export async function listRooms(): Promise<Room[]> {
-  return (await api.get('/api/rooms')) as Room[]
+  return (await api.get('/api/rooms',{noCache:true})) as Room[]
 }
 
 export async function listStudents(params?: {
@@ -30,7 +30,7 @@ export async function listStudents(params?: {
    */
   all_years?: boolean
 }): Promise<Student[]> {
-  return (await api.get('/api/students', { params })) as Student[]
+  return (await api.get('/api/students', { params, noCache: true })) as Student[]
 }
 
 // เพิ่มผู้ใช้งานแบบ Manual (หน้า User Management — "เพิ่มผู้ใช้งาน")
@@ -149,7 +149,7 @@ export async function bulkMoveStudents(payload: {
 
 /** ประวัติรายคน — แถวทุกปี (ห้อง/ตำแหน่ง/สถานะ) + การย้ายในปี */
 export async function getStudentHistory(studentRowId: number): Promise<StudentHistory> {
-  return (await api.get(`/api/students/${studentRowId}/history`)) as StudentHistory
+  return (await api.get(`/api/students/${studentRowId}/history`, { noCache: true })) as StudentHistory
 }
 
 /**

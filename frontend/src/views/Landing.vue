@@ -10,7 +10,7 @@
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import api from '@/services/api';
-import StagingBanner from '@/components/StagingBanner.vue';
+import '@/assets/landing.css';
 
 // ⚠️ แถบเตือน Staging — แสดงเฉพาะหน้าแรก + Login (ไม่ทั่วทั้งระบบ)
 const isStaging = import.meta.env.VITE_APP_ENV === 'staging';
@@ -352,7 +352,12 @@ watch([ledgerStats, isLoadingStats], () => {
       class="fixed left-0 right-0 top-0 z-50 transition-all duration-400"
       :class="isScrolled ? 'border-b border-stone-200 bg-white' : 'border-transparent bg-transparent'"
     >
-      <StagingBanner />
+      <div
+        v-if="isStaging"
+        class="w-full bg-amber-400 px-4 py-2 text-center text-sm font-bold text-stone-900"
+      >
+        ⚠️ นี่คือระบบทดสอบ (Staging) — ข้อมูลที่นี่ไม่ใช่ข้อมูลจริง
+      </div>
       <nav class="mx-auto flex h-[76px] max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8">
         
         <!-- Brand (Fix Logos rendering smoothly) -->
