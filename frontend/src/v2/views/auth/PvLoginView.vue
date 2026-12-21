@@ -148,6 +148,20 @@ async function handleLogin() {
 </template>
 
 <style scoped>
+.brandmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--pv-ink);
+  text-decoration: none;
+}
+.brandmark :deep(svg) {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
 .pv-auth-page {
   min-height: 100vh;
   display: flex;

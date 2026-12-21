@@ -503,6 +503,21 @@ async function sharePost(post: FixtureFeedPost) {
   />
 
   <button
+    v-else-if="!isLoading && !hasError && !isFixtureMode"
+    type="button"
+    class="linkrow paper announce"
+    style="padding: 15px"
+    @click="openPixel"
+  >
+    <span class="badge"><PvIcon name="grid" /></span>
+    <span class="grow">
+      <b>เข้าสู่ระบบแปรอักษร (Pixel Stand) ผ่าน SSO</b>
+      <small>ระบบแยกของโรงเรียน · กดเพื่อเชื่อมต่อและเช็กสิทธิ์การใช้งาน</small>
+    </span>
+    <PvIcon name="out" />
+  </button>
+
+  <button
     v-else-if="!isLoading && !hasError && topNormalAnnouncement"
     type="button"
     class="linkrow paper announce"
@@ -534,20 +549,6 @@ async function sharePost(post: FixtureFeedPost) {
 
   <!-- แท็บประกาศ -->
   <template v-else-if="activeTab === 2">
-    <button
-      v-if="!isFixtureMode"
-      type="button"
-      class="linkrow paper announce"
-      style="padding: 15px"
-      @click="openPixel"
-    >
-      <span class="badge"><PvIcon name="grid" /></span>
-      <span class="grow">
-        <b>เข้าสู่ระบบแปรอักษร (Pixel Stand) ผ่าน SSO</b>
-        <small>ระบบแยกของโรงเรียน · กดเพื่อเชื่อมต่อและเช็กสิทธิ์การใช้งาน</small>
-      </span>
-      <PvIcon name="out" />
-    </button>
     <template v-if="announcementsList.length > 0">
       <button
         v-for="ann in visibleAnnouncements"
@@ -569,7 +570,7 @@ async function sharePost(post: FixtureFeedPost) {
         <PvIcon name="chev" />
       </button>
     </template>
-    <PvEmpty v-else-if="isFixtureMode" message="ไม่มีประกาศที่ใช้งานอยู่" />
+    <PvEmpty v-else message="ไม่มีประกาศที่ใช้งานอยู่" />
   </template>
 
   <!-- แท็บสำหรับฉัน / ล่าสุด / โหวต -->

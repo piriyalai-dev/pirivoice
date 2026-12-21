@@ -432,6 +432,8 @@ describe('Phase 07 — Public, Auth, Profile, More, Playbooks & PWA', () => {
     const wrapper = mount(PvInstallBanner, { global: { plugins: [router] } })
     await flushPromises()
     expect(wrapper.text()).toContain('ติดตั้ง PIRIvoice')
+    expect(wrapper.find('svg').attributes('width')).toBe('28')
+    expect(wrapper.find('svg').attributes('height')).toBe('28')
 
     await router.push('/app/profile/edit')
     await flushPromises()

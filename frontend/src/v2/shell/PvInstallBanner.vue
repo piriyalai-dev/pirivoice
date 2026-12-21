@@ -42,7 +42,7 @@ async function onInstall() {
 <template>
   <div v-if="canShow && showUpdateBanner" class="pv-pwa-anchor" role="status">
     <div class="paper pv-pwa-card">
-      <PvIcon name="logo" />
+      <PvIcon name="logo" icon-class="pv-pwa-logo" />
       <div class="grow">
         <b>มีเวอร์ชันใหม่ของ PIRIvoice</b>
         <small class="muted">อัปเดตเมื่อพร้อม — ระบบจะโหลดหน้าใหม่ให้</small>
@@ -58,7 +58,7 @@ async function onInstall() {
     aria-label="ติดตั้งแอป"
   >
     <div class="paper pv-pwa-card">
-      <PvIcon name="logo" />
+      <PvIcon name="logo" icon-class="pv-pwa-logo" />
       <div class="grow">
         <b>ติดตั้ง PIRIvoice</b>
         <small class="muted">เพิ่มลงหน้าจอ เปิดได้เร็วเหมือนแอพ</small>
@@ -77,7 +77,7 @@ async function onInstall() {
     aria-label="วิธีติดตั้งแอปบน iOS"
   >
     <div class="paper pv-pwa-card">
-      <PvIcon name="logo" />
+      <PvIcon name="logo" icon-class="pv-pwa-logo" />
       <div class="grow">
         <b>ติดตั้ง PIRIvoice</b>
         <small class="muted">แตะปุ่มแชร์ที่แถบล่างจอ แล้วเลือก “เพิ่มไปที่หน้าจอ”</small>
@@ -107,6 +107,17 @@ async function onInstall() {
   gap: 10px;
   padding: 12px 14px;
   box-shadow: 0 10px 26px rgba(29, 33, 48, 0.12);
+}
+.pv-pwa-card .grow {
+  min-width: 0;
+}
+.pv-pwa-card :deep(.pv-pwa-logo) {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.pv-pwa-card button {
+  flex: none;
 }
 .pv-pwa-card b,
 .pv-pwa-card small {

@@ -84,6 +84,8 @@ defineProps<{
 <template>
   <svg
     v-if="name === 'logo'"
+    width="28"
+    height="28"
     viewBox="0 0 40 40"
     aria-hidden="true"
     :class="iconClass"
