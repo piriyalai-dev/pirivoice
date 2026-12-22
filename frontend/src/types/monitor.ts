@@ -41,10 +41,18 @@ export interface MonitorNetEntry {
 
 export interface MonitorTcpStates {
   established?: number
-  close_wait?: number
+  syn_sent?: number
+  syn_recv?: number
+  fin_wait1?: number
+  fin_wait2?: number
   time_wait?: number
+  close?: number
+  close_wait?: number
+  last_ack?: number
   listen?: number
+  closing?: number
   total?: number
+  [key: string]: number | undefined
 }
 
 export interface MonitorHost {
@@ -241,7 +249,26 @@ export interface MonitorHostInfo {
   updated_at: string | null
 }
 
-export type MonitorTabKey = 'host' | 'docker' | 'apm' | 'db' | 'jobs'
+export type MonitorTabKey = 'overview' | 'host' | 'docker' | 'apm' | 'db' | 'jobs' | 'logs'
+
+export type MonitorEnvironmentKey = 'production' | 'staging' | 'unknown'
+
+export interface MonitorEnvironmentInfo {
+  key: MonitorEnvironmentKey
+  label: string
+}
+
+export interface MonitorTabSpec {
+  key: string
+  label: string
+  mobileLabel?: string
+  badgeCount?: number
+  badgeTone?: 'warn' | 'bad' | 'blue' | 'mint'
+}
+
+export interface MonitorTabExtension extends MonitorTabSpec {
+  enabled: boolean
+}
 
 // ============================================================
 // 🆕 Phase 3–4 — APM / DB / diagnostics / backup / probes / traffic

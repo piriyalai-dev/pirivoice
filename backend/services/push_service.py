@@ -881,10 +881,12 @@ async def process_pending(pool, *, sender=None) -> Dict[str, int]:
 
     done_ids: List[int] = []
     retry_ids: List[int] = []
+    accepted_job = None
     for oid, classes in per_outbox.items():
         if "ok" in classes:
             # นโยบาย "สำเร็จอย่างน้อย 1 เครื่อง = จบ" (ดู docstring)
             done_ids.append(oid)
+            accepted_job = oid if accepted_job is None else accepted_job
             stats["sent"] += 1
         elif all(c == "gone" for c in classes):
             # ทุกอุปกรณ์ตายแล้ว — ไม่มีอะไรให้ retry
@@ -910,6 +912,10 @@ async def process_pending(pool, *, sender=None) -> Dict[str, int]:
     )
 
     await _finish(pool, done_ids)
+    if accepted_job is not None and settings.LIVE_LOGS_ENABLED:
+        from services.live_log_service import record_push_acceptance
+
+        await record_push_acceptance(pool, accepted_job)
     if retry_ids:
         rescheduled, exhausted = await _retry_later(pool, retry_ids, error="send-failed")
         stats["retry"] = rescheduled

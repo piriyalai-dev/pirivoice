@@ -20,6 +20,7 @@ import type { UnreadCounts } from '@/types/notification'
 export interface SseFrame {
   event: string
   data: string
+  id?: string
 }
 
 export interface SseParser {
@@ -42,16 +43,19 @@ export interface SseParser {
  *   - `field: value` — ถ้ามี space หลัง `:` **ตัดออกหนึ่งตัว** (ไม่ใช่ trim ทั้งหมด)
  *   - `data` หลายบรรทัดใน frame เดียว → ต่อด้วย `\n`
  */
-export function createSseParser(): SseParser {
+export function createSseParser(maxPending = Infinity): SseParser {
   let buf = ''
   return {
     push(chunk: string): SseFrame[] {
       // รวม CRLF/CR เป็น LF ก่อน — ทำที่นี่ที่เดียว ทำให้ตรรกะข้างล่างคิดแค่ '\n'
-      buf += chunk.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+      buf = (buf + chunk).replace(/\r\n/g, '\n').replace(/\r(?!$)/g, '\n')
       const parts = buf.split('\n\n')
       // ⭐ ชิ้นสุดท้ายยังไม่จบ (ไม่ลงท้ายด้วยบรรทัดว่าง) → เก็บไว้รอ chunk ถัดไป
       //    `pop()` คืน `undefined` เมื่อ array ว่าง — กันด้วย `?? ''`
       buf = parts.pop() ?? ''
+      if (buf.length > maxPending || parts.some((part) => part.length > maxPending)) {
+        throw new Error('SSE frame exceeds configured limit')
+      }
       const frames: SseFrame[] = []
       for (const part of parts) {
         const frame = parseFrame(part)
@@ -67,6 +71,7 @@ export function createSseParser(): SseParser {
 
 function parseFrame(raw: string): SseFrame | null {
   let event = ''
+  let id: string | undefined
   const dataLines: string[] = []
   for (const line of raw.split('\n')) {
     // บรรทัดว่าง = ตัวคั่น (ไม่ควรเหลือมาถึงนี่) · `:` = comment (heartbeat `: ping`)
@@ -77,10 +82,11 @@ function parseFrame(raw: string): SseFrame | null {
     if (value.startsWith(' ')) value = value.slice(1)
     if (field === 'event') event = value
     else if (field === 'data') dataLines.push(value)
+    else if (field === 'id' && !value.includes('\0')) id = value
   }
   // ไม่มี `data` เลย = ไม่ใช่ event ที่เราสนใจ (เช่น heartbeat ที่เรียงบรรทัดผิด)
   if (dataLines.length === 0) return null
-  return { event, data: dataLines.join('\n') }
+  return { event, data: dataLines.join('\n'), ...(id === undefined ? {} : { id }) }
 }
 
 // ---------------- การเชื่อมต่อ ----------------

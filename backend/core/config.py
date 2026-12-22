@@ -1,5 +1,5 @@
 import os
-from typing import Optional
+from typing import Literal, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -13,6 +13,15 @@ class Settings(BaseSettings):
     API_KEY: str
     SECRET_KEY: str
     SUPER_ADMIN_ID: int = 0
+
+    # Ops Live Logs require an explicit environment because each DB is one scope.
+    LIVE_LOGS_ENABLED: bool = False
+    LIVE_LOGS_ENVIRONMENT: Literal["production", "staging", "development"] | None = None
+
+    LIVE_LOGS_PIXEL_ORIGIN: str = ""
+    LIVE_LOGS_PIXEL_DELEGATION_SECRET: str = ""
+    LIVE_LOGS_PIXEL_VIEWERS: set[int] = set()
+    LIVE_LOGS_PLATFORM_VIEWERS: set[int] = set()
 
     # JWT Settings
     JWT_SECRET: str

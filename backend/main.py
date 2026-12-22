@@ -37,7 +37,8 @@ from routers import version_router
 from routers import sso_router
 from routers import internal_roster_router
 from routers import special_account_router
-from routers import monitor_router
+from routers import live_logs_router, monitor_router
+from services.live_log_service import LiveLogTransport
 
 logging.basicConfig(
     level=logging.INFO,
@@ -87,7 +88,19 @@ async def lifespan(app: FastAPI):
         logger.error(f"❌ Failed to connect to Database: {e}")
         raise e
 
-    yield
+    live_transport = None
+    if settings.LIVE_LOGS_ENABLED and settings.LIVE_LOGS_ENVIRONMENT:
+        live_transport = LiveLogTransport(settings.DATABASE_URL, settings.LIVE_LOGS_ENVIRONMENT)
+        await live_transport.start()
+        app.state.live_log_transport = live_transport
+
+    try:
+        yield
+    finally:
+        if live_transport is not None:
+            app.state.live_log_transport = None
+            live_transport.pool.terminate()
+            await live_transport.pixel_client.aclose()
 
     logger.info("🛑 Shutting down... Closing Database Pool.")
     alert_task = getattr(app.state, "alert_task", None)
@@ -125,7 +138,7 @@ app.add_middleware(
         # 🔁 โดเมนเก่าช่วงเปลี่ยนผ่าน (ยังไม่ย้าย DNS) — เก็บไว้กัน CORS พัง อย่าลบจนกว่าจะย้ายเสร็จ
         "https://prsc-test.singto1597.xyz",
         "https://prsc-test.pirivoice.com",
-    ],
+    ] + ([settings.WEB_ORIGIN] if settings.WEB_ORIGIN else []),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -167,6 +180,7 @@ async def audit_context_middleware(request: Request, call_next):
     (contextvar; ล้างหลัง request จบกัน leak ข้าม request)
     """
     trace_id = str(uuid.uuid4())
+    request.state.audit_trace_id = trace_id
     set_audit_context(
         ip_address=_client_ip(request),
         user_agent=request.headers.get("user-agent"),
@@ -186,7 +200,7 @@ async def audit_context_middleware(request: Request, call_next):
 async def apm_telemetry_middleware(request: Request, call_next):
     """📈 วัดทุก /api/* (ยกเว้น /api/monitor/* เอง) → APM aggregator (best-effort)"""
     path = request.url.path
-    if not path.startswith("/api") or path.startswith("/api/monitor"):
+    if not path.startswith("/api") or path.startswith(("/api/monitor", "/api/ops/logs")):
         return await call_next(request)
     tel = telemetry.start_request()
     started = time.perf_counter()
@@ -238,6 +252,7 @@ app.include_router(internal_roster_router.router, prefix="/api")
 app.include_router(special_account_router.router, prefix="/api")
 # 🖥️ สถานะเซิร์ฟเวอร์ (admin-only) — /api/monitor/* ข้อมูลจาก collector + monitor_* tables
 app.include_router(monitor_router.router, prefix="/api")
+app.include_router(live_logs_router.router, prefix="/api")
 
 
 @app.get("/health", tags=["Health"])

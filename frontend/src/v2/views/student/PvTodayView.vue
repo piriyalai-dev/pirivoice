@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { getHomeSummary } from '@/services/home'
+import { reportAnnouncementRender } from '@/services/liveLogs'
 import { getBoardShareUrl, listBoards, shareBoard, toggleBoardReaction } from '@/services/board'
 import { createBookmark, deleteBookmark } from '@/services/bookmark'
 import { BOARD_TYPE_LABELS, boardAuthorFallback, type BoardSummary } from '@/types/board'
@@ -281,6 +282,16 @@ const pixelHero = computed(() =>
     ? FIXTURE_PIXEL_HERO
     : null,
 )
+
+if (import.meta.env.VITE_SYSTEM_LIVE_LOGS === 'true' && !isFixtureMode) {
+  watch(
+    () => activeTab.value === 2 && !isLoading.value && !hasError.value && visibleAnnouncements.value.length > 0,
+    (rendered) => {
+      if (rendered) reportAnnouncementRender(localStorage.getItem('access_token'))
+    },
+    { flush: 'post' },
+  )
+}
 
 const normalizedPosts = computed<FixtureFeedPost[]>(() => {
   if (import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode) {

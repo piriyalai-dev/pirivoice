@@ -464,6 +464,10 @@ async def init_db(pool: asyncpg.Pool):
                 );
                 """)
 
+                from core.live_log_schema import LIVE_LOG_SAMPLE_DDL
+
+                await conn.execute(LIVE_LOG_SAMPLE_DDL)
+
                 # --- 8. audit_logs (โครงสร้างเหมือนโปรเจคเก่า) ---
                 # 🔒 ทุกคอลัมน์ NOT NULL + DEFAULT — audit log ต้อง "ครบทุกช่อง" ห้ามเว้นว่าง
                 #    - "-" = ไม่ทราบค่า/ไม่มีค่า (ดู UNKNOWN ใน core/logger.py)
