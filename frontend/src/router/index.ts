@@ -1,3 +1,4 @@
+import { reportPageVisit } from '@/services/opsActivity'
 import { createRouter, createWebHistory } from 'vue-router'
 import { REDIRECT_QUERY } from '@/router/redirect'
 import { useAuthStore } from '@/stores/auth'
@@ -673,6 +674,12 @@ router.beforeEach(async (to) => {
     document.documentElement.dataset.ui = to.name === 'landing' ? 'landing' : 'v2'
   }
   return true
+})
+
+router.afterEach((to, from, failure) => {
+  if (!failure && typeof to.name === 'string' && (!from.name || to.path !== from.path)) {
+    reportPageVisit(to.name, useAuthStore().accessToken)
+  }
 })
 
 export default router

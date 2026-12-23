@@ -246,3 +246,63 @@ async def test_slow_send_times_out_and_releases_stream(monkeypatch):
     with pytest.raises((TimeoutError, ExceptionGroup)):
         await response({"type": "http", "asgi": {"spec_version": "2.3"}}, receive, send)
     assert closed == released == [True]
+
+
+@pytest.mark.asyncio
+async def test_activity_and_pixel_arrive_in_existing_stream(db_pool, test_db_url, monkeypatch):
+    import httpx
+    from main import app
+
+    monkeypatch.setattr(settings, "LIVE_LOGS_ENABLED", True)
+    monkeypatch.setattr(settings, "LIVE_LOGS_ENVIRONMENT", "development")
+    monkeypatch.setattr(settings, "OPS_ACTIVITY_CAPTURE_ENABLED", True)
+    monkeypatch.setattr(live_logs_router, "POLL_SECONDS", 0.02)
+    room = "ม.4/1"
+    await db_pool.execute("INSERT INTO rooms (room_code,room_name,level) VALUES($1,$2,'ม.4')", room, room)
+    viewer = await register(db_pool, "admin", room)
+    token = auth_service.create_access_token(viewer)
+    monkeypatch.setattr(settings, "LIVE_LOGS_PIXEL_LINKED_AUDIT_VIEWERS", True)
+    monkeypatch.setattr(settings, "LIVE_LOGS_PIXEL_ORIGIN", "http://localhost")
+    monkeypatch.setattr(settings, "LIVE_LOGS_PIXEL_DELEGATION_SECRET", "synthetic-test-delegation")
+    now = datetime.now(timezone.utc)
+    pixel_event = uuid4()
+    requested = False
+
+    def pixel(request):
+        nonlocal requested
+        assert request.url.path == "/api/v1/internal/ops/logs"
+        assert request.url.params["activity"] == "true"
+        assert request.headers["Authorization"].startswith("Bearer ")
+        requested = True
+        return httpx.Response(200, json={
+            "items": [{
+                "event_id": str(pixel_event), "occurred_at": now.isoformat(),
+                "ingested_at": now.isoformat(), "environment": "development",
+                "code": "pixel.activity.api", "activity_text": "คนทดสอบ บันทึกผลเช็กชื่อตามห้อง",
+            }],
+            "checkpoint": now.isoformat(), "gap": False,
+        })
+
+    transport = LiveLogTransport(test_db_url, "development")
+    await transport.pixel_client.aclose()
+    transport.pixel_client = httpx.AsyncClient(transport=httpx.MockTransport(pixel))
+    await transport.start()
+    monkeypatch.setattr(app.state, "live_log_transport", transport, raising=False)
+    local_event = uuid4()
+    try:
+        async def open_page():
+            await db_pool.execute(
+                "INSERT INTO ops_activity_events(event_id,occurred_at,actor_id,kind,action_key) "
+                "VALUES ($1,clock_timestamp(),$2,'page','home')", local_event, viewer,
+            )
+
+        status, body = await read_sse(token, on_first=open_page, chunks=3)
+        assert status == 200 and requested
+        items = events_in(body)
+        assert [x["message"] for x in items if x["event_id"] == str(local_event)] == ["admin ทดสอบ เปิดหน้าแรก"]
+        assert [x["message"] for x in items if x["event_id"] == str(pixel_event)] == [
+            "คนทดสอบ บันทึกผลเช็กชื่อตามห้อง",
+        ]
+    finally:
+        await transport.pool.close()
+        await transport.pixel_client.aclose()

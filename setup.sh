@@ -196,7 +196,7 @@ else
     docker build \
         --build-arg VITE_API_BASE_URL="${VITE_API_BASE_URL}" \
         --build-arg VITE_SYSTEM_LIVE_LOGS="${VITE_SYSTEM_LIVE_LOGS:-false}" \
-        --build-arg VITE_APP_ENV="${VITE_APP_ENV:-production}" \
+        --build-arg VITE_OPS_ACTIVITY_HISTORY="${VITE_OPS_ACTIVITY_HISTORY:-false}" --build-arg VITE_APP_ENV="${VITE_APP_ENV:-production}" \
         --build-arg VITE_PIXEL_ORIGIN="${VITE_PIXEL_ORIGIN:-https://pixel.pirivoice.com}" \
         -t "${FRONTEND_IMG}:${IMAGE_TAG}" ./frontend
     green "   ✔ Build เสร็จทั้ง 2 image"

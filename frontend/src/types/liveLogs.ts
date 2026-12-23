@@ -29,4 +29,4 @@ export interface LiveEvent {
 }
 
 export type LiveConnection = 'connecting' | 'open' | 'reconnecting' | 'denied' | 'unavailable'
-export type SourceState = 'ready' | 'unavailable'
+export type SourceState = 'ready' | 'unavailable' | 'not_connected'

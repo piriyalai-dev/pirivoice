@@ -63,6 +63,7 @@ async def get_current_user(
             user_id = payload.get("user_id")
             if user_id is None:
                 raise HTTPException(status_code=401, detail="Invalid token: Missing user_id")
+            request.state.ops_actor_id = int(user_id)
             return {"user_id": int(user_id), "is_system": False}
         except JWTError:
             raise HTTPException(status_code=401, detail="Invalid or expired token")

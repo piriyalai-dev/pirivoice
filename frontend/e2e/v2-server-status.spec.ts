@@ -839,6 +839,12 @@ test('Live Logs displays SSE, clears on denial and leaves all status tabs usable
     job_id: null,
     duration_ms: 17,
   }
+  const activity = [
+    { ...event, event_id: '9bea7cd4-27ce-4e2c-90f5-18610392d310', source: 'frontend',
+      outcome: 'reported', code: 'pirivoice.activity.page', message: 'คนทดสอบ เปิดหน้าแรก' },
+    { ...event, event_id: '5ccf364a-1f40-4d37-8a3d-4d35b0d1e384', app: 'pixel', source: 'api',
+      code: 'pixel.activity.api', message: 'คนทดสอบ บันทึกผลเช็กชื่อตามห้อง' },
+  ]
   await page.route('**/api/ops/logs/stream', (route) => {
     if (!permit) return route.fulfill({ status: 403, json: { detail: 'Live Logs denied' } })
     expect(route.request().headers().authorization).toBe('Bearer mock-token-admin')
@@ -846,7 +852,12 @@ test('Live Logs displays SSE, clears on denial and leaves all status tabs usable
     return route.fulfill({
       status: 200,
       contentType: 'text/event-stream',
-      body: `event: source_status\ndata: {"sources":{"audit":"ready"}}\n\nevent: gap\ndata: {}\n\nevent: log\ndata: ${JSON.stringify(event)}\n\nevent: heartbeat\ndata: {}\n\n`,
+      body: [
+        'event: source_status\ndata: {"sources":{"audit":"ready","pixel":"ready"}}\n\n',
+        'event: gap\ndata: {}\n\n',
+        ...[event, ...activity].map((item) => `event: log\ndata: ${JSON.stringify(item)}\n\n`),
+        'event: heartbeat\ndata: {}\n\n',
+      ].join(''),
     })
   })
   await page.setViewportSize({ width: 360, height: 780 })
@@ -855,6 +866,16 @@ test('Live Logs displays SSE, clears on denial and leaves all status tabs usable
   await expect(page.getByText('มีข้อมูลขาด 1 ช่วง')).toBeVisible()
   const row = page.getByRole('button', { name: /รับเรื่องแจ้งปัญหาแล้ว/ })
   await expect(row).toHaveCount(1)
+  const piriActivity = page.getByRole('button', { name: /PIRIvoice.*คนทดสอบ เปิดหน้าแรก/ })
+  const pixelActivity = page.getByRole('button', { name: /Pixel Stand.*คนทดสอบ บันทึกผลเช็กชื่อตามห้อง/ })
+  await expect(piriActivity).toBeVisible()
+  await expect(pixelActivity).toBeVisible()
+  const logConsole = page.getByRole('region', { name: 'Live Logs' })
+  await logConsole.getByRole('combobox', { name: 'ระบบ', exact: true }).selectOption('pixel')
+  await expect(piriActivity).toHaveCount(0)
+  await expect(pixelActivity).toBeVisible()
+  await logConsole.getByRole('button', { name: 'ดูทุกเหตุการณ์' }).click()
+  await expect(piriActivity).toBeVisible()
   await row.click()
   await page.getByRole('button', { name: /ตามคำขอ/ }).click()
   await expect(page.getByRole('button', { name: /กลับรายการ/ })).toBeVisible()

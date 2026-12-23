@@ -131,6 +131,7 @@ async def get_board_detail(
 #    `get_current_user` คืน `{"user_id": None}` เมื่อเรียกด้วย `X-API-Key` (system RPC)
 @router.post("/suggestions", response_model=SuggestionCreatedOut, status_code=201)
 async def create_suggestion(
+    request: Request,
     req: SuggestionCreateRequest,
     user_ctx: dict = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool),
@@ -140,6 +141,7 @@ async def create_suggestion(
     - **ไม่แจ้งเตือนใคร** โดยเจตนา (ผู้ใช้เลือก "ไม่แจ้งใครเลย") — กัน push storm
     - **ไม่ต้องมี issue ต้นทาง** และไม่ต้องรออนุมัติ — ต่างจาก `talk`/`vote`
     """
+    request.state.ops_hide_actor = req.is_anonymous
     uid = _ensure_user(user_ctx)
     # `.strip()` ที่ชั้น router: `min_length` ของ pydantic นับ " " เป็น 1 ตัวอักษร ⇒
     # `"   "` ผ่าน validation ได้แต่กลายเป็นหัวข้อว่างในบอร์ด (strip ก่อนตรวจจะต้องทำใน

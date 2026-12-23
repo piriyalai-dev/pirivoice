@@ -17,6 +17,7 @@ from core.config import settings
 from core.request_context import get_audit_context
 from models.live_log_schemas import Code, LiveEvent
 from services.live_log_platform import read_platform
+from services.ops_activity import read_live_activity
 
 POLL_SECONDS = 5
 QUERY_TIMEOUT = 2
@@ -104,7 +105,8 @@ class LiveLogTransport:
             cursor = parse_cursor(previous, self.environment, kinds)
             stale = previous is not None and (cursor is None or not now - RETENTION <= cursor <= now)
             start = now - RETENTION if cursor is None or stale else max(now - RETENTION, cursor - OVERLAP)
-            events, sources, dropped = await read_projection(conn, start, now, self.environment, kinds)
+            activity_start = max(now - RETENTION, cursor - timedelta(seconds=2)) if cursor and not stale else start
+            events, sources, dropped = await read_projection(conn, start, now, self.environment, kinds, activity_start)
         return kinds, events, sources, dropped, stale, format_cursor(now, self.environment, kinds)
 
 
@@ -136,7 +138,7 @@ def safe_uuid(value) -> UUID | None:
         return None
 
 
-async def read_projection(conn, start, now, environment, kinds) -> tuple[list[LiveEvent], dict, int]:
+async def read_projection(conn, start, now, environment, kinds, activity_start=None) -> tuple[list[LiveEvent], dict, int]:
     # Read committed rows using the existing (created_at, id) index and a short overlap.
     # Filter outcomes before LIMIT so unrecognized actions cannot displace visible data.
     sources = {}
@@ -197,6 +199,13 @@ async def read_projection(conn, start, now, environment, kinds) -> tuple[list[Li
             actor_role=None if browser else "worker",
         ))
     visible = [event for event in events if event.visible_to("pirivoice", environment, kinds)]
+    if "activity" in kinds and settings.OPS_ACTIVITY_CAPTURE_ENABLED:
+        try:
+            activity = await read_live_activity(conn, activity_start or start, now, environment, LIMIT + 1)
+            visible.extend(LiveEvent.model_validate(item) for item in activity)
+            sources["api"] = "ready"
+        except (asyncpg.PostgresError, asyncpg.InterfaceError):
+            sources["api"] = "unavailable"
     if "platform" in kinds:
         infrastructure, coverage = await read_platform(conn, start, now, environment, LIMIT)
         visible.extend(infrastructure)

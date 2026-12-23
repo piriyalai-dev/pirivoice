@@ -9,6 +9,8 @@ import uuid
 
 from core.config import settings
 from core.init_db import init_db
+from routers import ops_activity_router
+from services.ops_activity import ActivityWriter, capture_request
 from core.request_context import set_audit_context, clear_audit_context
 from core import telemetry
 # 📡 hub ระดับโมดูล — import ที่นี่ (ไม่ใช่ใน lifespan) เพื่อให้ฝั่ง shutdown
@@ -88,6 +90,10 @@ async def lifespan(app: FastAPI):
         logger.error(f"❌ Failed to connect to Database: {e}")
         raise e
 
+    activity = ActivityWriter(settings.DATABASE_URL, settings.OPS_ACTIVITY_CAPTURE_ENABLED)
+    await activity.start()
+    app.state.ops_activity = activity
+
     live_transport = None
     if settings.LIVE_LOGS_ENABLED and settings.LIVE_LOGS_ENVIRONMENT:
         live_transport = LiveLogTransport(settings.DATABASE_URL, settings.LIVE_LOGS_ENVIRONMENT)
@@ -97,6 +103,7 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        await activity.stop()
         if live_transport is not None:
             app.state.live_log_transport = None
             live_transport.pool.terminate()
@@ -187,9 +194,12 @@ async def audit_context_middleware(request: Request, call_next):
         trace_id=trace_id,
         endpoint=f"{request.method} {request.url.path}",
     )
+    response_status = 500
     try:
         response = await call_next(request)
+        response_status = response.status_code
     finally:
+        capture_request(request, response_status)
         clear_audit_context()
     # ส่ง trace_id กลับไปด้วย — ผู้ใช้แจ้งปัญหาแล้วเทียบกับ audit_logs ได้ตรงแถว
     response.headers["X-Trace-Id"] = trace_id
@@ -223,6 +233,7 @@ async def apm_telemetry_middleware(request: Request, call_next):
 
 
 app.include_router(auth_router.router, prefix="/api")
+app.include_router(ops_activity_router.router, prefix="/api")
 app.include_router(issue_router.router, prefix="/api")
 # 🖼️ เสิร์ฟไฟล์รูปด้วย signed URL — ไม่มี auth header (ดู routers/image_router.py)
 app.include_router(image_router.router, prefix="/api")
