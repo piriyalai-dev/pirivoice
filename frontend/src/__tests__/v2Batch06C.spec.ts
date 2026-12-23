@@ -483,7 +483,7 @@ it('switches monitor tabs via route query and toggles polling pause/resume', asy
     )
     await w
       .findAll('button')
-      .find((b) => b.text().trim() === 'APM')!
+      .find((b) => b.text().trim() === 'API')!
       .trigger('click')
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/api/monitor/apm', expect.anything())

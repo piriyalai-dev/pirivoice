@@ -31,7 +31,7 @@ export function buildMonitorTabs(options: BuildTabsOptions = {}): MonitorTabSpec
     { key: 'overview', label: 'ภาพรวม' },
     { key: 'host', label: 'เครื่องเซิร์ฟเวอร์', mobileLabel: 'เครื่อง' },
     { key: 'docker', label: 'Docker' },
-    { key: 'apm', label: 'APM' },
+    { key: 'apm', label: 'API' },
     { key: 'db', label: 'ฐานข้อมูล' },
     {
       key: 'jobs',

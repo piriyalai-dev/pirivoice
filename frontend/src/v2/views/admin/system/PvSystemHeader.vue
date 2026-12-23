@@ -16,6 +16,7 @@ const props = defineProps<{
   isFetching: boolean
   isStale: boolean
   partialErrors: string[]
+  showControls?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -117,7 +118,7 @@ function onTabKeyDown(e: KeyboardEvent, index: number) {
       </button>
     </nav>
 
-    <div class="pv-mon-controls">
+    <div v-if="showControls !== false" class="pv-mon-controls">
       <label>
         ช่วงข้อมูล
         <select

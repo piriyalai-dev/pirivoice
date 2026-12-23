@@ -354,7 +354,8 @@ class Collector:
         cpu_times = procs.parse_cpu_times(procs.read_host(f"{HOST_PROC}/stat")) or {}
         self.host_info = {
             **osr,
-            "hostname": platform.node(),
+            # Docker info.Name คือชื่อเครื่องจริง ส่วน platform.node() ใน container เป็นรหัสคอนเทนเนอร์
+            "hostname": (info.get("Name") or platform.node()),
             "kernel": platform.release(),
             "arch": platform.machine(),
             "cpu_model": procs.parse_cpuinfo_model(cpuinfo),

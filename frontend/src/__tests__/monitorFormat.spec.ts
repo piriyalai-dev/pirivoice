@@ -116,6 +116,8 @@ describe('monitorFormat — timestamps, env, privacy & triage helpers', () => {
 
   it('ตรวจจับ environment และแปลง bits/s เป็น KiB/s อย่างถูกต้อง', () => {
     expect(detectMonitorEnvironment('staging.pirivoice.local').key).toBe('staging')
+    expect(detectMonitorEnvironment('prsc-test.pirivoice.com').key).toBe('staging')
+    expect(detectMonitorEnvironment('prsc-api-test.pirivoice.com').key).toBe('staging')
     expect(detectMonitorEnvironment('pirivoice.example.com').key).toBe('production')
     expect(detectMonitorEnvironment('').key).toBe('unknown')
     expect(bpsToKiBPerSec(8192)).toBe(1)

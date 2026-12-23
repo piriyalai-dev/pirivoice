@@ -117,27 +117,45 @@ export function windowLabelTh(w: MonitorWindow): string {
   return labels[w]
 }
 
+function hostLooksStaging(host: string): boolean {
+  if (!host) return false
+  if (
+    host.includes('staging') ||
+    host.includes('stg') ||
+    host.includes('dev') ||
+    host.includes('localhost') ||
+    host.includes('127.0.0.1')
+  ) {
+    return true
+  }
+  return host
+    .split(/[.:]/)
+    .some((label) => label === 'test' || label.endsWith('-test') || label.startsWith('test-'))
+}
+
 export function detectMonitorEnvironment(
   hostOrOrigin?: string | null,
   hostInfo?: Record<string, unknown> | null,
 ): MonitorEnvironmentInfo {
-  const hint =
+  const hint = (
     typeof hostInfo?.environment === 'string'
       ? hostInfo.environment
       : typeof hostInfo?.env === 'string'
         ? hostInfo.env
         : ''
-  const raw = `${hint} ${hostOrOrigin ?? ''}`.toLowerCase().trim()
-  if (!raw) return { key: 'unknown', label: 'ไม่ทราบสภาพแวดล้อม' }
-  if (
-    raw.includes('staging') ||
-    raw.includes('stg') ||
-    raw.includes('dev') ||
-    raw.includes('localhost')
-  ) {
-    return { key: 'staging', label: 'Staging' }
+  )
+    .toLowerCase()
+    .trim()
+  if (hint) {
+    if (hint.includes('staging') || hint.includes('stg') || hint.includes('dev')) {
+      return { key: 'staging', label: 'Staging' }
+    }
+    if (hint.includes('prod')) return { key: 'production', label: 'Production' }
   }
-  if (raw.includes('prod') || raw.includes('pirivoice') || raw.includes('prsc')) {
+  const host = (hostOrOrigin ?? '').toLowerCase().trim()
+  if (!hint && !host) return { key: 'unknown', label: 'ไม่ทราบสภาพแวดล้อม' }
+  if (hostLooksStaging(host)) return { key: 'staging', label: 'Staging' }
+  if (host.includes('prod') || host.includes('pirivoice') || host.includes('prsc')) {
     return { key: 'production', label: 'Production' }
   }
   return { key: 'unknown', label: 'ไม่ทราบสภาพแวดล้อม' }

@@ -424,7 +424,11 @@ const activeSeries = computed(() => {
 
 const environment = computed(() => {
   const originHost = typeof window !== 'undefined' ? window.location.hostname : ''
-  return detectMonitorEnvironment(originHost, snapshot.value?.host_info)
+  const detected = detectMonitorEnvironment(originHost, snapshot.value?.host_info)
+  if (import.meta.env.VITE_APP_ENV === 'staging' && detected.key !== 'staging') {
+    return { key: 'staging' as const, label: 'Staging' }
+  }
+  return detected
 })
 
 const hostname = computed(() => {
@@ -541,6 +545,7 @@ const jobsError = computed(() => {
       :is-fetching="healthPoll.isFetching.value || seriesState.loading"
       :is-stale="isStale"
       :partial-errors="partialErrors"
+      :show-controls="tab !== 'logs'"
       @update:active-tab="navigateMonitor({ tab: $event as MonitorTabKey })"
       @update:range="navigateMonitor({ range: $event })"
       @toggle-pause="togglePause"

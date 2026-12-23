@@ -74,6 +74,17 @@ watch(
   { immediate: true },
 )
 
+const fdDisplay = computed(() => {
+  const open = host.value?.fd_open
+  const max = host.value?.fd_max
+  if (open === null || open === undefined || !Number.isFinite(open)) return '—'
+  // ค่าเพดานจาก kernel บางระบบเป็นค่าสูงสุดของ signed 64-bit (ไม่จำกัดจริง) — อย่าแสดงเป็นตัวเลขยาว
+  if (max === null || max === undefined || !Number.isFinite(max) || max <= 0 || max > 1_000_000_000) {
+    return `${fmtNum(open)} / ไม่จำกัด`
+  }
+  return `${fmtNum(open)} / ${fmtNum(max)}`
+})
+
 const ntpDisplay = computed(() => {
   const val = host.value?.ntp_synced
   if (val === null || val === undefined) return { text: 'ไม่ทราบ', tone: 'grey' as const }
@@ -276,13 +287,7 @@ const forecastNote = computed(() => {
         </div>
         <div>
           <dt>File descriptors (เปิด / เพดาน)</dt>
-          <dd>
-            {{
-              host?.fd_open === null || host?.fd_open === undefined
-                ? '—'
-                : `${fmtNum(host.fd_open)} / ${fmtNum(host.fd_max)}`
-            }}
-          </dd>
+          <dd>{{ fdDisplay }}</dd>
         </div>
       </dl>
 
