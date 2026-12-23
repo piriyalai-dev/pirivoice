@@ -6,13 +6,14 @@ import {
   logSources,
   type LiveConnection,
   type LiveEvent,
+  type SourceState,
 } from '@/types/liveLogs'
 
 interface Handlers {
   event: (event: LiveEvent) => void
   gap: (dropped: number) => void
   clearScope: (app: LiveEvent['app']) => void
-  sources: (sources: Record<string, 'ready' | 'unavailable'>) => void
+  sources: (sources: Record<string, SourceState>) => void
   state: (state: LiveConnection) => void
 }
 
@@ -128,10 +129,10 @@ export function startLiveLogs(handlers: Handlers, getToken: () => string | null)
             } else if (frame.event === 'source_status') {
               const payload: unknown = JSON.parse(frame.data)
               if (!isRecord(payload) || !isRecord(payload.sources)) continue
-              const statuses: Record<string, 'ready' | 'unavailable'> = {}
+              const statuses: Record<string, SourceState> = {}
               for (const source of [...logSources, 'pixel']) {
                 const value = payload.sources[source]
-                if (value === 'ready' || value === 'unavailable') statuses[source] = value
+                if (value === 'ready' || value === 'unavailable' || value === 'not_connected') statuses[source] = value
               }
               handlers.sources(statuses)
               if (statuses.pixel !== 'ready') handlers.clearScope('pixel')

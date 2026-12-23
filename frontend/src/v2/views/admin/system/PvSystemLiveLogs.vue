@@ -21,6 +21,7 @@ const pending = ref(0)
 const mode = ref('simple')
 const text = ref('')
 const source = ref('')
+const useContext = ref(true)
 const app = ref('')
 const serverDropped = ref(0)
 const level = ref('')
@@ -80,6 +81,24 @@ const timeFormat = new Intl.DateTimeFormat('th-TH', {
   timeStyle: 'medium',
 })
 const timeLabel = (value: string) => timeFormat.format(new Date(value))
+const appLabels = { pirivoice: 'PIRIvoice', pixel: 'Pixel Stand', platform: 'โครงสร้างพื้นฐาน' }
+const activeContextTime = computed(() => useContext.value ? props.contextTime : undefined)
+const filtered = computed(() => Boolean(
+  text.value || source.value || app.value || level.value || since.value || timeline.value ||
+  mode.value !== 'simple' || activeContextTime.value,
+))
+
+function clearFilters() {
+  useContext.value = false
+  mode.value = 'simple'
+  text.value = ''
+  source.value = ''
+  app.value = ''
+  level.value = ''
+  since.value = ''
+  timeline.value = null
+  resume()
+}
 const shown = computed(() => {
   const query = text.value.trim().toLowerCase()
   const correlation = timeline.value
@@ -91,7 +110,7 @@ const shown = computed(() => {
     )
       return false
     if (app.value && event.app !== app.value) return false
-    if (props.contextTime && Math.abs(Date.parse(event.occurred_at) - props.contextTime) > 300000)
+    if (activeContextTime.value && Math.abs(Date.parse(event.occurred_at) - activeContextTime.value) > 300000)
       return false
     if (source.value && source.value !== event.source) return false
     if (level.value && level.value !== event.level) return false
@@ -99,13 +118,6 @@ const shown = computed(() => {
     if (mode.value === 'activity' && event.kind !== 'activity') return false
     if (mode.value === 'technical' && event.kind !== 'technical') return false
     if (mode.value === 'problems' && event.level === 'info') return false
-    if (
-      mode.value === 'simple' &&
-      !correlation &&
-      event.kind === 'technical' &&
-      event.level === 'info'
-    )
-      return false
     return (
       !query ||
       [event.message, event.code, event.request_id, event.job_id].some((value) =>
@@ -234,7 +246,7 @@ function connect() {
   stopStream?.()
   clearView()
   seen.clear()
-  source.value = props.contextSource ?? ''
+  source.value = useContext.value ? props.contextSource ?? '' : ''
   app.value = ''
   sources.value = {}
   serverDropped.value = 0
@@ -287,6 +299,10 @@ function onStorage(event: StorageEvent) {
 }
 
 watch(() => auth.accessToken, connect)
+watch(() => [props.contextSource, props.contextTime], () => {
+  useContext.value = true
+  source.value = props.contextSource ?? ''
+})
 watch([mode, text, source, app, level, since], () => {
   scrollTop.value = 0
   if (viewport.value) viewport.value.scrollTop = 0
@@ -376,6 +392,7 @@ onBeforeUnmount(() => {
       >
     </div>
     <div v-if="state === 'open' || last" class="live-bar live-meta">
+      <button v-if="filtered" type="button" @click="clearFilters">ดูทุกเหตุการณ์</button>
       <span>{{ shown.length }} / {{ events.length }} เหตุการณ์</span
       ><span>{{ recentRate }} events/s ในบัฟเฟอร์ (เฉลี่ย 1 นาที)</span
       ><span>เตือน/ผิดพลาด {{ problems }}</span>
@@ -389,18 +406,18 @@ onBeforeUnmount(() => {
         · เกินเพดานอย่างน้อย {{ serverDropped }} รายการ</span
       >
     </p>
-    <p v-if="contextTime" class="live-meta">
-      ช่วง ±5 นาทีจาก {{ timeLabel(new Date(contextTime).toISOString()) }} ·
+    <p v-if="activeContextTime" class="live-meta">
+      ช่วง ±5 นาทีจาก {{ timeLabel(new Date(activeContextTime).toISOString()) }} ·
       สตรีมอ่านย้อนหลังได้สูงสุด 5 นาที
     </p>
     <p
-      v-if="contextSource && !filterSources.includes(contextSource as (typeof logSources)[number])"
+      v-if="useContext && contextSource && !filterSources.includes(contextSource as (typeof logSources)[number])"
       class="live-meta"
     >
       ไม่มีแหล่งเหตุการณ์ที่ได้รับอนุญาตสำหรับมุมมองนี้
     </p>
-    <p v-if="sources.frontend || sources.push" class="live-meta">
-      เบราว์เซอร์และแจ้งเตือนแสดงเฉพาะตัวอย่างที่บันทึกได้
+    <p v-if="sources.pixel === 'not_connected'" class="live-meta">
+      Pixel Stand ยังไม่ได้เชื่อมต่อ หรือบัญชีนี้ยังไม่มีสิทธิ์ดูข้ามระบบ
     </p>
     <details v-if="Object.keys(sources).length">
       <summary>สถานะแหล่งข้อมูล</summary>
@@ -410,7 +427,7 @@ onBeforeUnmount(() => {
       <ul>
         <li v-for="(value, key) in sources" :key="key">
           {{ sourceLabels[String(key)] ?? key }} ·
-          {{ value === 'ready' ? 'อ่านแหล่งข้อมูลได้' : 'อ่านแหล่งข้อมูลไม่ได้' }}
+          {{ value === 'ready' ? 'อ่านแหล่งข้อมูลได้' : value === 'not_connected' ? 'ยังอ่านไม่ได้ด้วยสิทธิ์ของบัญชีนี้' : 'อ่านแหล่งข้อมูลไม่ได้' }}
           <span v-if="latestBySource.get(String(key))">
             · ล่าสุด {{ timeLabel(latestBySource.get(String(key))!.occurred_at) }}
           </span>
@@ -429,7 +446,9 @@ onBeforeUnmount(() => {
       aria-label="เหตุการณ์"
       @scroll.passive="onScroll"
     >
-      <p v-if="!shown.length && state === 'open'" class="live-empty">ยังไม่มีเหตุการณ์ตามตัวกรอง</p>
+      <p v-if="!shown.length && state === 'open'" class="live-empty">
+        {{ filtered && events.length ? 'ไม่มีเหตุการณ์ที่ตรงกับตัวกรอง' : 'กำลังรอเหตุการณ์จากระบบที่เชื่อมต่อ' }}
+      </p>
       <div v-else :style="{ height: shown.length * ROW_HEIGHT + 'px' }" class="live-spacer">
         <div :style="{ transform: 'translateY(' + visibleStart * ROW_HEIGHT + 'px)' }">
           <button
@@ -444,7 +463,7 @@ onBeforeUnmount(() => {
             @click="inspect(event)"
           >
             <span class="live-row-meta"
-              >{{ timeLabel(event.occurred_at) }} · {{ sourceLabels[event.source] }} ·
+              >{{ timeLabel(event.occurred_at) }} · {{ appLabels[event.app] }} · {{ sourceLabels[event.source] }} ·
               {{ levelLabels[event.level] }}</span
             >
             <span class="live-message">{{ event.message }}</span>

@@ -28,9 +28,13 @@ class Code(str, Enum):
     PIXEL_SERVED = "pixel.card.served"
     PIXEL_RENDERED = "pixel.card.rendered"
     PIXEL_ATTENDANCE = "pixel.attendance.saved"
+    PIRI_ACTIVITY_PAGE = "pirivoice.activity.page"
+    PIRI_ACTIVITY_API = "pirivoice.activity.api"
+    PIXEL_ACTIVITY_PAGE = "pixel.activity.page"
+    PIXEL_ACTIVITY_API = "pixel.activity.api"
 
 
-# Code determines the app, source and disclosure class. Producers never supply free text.
+# Code determines the app, source and disclosure class.
 CATALOG = {
     Code.ISSUE_CREATED: ("pirivoice", "audit", "activity", "รับเรื่องแจ้งปัญหาแล้ว"),
     Code.VOTE_SAVED: ("pirivoice", "audit", "activity", "บันทึกการโหวตแล้ว"),
@@ -51,6 +55,15 @@ CATALOG = {
     Code.PIXEL_SERVED: ("pixel", "api", "activity", "ระบบส่งใบโค้ดแล้ว"),
     Code.PIXEL_RENDERED: ("pixel", "frontend", "activity", "เบราว์เซอร์รายงานว่าแสดงใบโค้ดแล้ว"),
     Code.PIXEL_ATTENDANCE: ("pixel", "audit", "activity", "บันทึกการเข้าซ้อมแล้ว"),
+    Code.PIRI_ACTIVITY_PAGE: ("pirivoice", "frontend", "activity", "เปิดหน้าเว็บ"),
+    Code.PIRI_ACTIVITY_API: ("pirivoice", "api", "activity", "ใช้ฟังก์ชันของระบบ"),
+    Code.PIXEL_ACTIVITY_PAGE: ("pixel", "frontend", "activity", "เปิดหน้าเว็บ"),
+    Code.PIXEL_ACTIVITY_API: ("pixel", "api", "activity", "ใช้ฟังก์ชันของระบบ"),
+}
+
+
+NAMED_ACTIVITY = {
+    Code.PIRI_ACTIVITY_PAGE, Code.PIRI_ACTIVITY_API, Code.PIXEL_ACTIVITY_PAGE, Code.PIXEL_ACTIVITY_API,
 }
 
 
@@ -69,6 +82,7 @@ class LiveEvent(BaseModel):
     actor_role: Literal["staff", "student", "worker", "system"] | None = None
     request_id: UUID | None = None
     job_id: str | None = Field(default=None, pattern=r"^(import|push|export):[1-9][0-9]{0,18}$")
+    activity_text: str | None = Field(default=None, min_length=1, max_length=361)
     duration_ms: int | None = Field(default=None, ge=0, le=3600000, strict=True)
 
     @field_validator("occurred_at", "ingested_at")
@@ -80,6 +94,10 @@ class LiveEvent(BaseModel):
 
     @model_validator(mode="after")
     def check_event(self):
+        if (self.activity_text is not None) != (self.code in NAMED_ACTIVITY):
+            raise ValueError("activity text is restricted to activity projections")
+        if self.activity_text and any(not char.isprintable() for char in self.activity_text):
+            raise ValueError("activity must be on one line")
         app, source, kind, _ = CATALOG[self.code]
         prefix = {("pirivoice", "worker"): "import:", ("pirivoice", "push"): "push:",
                   ("pixel", "worker"): "export:"}.get((app, source))
@@ -97,6 +115,6 @@ class LiveEvent(BaseModel):
 
     def public_data(self) -> dict:
         app, source, kind, message = CATALOG[self.code]
-        return self.model_dump(mode="json") | {
-            "app": app, "source": source, "kind": kind, "message": message,
+        return self.model_dump(mode="json", exclude={"activity_text"}) | {
+            "app": app, "source": source, "kind": kind, "message": self.activity_text or message,
         }

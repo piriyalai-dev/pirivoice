@@ -102,7 +102,8 @@ async def stream(
                 _, batch, sources, dropped, stale, cursor = result
                 chunks = []
                 pixel_state, pixel = await read_pixel(transport.pixel_client, user_id,
-                                                      transport.environment, pixel_checkpoint)
+                                                      transport.environment, pixel_checkpoint,
+                                                      audit_access="activity" in kinds)
                 if pixel is not None:
                     pixel_checkpoint = pixel.checkpoint
                     pixel_was_allowed = True
@@ -119,6 +120,8 @@ async def stream(
                     sources["pixel"] = "ready"
                 elif pixel_state == "unavailable" and last_sources and "pixel" in last_sources:
                     sources["pixel"] = "unavailable"
+                elif settings.OPS_ACTIVITY_CAPTURE_ENABLED:
+                    sources["pixel"] = "not_connected"
                 if last_sources != sources:
                     if "unavailable" in sources.values():
                         chunks.append(sse("gap", {"reason": "source_unavailable", "dropped_at_least": 0}))
@@ -142,7 +145,7 @@ async def stream(
                 wire_cursor = f"{cursor}~{pixel_cursor}" if pixel_cursor else cursor
                 chunks.append(sse("heartbeat", {}, wire_cursor))
                 yield "".join(chunks)
-                await asyncio.sleep(POLL_SECONDS)
+                await asyncio.sleep(min(POLL_SECONDS, 2) if settings.OPS_ACTIVITY_CAPTURE_ENABLED else POLL_SECONDS)
             yield sse("unavailable", {})
 
         response = LiveResponse(events(), lambda: transport.release(user_id))

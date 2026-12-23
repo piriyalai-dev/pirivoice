@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 import asyncpg
 
 from core.config import settings
@@ -71,11 +71,13 @@ async def _read_upload_capped(upload: UploadFile) -> bytes:
 
 @router.post("", response_model=IssueOut)
 async def create_issue(
+    request: Request,
     req: IssueCreateRequest,
     user_ctx: dict = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ):
     """สร้างปัญหาใหม่ (เริ่มที่ระดับห้อง หรือระดับที่เลือกได้สำหรับผู้มีสิทธิ์)"""
+    request.state.ops_hide_actor = req.is_anonymous
     uid = _ensure_user(user_ctx)
     try:
         issue_id = await issue_service.create_issue(

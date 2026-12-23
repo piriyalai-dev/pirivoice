@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 import asyncpg
 
 from core.dependencies import get_db_pool, get_current_user
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
 @router.post("/login", response_model=LoginResponse)
-async def login(req: LoginRequest, pool: asyncpg.Pool = Depends(get_db_pool)):
+async def login(req: LoginRequest, request: Request, pool: asyncpg.Pool = Depends(get_db_pool)):
     """เข้าสู่ระบบด้วยรหัสนักเรียน/รหัสผ่าน → ได้ JWT"""
     try:
         user_id = await auth_service.authenticate_user(pool, req.username, req.password)
@@ -32,6 +32,7 @@ async def login(req: LoginRequest, pool: asyncpg.Pool = Depends(get_db_pool)):
     # 🖼️ avatar: ผู้ดู = เจ้าของ (login ตอบเฉพาะตัวผู้ใช้เอง) — ไม่มีรูป = None
     avatar = await media_service.get_avatar_for_viewer(pool, user_id, user_id)
 
+    request.state.ops_actor_id = user_id
     return LoginResponse(
         access_token=token,
         user=UserOut(**auth_service.make_user_out(user, roles, avatar)),

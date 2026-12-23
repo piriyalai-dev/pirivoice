@@ -3,6 +3,7 @@ from typing import Literal, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    OPS_ACTIVITY_CAPTURE_ENABLED: bool = False
     PROJECT_NAME: str = "PIRIvoice API (ระบบรับฟังความคิดเห็นและปัญหาสภานักเรียน)"
     PROJECT_VERSION: str = "2.6.0"
     # commit ที่ build image นี้ — ส่งมาจาก build arg ใน pull_all.sh / setup.sh
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
     LIVE_LOGS_PIXEL_ORIGIN: str = ""
     LIVE_LOGS_PIXEL_DELEGATION_SECRET: str = ""
     LIVE_LOGS_PIXEL_VIEWERS: set[int] = set()
+    LIVE_LOGS_PIXEL_LINKED_AUDIT_VIEWERS: bool = False
     LIVE_LOGS_PLATFORM_VIEWERS: set[int] = set()
 
     # JWT Settings

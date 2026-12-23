@@ -42,6 +42,7 @@ settings.SEED_CREDENTIALS_FILE = os.path.join(
 #
 # 📌 เพิ่มตารางใหม่ ⇒ **เพิ่มที่นี่ที่เดียว** (ทั้งการล้างและการตรวจ schema ได้พร้อมกัน)
 _TABLES = (
+    "ops_activity_events",
     "users", "rooms", "students", "issues",
     "issue_steps", "issue_escalations", "issue_countdowns",
     "issue_status_history", "audit_logs", "student_import_jobs", "live_log_samples",

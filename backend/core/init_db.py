@@ -465,6 +465,9 @@ async def init_db(pool: asyncpg.Pool):
                 """)
 
                 from core.live_log_schema import LIVE_LOG_SAMPLE_DDL
+                from core.ops_activity_schema import OPS_ACTIVITY_DDL
+
+                await conn.execute(OPS_ACTIVITY_DDL)
 
                 await conn.execute(LIVE_LOG_SAMPLE_DDL)
 
