@@ -16,10 +16,19 @@ BATCH_SIZE = 250
 QUEUE_SIZE = 8192
 LOGGER = logging.getLogger(__name__)
 METHODS = {
-    "GET": "เปิดดูข้อมูล", "HEAD": "ตรวจข้อมูล", "OPTIONS": "ตรวจการเชื่อมต่อ",
-    "POST": "ส่งข้อมูล", "PUT": "บันทึกข้อมูล", "PATCH": "แก้ไขข้อมูล",
-    "DELETE": "ขอลบข้อมูล",
+    "GET": "ดู", "HEAD": "ตรวจ", "POST": "ส่งข้อมูล", "PUT": "บันทึก",
+    "PATCH": "แก้ไข", "DELETE": "ขอลบ",
 }
+FALLBACK_LABELS = {
+    "GET": "ดูข้อมูลระบบ", "HEAD": "ตรวจข้อมูลระบบ", "POST": "ส่งข้อมูลเข้าระบบ",
+    "PUT": "บันทึกข้อมูลระบบ", "PATCH": "แก้ไขข้อมูลระบบ", "DELETE": "ขอลบข้อมูลระบบ",
+}
+# CORS preflight and high-frequency polling are not user activity and flood the feed.
+SKIPPED_METHODS = frozenset({"OPTIONS"})
+QUIET_PREFIXES = ("/api/monitor/",)
+QUIET_PATHS = frozenset({
+    "/api/version", "/api/notifications/unread-count", "/api/notifications/stream",
+})
 INSERT = """
     INSERT INTO ops_activity_events(event_id,occurred_at,actor_id,kind,action_key,result)
     VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (event_id) DO NOTHING
@@ -99,9 +108,12 @@ class ActivityWriter:
 
 def capture_request(request, status: int) -> None:
     writer = getattr(request.app.state, "ops_activity", None)
-    if writer is None or not writer.write or not request.url.path.startswith("/api/"):
+    path = request.url.path
+    if writer is None or not writer.write or not path.startswith("/api/"):
         return
-    if request.url.path.startswith(("/api/ops/logs", "/api/v1/internal/ops/logs", "/api/v1/ops/activity")):
+    if request.method in SKIPPED_METHODS or path.startswith(QUIET_PREFIXES) or path in QUIET_PATHS:
+        return
+    if path.startswith(("/api/ops/logs", "/api/v1/internal/ops/logs", "/api/v1/ops/activity")):
         return
     # Only the framework's route template is retained. Rejected paths can contain arbitrary data.
     route = getattr(request.scope.get("route"), "path", None)
@@ -125,8 +137,8 @@ def action_label(kind: str, key: str, result: int | None) -> str:
     method, _, route = key.partition(" ")
     parts = route.strip("/").split("/")
     family = next((FAMILIES[part] for part in reversed(parts) if part in FAMILIES), None)
-    verb = METHODS.get(method, "ใช้ฟังก์ชัน")
-    label = ROUTES.get(key) or f"{verb} · {family or 'ระบบ'}"
+    verb = METHODS.get(method, "เรียกใช้")
+    label = ROUTES.get(key) or (f"{verb}{family}" if family else FALLBACK_LABELS.get(method, "เรียกใช้ฟังก์ชันของระบบ"))
     if result is not None and result >= 500:
         return f"{label} · ระบบขัดข้อง"
     if result is not None and result >= 400:

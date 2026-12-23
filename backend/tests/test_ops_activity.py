@@ -1,11 +1,12 @@
 import asyncio
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
 from core.config import settings
 from services import auth_service
-from services.ops_activity import PRUNE
+from services.ops_activity import PRUNE, action_label, capture_request
 
 
 @pytest.fixture
@@ -70,3 +71,41 @@ async def test_named_activity_requires_live_log_access(activity_enabled, client,
     )
     await db_pool.execute("UPDATE students SET status='inactive' WHERE user_id=$1", admin)
     assert client.get(history, headers=viewer).status_code == 403
+
+
+def test_action_labels_are_readable_and_noise_is_skipped():
+    assert action_label("page", "login", None) == "เปิดหน้าเข้าสู่ระบบ"
+    assert action_label("page", "home", None) == "เปิดหน้าแรก"
+    assert action_label("api", "GET /api/issues", 200) == "ขอรายการเรื่อง"
+    assert action_label("api", "POST /api/boards/suggestions", 201) == "ส่งข้อมูลกระทู้"
+    assert action_label("api", "GET /api/unknown/path", 200) == "ดูข้อมูลระบบ"
+    assert action_label("api", "DELETE /api/issues/{issue_id}", 404) == (
+        "ขอลบเรื่องแจ้งปัญหา · ไม่สำเร็จ"
+    )
+
+    recorded: list[tuple] = []
+
+    class Writer:
+        write = True
+
+        def record(self, *args):
+            recorded.append(args)
+
+    def call(method: str, path: str) -> None:
+        request = SimpleNamespace(
+            app=SimpleNamespace(state=SimpleNamespace(ops_activity=Writer())),
+            url=SimpleNamespace(path=path),
+            method=method,
+            scope={},
+            state=SimpleNamespace(),
+        )
+        capture_request(request, 200)
+
+    call("OPTIONS", "/api/issues")
+    call("GET", "/api/monitor/health")
+    call("GET", "/api/notifications/unread-count")
+    call("GET", "/api/notifications/stream")
+    call("GET", "/api/version")
+    assert recorded == []
+    call("GET", "/api/auth/me")
+    assert recorded == [(None, "api", "GET #", 200)]
