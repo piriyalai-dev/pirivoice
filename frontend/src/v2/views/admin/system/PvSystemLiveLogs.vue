@@ -37,7 +37,6 @@ const MAX_ROWS = 300
 const BATCH_MS = 150
 const auth = useAuthStore()
 const events = shallowRef<LiveEvent[]>([])
-const frozen = shallowRef<LiveEvent[] | null>(null)
 const state = ref<LiveConnection>('connecting')
 const sources = ref<Record<string, string>>({})
 const gaps = ref(0)
@@ -53,8 +52,12 @@ const serverDropped = ref(0)
 const level = ref('')
 const since = ref('')
 const full = ref(false)
+const nativeFull = ref(false)
+const filtersOpen = ref(false)
+const following = ref(true)
 const selected = shallowRef<LiveRow | null>(null)
 const timeline = ref<LiveTimelineFilter | null>(null)
+const stageRef = ref<HTMLElement | null>(null)
 const viewport = ref<HTMLElement | null>(null)
 const clock = ref(Date.now())
 const lastHeartbeat = ref<number | null>(null)
@@ -63,6 +66,7 @@ let timer: number | undefined
 let clockTimer: number | undefined
 const batch = new Map<string, LiveEvent>()
 const seen = new Set<string>()
+let anchor: { key: string; offset: number } | null = null
 
 const modes: readonly [LiveMode, string][] = [
   ['simple', 'อ่านง่าย'],
@@ -110,7 +114,7 @@ const filterState = computed<LiveFilterState>(() => ({
   contextTime: activeContextTime.value,
 }))
 const matching = computed(() =>
-  (frozen.value ?? events.value).filter((event) => matchesLiveFilters(event, filterState.value)),
+  events.value.filter((event) => matchesLiveFilters(event, filterState.value)),
 )
 const rows = computed(() => collapseLiveRows(matching.value, mode.value, text.value))
 const displayRows = computed(() => rows.value.slice(-MAX_ROWS))
@@ -175,12 +179,65 @@ function durationText(row: LiveRow): string {
   return `${row.event.duration_ms} ms`
 }
 
+function rowKey(row: LiveRow): string {
+  return `${row.event.event_id}:${row.count}`
+}
+
+function findRowElement(key: string): HTMLElement | null {
+  const element = viewport.value
+  if (!element) return null
+  const rows = element.querySelectorAll<HTMLElement>('.live-entry')
+  for (const row of rows) {
+    if (row.dataset.rowKey === key) return row
+  }
+  return null
+}
+
+function captureAnchor() {
+  const element = viewport.value
+  if (!element) return
+  const rows = element.querySelectorAll<HTMLElement>('.live-entry')
+  for (const row of rows) {
+    const rect = row.getBoundingClientRect()
+    const viewportRect = element.getBoundingClientRect()
+    if (rect.bottom > viewportRect.top + 1) {
+      anchor = {
+        key: row.dataset.rowKey ?? '',
+        offset: rect.top - viewportRect.top,
+      }
+      return
+    }
+  }
+  anchor = null
+}
+
+function restoreAnchor() {
+  const element = viewport.value
+  if (!element || !anchor) return
+  const row = findRowElement(anchor.key)
+  if (!row) return
+  const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top
+  const delta = offset - anchor.offset
+  if (Math.abs(delta) > 0.5) element.scrollTop += delta
+}
+
 function follow() {
   void nextTick(() => {
     const element = viewport.value
-    if (!element || frozen.value) return
-    element.scrollTop = element.scrollHeight
+    if (!element) return
+    if (following.value) {
+      element.scrollTop = element.scrollHeight
+    } else {
+      restoreAnchor()
+    }
   })
+}
+
+function scrollToLatest() {
+  following.value = true
+  pending.value = 0
+  anchor = null
+  follow()
 }
 
 function flush() {
@@ -195,8 +252,8 @@ function flush() {
   )
   dropped.value += Math.max(0, combined.length - LIMIT)
   events.value = combined.slice(-LIMIT)
-  if (frozen.value) pending.value += additions.length
-  else follow()
+  if (!following.value) pending.value += additions.length
+  follow()
 }
 
 function receive(event: LiveEvent) {
@@ -214,33 +271,17 @@ function receive(event: LiveEvent) {
   timer ??= window.setTimeout(flush, BATCH_MS)
 }
 
-function pause() {
-  frozen.value ??= events.value
-}
-
-function resume() {
-  selected.value = null
-  timeline.value = null
-  frozen.value = null
-  pending.value = 0
-  follow()
-}
-
-function pauseOrResume() {
-  if (frozen.value) resume()
-  else pause()
-}
-
 function clearView() {
   window.clearTimeout(timer)
   timer = undefined
   batch.clear()
   events.value = []
-  frozen.value = null
   selected.value = null
   timeline.value = null
   pending.value = 0
   dropped.value = 0
+  following.value = true
+  anchor = null
 }
 
 function resetFilters() {
@@ -253,7 +294,7 @@ function resetFilters() {
   level.value = ''
   since.value = ''
   timeline.value = null
-  resume()
+  scrollToLatest()
 }
 
 function clearFilters() {
@@ -263,12 +304,81 @@ function clearFilters() {
 function onScroll() {
   const element = viewport.value
   if (!element) return
-  if (element.scrollHeight - element.clientHeight - element.scrollTop > 28) pause()
+  const atBottom = element.scrollHeight - element.clientHeight - element.scrollTop <= 28
+  if (atBottom) {
+    if (!following.value) {
+      following.value = true
+      pending.value = 0
+      anchor = null
+    }
+    return
+  }
+  if (following.value) {
+    following.value = false
+  }
+  captureAnchor()
 }
 
 function inspect(row: LiveRow) {
-  pause()
   selected.value = row
+}
+
+function hasFullscreenApi(): boolean {
+  return (
+    typeof document !== 'undefined' &&
+    typeof document.fullscreenEnabled === 'boolean' &&
+    document.fullscreenEnabled &&
+    typeof HTMLElement !== 'undefined' &&
+    typeof HTMLElement.prototype.requestFullscreen === 'function'
+  )
+}
+
+async function toggleFullscreen() {
+  if (full.value) {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen()
+      } catch {
+        // fallback ด้านล่างปิดเอง
+      }
+    }
+    full.value = false
+    nativeFull.value = false
+    filtersOpen.value = false
+    syncBodyScrollLock()
+    return
+  }
+  const stage = stageRef.value
+  if (stage && hasFullscreenApi()) {
+    try {
+      await stage.requestFullscreen()
+      full.value = true
+      nativeFull.value = true
+      syncBodyScrollLock()
+      return
+    } catch {
+      // ถูกปฏิเสธหรือเบราว์เซอร์ไม่รองรับ → ใช้ fallback overlay
+    }
+  }
+  full.value = true
+  nativeFull.value = false
+  syncBodyScrollLock()
+}
+
+function onFullscreenChange() {
+  const active = Boolean(stageRef.value && document.fullscreenElement === stageRef.value)
+  nativeFull.value = active
+  if (!active && full.value && document.fullscreenElement === null) {
+    // ออกจาก native fullscreen (กด Esc หรือ exitFullscreen)
+    full.value = false
+  }
+  if (!full.value) filtersOpen.value = false
+  syncBodyScrollLock()
+}
+
+function syncBodyScrollLock() {
+  if (typeof document === 'undefined' || !document.body) return
+  document.body.style.overflow = full.value && !nativeFull.value ? 'hidden' : ''
 }
 
 function showTimeline(field: 'request_id' | 'job_id') {
@@ -306,7 +416,6 @@ function connect() {
         for (const [id, event] of batch) if (event.app === revoked) batch.delete(id)
         for (const event of events.value) if (event.app === revoked) seen.delete(event.event_id)
         events.value = events.value.filter((event) => event.app !== revoked)
-        if (frozen.value) frozen.value = frozen.value.filter((event) => event.app !== revoked)
         if (selected.value?.event.app === revoked) selected.value = null
         if (timeline.value?.app === revoked) timeline.value = null
         if (app.value === revoked) app.value = ''
@@ -343,7 +452,7 @@ function onStorage(event: StorageEvent) {
 function onKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   if (selected.value) selected.value = null
-  else if (full.value) full.value = false
+  else if (full.value && !nativeFull.value) void toggleFullscreen()
 }
 
 watch(() => auth.accessToken, connect)
@@ -355,7 +464,7 @@ watch(
   },
 )
 watch([mode, text, source, app, env, level, since], () => {
-  follow()
+  scrollToLatest()
 })
 
 onMounted(() => {
@@ -365,6 +474,7 @@ onMounted(() => {
   }, 1000)
   window.addEventListener('storage', onStorage)
   window.addEventListener('keydown', onKeyDown)
+  document.addEventListener('fullscreenchange', onFullscreenChange)
 })
 onBeforeUnmount(() => {
   stopStream?.()
@@ -372,279 +482,464 @@ onBeforeUnmount(() => {
   window.clearInterval(clockTimer)
   window.removeEventListener('storage', onStorage)
   window.removeEventListener('keydown', onKeyDown)
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
+  document.body.style.overflow = ''
 })
 </script>
 
 <template>
-  <section class="live-console" :class="{ 'live-full': full }" aria-label="Live Logs">
-    <div class="live-toolbar">
-      <button v-if="canReturn" type="button" class="live-btn live-back" @click="emit('back')">
-        ← กลับหน้าสถานะ
-      </button>
-      <b class="live-origin">{{ originLabel }}</b>
-      <span class="live-stats">{{ events.length }} / {{ LIMIT }} รายการในหน่วยความจำ</span>
-      <span class="live-fill"></span>
-      <button
-        v-if="state !== 'open' && state !== 'connecting'"
-        type="button"
-        class="live-btn"
-        @click="connect"
-      >
-        ลองใหม่
-      </button>
-    </div>
-    <p class="live-hint">
-      เหตุการณ์สดตามสิทธิ์ของบัญชีนี้ · เวลาไทยถึงมิลลิวินาที · เลื่อนขึ้นหรือกดบรรทัดเพื่อพักและดูหลักฐาน
-    </p>
-    <div class="live-modes" role="group" aria-label="โหมดการแสดง">
-      <button
-        v-for="[key, label] in modes"
-        :key="key"
-        type="button"
-        class="live-mode"
-        :class="{ on: mode === key }"
-        :aria-pressed="mode === key"
-        @click="mode = key"
-      >
-        {{ label }}
-      </button>
-      <button
-        v-if="filtered"
-        type="button"
-        class="live-btn live-reset-link"
-        @click="clearFilters"
-      >
-        ดูทุกเหตุการณ์
-      </button>
-    </div>
-    <div class="live-filters">
-      <select v-if="allowedApps.length > 1" v-model="app" class="live-select" aria-label="ระบบ">
-        <option value="">ทุกระบบ</option>
-        <option v-for="[key, label] in allowedApps" :key="key" :value="key">{{ label }}</option>
-      </select>
-      <select v-model="env" class="live-select" aria-label="สภาพแวดล้อม">
-        <option value="">ทุกสภาพแวดล้อม</option>
-        <option v-for="key in logEnvironments" :key="key" :value="key">
-          {{ LIVE_ENV_LABELS[key] }}
-        </option>
-      </select>
-      <select v-model="source" class="live-select" aria-label="แหล่ง">
-        <option value="">ทุกแหล่ง</option>
-        <option v-for="key in filterSources" :key="key" :value="key">
-          {{ sourceLabels[key] }}
-        </option>
-      </select>
-      <select v-model="level" class="live-select" aria-label="ระดับ">
-        <option value="">ทุกระดับ</option>
-        <option v-for="key in logLevels" :key="key" :value="key">{{ levelLabels[key] }}</option>
-      </select>
-      <select v-model="since" class="live-select" aria-label="เวลา">
-        <option value="">ในบัฟเฟอร์</option>
-        <option value="60000">1 นาทีล่าสุด</option>
-        <option value="300000">5 นาทีล่าสุด</option>
-      </select>
-      <input
-        v-model="text"
-        type="search"
-        class="live-search"
-        maxlength="100"
-        aria-label="ค้นหา"
-        placeholder="ค้นหาข้อความ, ชื่อเหตุการณ์ หรือ Request ID"
-      />
-      <button type="button" class="live-btn" @click="clearView">ล้างจอ</button>
-      <button type="button" class="live-btn" @click="resetFilters">คืนค่า</button>
-    </div>
-    <div v-if="timeline" class="live-timeline-bar">
-      <span
-        >กำลังกรองตาม{{ timeline.field === 'request_id' ? 'คำขอ' : 'งาน' }}
-        {{ timeline.value }} · {{ matching.length }} เหตุการณ์</span
-      >
-      <button type="button" class="live-btn" @click="timeline = null">
-        กลับรายการ · {{ timeline.value }}
-      </button>
-    </div>
-    <p v-if="gaps" class="live-alert" role="status">
-      มีข้อมูลขาด {{ gaps }} ช่วง<span v-if="serverDropped">
-        · เกินเพดานอย่างน้อย {{ serverDropped }} รายการ</span
-      >
-    </p>
-    <p v-if="activeContextTime" class="live-context">
-      ช่วง ±5 นาทีจาก {{ timeLabel(new Date(activeContextTime).toISOString()) }} ·
-      สตรีมอ่านย้อนหลังได้สูงสุด 5 นาที
-    </p>
-    <p
-      v-if="
-        useContext &&
-        contextSource &&
-        !filterSources.includes(contextSource as (typeof logSources)[number])
-      "
-      class="live-context"
-    >
-      ไม่มีแหล่งเหตุการณ์ที่ได้รับอนุญาตสำหรับมุมมองนี้
-    </p>
-    <p v-if="sources.pixel === 'not_connected'" class="live-context">
-      Pixel Stand ยังไม่ได้เชื่อมต่อ หรือบัญชีนี้ยังไม่มีสิทธิ์ดูข้ามระบบ
-    </p>
-    <details v-if="Object.keys(sources).length" class="live-sources">
-      <summary>สถานะแหล่งข้อมูล</summary>
-      <p v-if="lastHeartbeat" class="live-meta">
-        heartbeat ล่าสุด {{ timeLabel(new Date(lastHeartbeat).toISOString()) }}
-      </p>
-      <ul>
-        <li v-for="(value, key) in sources" :key="key">
-          {{ sourceLabels[String(key)] ?? key }} ·
-          {{
-            value === 'ready'
-              ? 'อ่านแหล่งข้อมูลได้'
-              : value === 'not_connected'
-                ? 'ยังอ่านไม่ได้ด้วยสิทธิ์ของบัญชีนี้'
-                : 'อ่านแหล่งข้อมูลไม่ได้'
-          }}
-          <span v-if="latestBySource.get(String(key))">
-            · ล่าสุด {{ timeLabel(latestBySource.get(String(key))!.occurred_at) }}
-          </span>
-        </li>
-      </ul>
-    </details>
-    <template v-for="(value, key) in sources" :key="key">
-      <p v-if="value === 'unavailable'" class="live-alert" role="status">
-        {{ sourceLabels[String(key)] ?? key }} ไม่พร้อม
-      </p>
-    </template>
-    <div class="live-shell">
-      <div class="live-shell-top">
-        <span class="live-dot" :class="state" aria-hidden="true"></span>
-        <strong class="live-state">{{ labels[state] }}</strong>
-        <span class="live-rate">{{ recentRate }} events/s</span>
-        <span v-if="last" class="live-last">
-          {{ LIVE_ENV_SHORT[last.environment] ?? last.environment }} · ล่าสุด
-          {{ timeLabel(last.occurred_at) }}
-        </span>
+  <section class="live-console" :class="{ 'live-fallback-full': full && !nativeFull }" aria-label="Live Logs">
+    <div ref="stageRef" class="live-stage">
+      <div class="live-toolbar live-chrome">
+        <button v-if="canReturn" type="button" class="live-btn live-back" @click="emit('back')">
+          ← กลับหน้าสถานะ
+        </button>
+        <b class="live-origin">{{ originLabel }}</b>
+        <span class="live-stats">{{ events.length }} / {{ LIMIT }} รายการในหน่วยความจำ</span>
         <span class="live-fill"></span>
-        <button type="button" class="live-shell-btn" @click="pauseOrResume">
-          {{ frozen ? '▶ ดูต่อ' : 'พักหน้าจอ' }}
-        </button>
-        <button type="button" class="live-shell-btn" :aria-pressed="full" @click="full = !full">
-          {{ full ? 'ออกจากเต็มจอ' : 'เต็มจอ' }}
-        </button>
-      </div>
-      <div class="live-columns" aria-hidden="true">
-        <span>เวลาไทย</span>
-        <span>ระดับ</span>
-        <span>ระบบ</span>
-        <span>ขอบเขต</span>
-        <span>เหตุการณ์</span>
-        <span class="live-col-duration">ระยะเวลา</span>
-      </div>
-      <div
-        ref="viewport"
-        class="live-list"
-        tabindex="0"
-        aria-label="เหตุการณ์"
-        @scroll.passive="onScroll"
-      >
-        <p v-if="!displayRows.length && state === 'open'" class="live-empty">
-          {{
-            filtered && events.length
-              ? 'ไม่มีเหตุการณ์ที่ตรงกับตัวกรอง · กดดูทุกเหตุการณ์หรือคืนค่าเพื่อดูทั้งหมด'
-              : 'กำลังรอเหตุการณ์จากระบบที่เชื่อมต่อ'
-          }}
-        </p>
         <button
-          v-for="row in displayRows"
-          :key="row.event.event_id + ':' + row.count"
+          v-if="state !== 'open' && state !== 'connecting'"
           type="button"
-          :data-log-id="row.event.event_id"
-          :data-log-time="row.event.occurred_at"
-          class="live-entry"
-          :class="'level-' + row.event.level"
-          :aria-label="rowLabel(row)"
-          :title="row.event.message"
-          @click="inspect(row)"
+          class="live-btn"
+          @click="connect"
         >
-          <time>{{ fmtLiveClock(row.event.occurred_at) }}</time>
-          <b>{{ LIVE_LEVEL_SHORT[row.event.level] }}</b>
-          <span class="live-app" :class="'app-' + row.event.app">
-            {{ LIVE_APP_SHORT[row.event.app] }}
-          </span>
-          <span class="live-env" :class="{ 'env-nonprod': row.event.environment !== 'production' }">
-            {{ LIVE_ENV_SHORT[row.event.environment] ?? row.event.environment }}
-          </span>
-          <span class="live-msg">
-            {{ row.event.message }}<em v-if="row.count > 1"> ×{{ row.count }}</em>
-          </span>
-          <span class="live-dur">{{ durationText(row) }}</span>
+          ลองใหม่
         </button>
       </div>
-      <div class="live-shell-bottom">
-        <span>{{ displayRows.length }} บรรทัดล่าสุด จาก {{ matching.length }} เหตุการณ์ที่ตรงกัน</span>
-        <span v-if="frozen" class="live-pending">พักหน้าจอ · ใหม่ {{ pending }} รายการ</span>
-        <span class="live-fill"></span>
-        <span class="live-bottom-hint">กดบรรทัดเพื่อดูหลักฐาน</span>
-        <button type="button" class="live-shell-btn live-resume" :class="{ active: !!frozen }" @click="resume">
-          ↓ ล่าสุด
+      <p class="live-hint live-chrome">
+        เหตุการณ์สดตามสิทธิ์ของบัญชีนี้ · เวลาไทยถึงมิลลิวินาที · ระบบรับข้อมูลใหม่ตลอดเวลา ·
+        เลื่อนขึ้นเพื่ออ่านย้อนหลัง หรือเลื่อนถึงล่างเพื่อตามล่าสุด
+      </p>
+      <div class="live-modes live-chrome" role="group" aria-label="โหมดการแสดง">
+        <button
+          v-for="[key, label] in modes"
+          :key="key"
+          type="button"
+          class="live-mode"
+          :class="{ on: mode === key }"
+          :aria-pressed="mode === key"
+          @click="mode = key"
+        >
+          {{ label }}
+        </button>
+        <button
+          v-if="filtered"
+          type="button"
+          class="live-btn live-reset-link"
+          @click="clearFilters"
+        >
+          ดูทุกเหตุการณ์
         </button>
       </div>
-    </div>
+      <div class="live-filters live-chrome">
+        <select v-if="allowedApps.length > 1" v-model="app" class="live-select" aria-label="ระบบ">
+          <option value="">ทุกระบบ</option>
+          <option v-for="[key, label] in allowedApps" :key="key" :value="key">{{ label }}</option>
+        </select>
+        <select v-model="env" class="live-select" aria-label="สภาพแวดล้อม">
+          <option value="">ทุกสภาพแวดล้อม</option>
+          <option v-for="key in logEnvironments" :key="key" :value="key">
+            {{ LIVE_ENV_LABELS[key] }}
+          </option>
+        </select>
+        <select v-model="source" class="live-select" aria-label="แหล่ง">
+          <option value="">ทุกแหล่ง</option>
+          <option v-for="key in filterSources" :key="key" :value="key">
+            {{ sourceLabels[key] }}
+          </option>
+        </select>
+        <select v-model="level" class="live-select" aria-label="ระดับ">
+          <option value="">ทุกระดับ</option>
+          <option v-for="key in logLevels" :key="key" :value="key">{{ levelLabels[key] }}</option>
+        </select>
+        <select v-model="since" class="live-select" aria-label="เวลา">
+          <option value="">ในบัฟเฟอร์</option>
+          <option value="60000">1 นาทีล่าสุด</option>
+          <option value="300000">5 นาทีล่าสุด</option>
+        </select>
+        <input
+          v-model="text"
+          type="search"
+          class="live-search"
+          maxlength="100"
+          aria-label="ค้นหา"
+          placeholder="ค้นหาข้อความ, ชื่อเหตุการณ์ หรือ Request ID"
+        />
+        <button type="button" class="live-btn" @click="clearView">ล้างจอ</button>
+        <button type="button" class="live-btn" @click="resetFilters">คืนค่า</button>
+      </div>
+      <div v-if="timeline" class="live-timeline-bar live-chrome">
+        <span
+          >กำลังกรองตาม{{ timeline.field === 'request_id' ? 'คำขอ' : 'งาน' }}
+          {{ timeline.value }} · {{ matching.length }} เหตุการณ์</span
+        >
+        <button type="button" class="live-btn" @click="timeline = null">
+          กลับรายการ · {{ timeline.value }}
+        </button>
+      </div>
+      <p v-if="gaps" class="live-alert" role="status">
+        มีข้อมูลขาด {{ gaps }} ช่วง<span v-if="serverDropped">
+          · เกินเพดานอย่างน้อย {{ serverDropped }} รายการ</span
+        >
+      </p>
+      <p v-if="activeContextTime" class="live-context live-chrome">
+        ช่วง ±5 นาทีจาก {{ timeLabel(new Date(activeContextTime).toISOString()) }} ·
+        สตรีมอ่านย้อนหลังได้สูงสุด 5 นาที
+      </p>
+      <p
+        v-if="
+          useContext &&
+          contextSource &&
+          !filterSources.includes(contextSource as (typeof logSources)[number])
+        "
+        class="live-context live-chrome"
+      >
+        ไม่มีแหล่งเหตุการณ์ที่ได้รับอนุญาตสำหรับมุมมองนี้
+      </p>
+      <p v-if="sources.pixel === 'not_connected'" class="live-context live-chrome">
+        Pixel Stand ยังไม่ได้เชื่อมต่อ หรือบัญชีนี้ยังไม่มีสิทธิ์ดูข้ามระบบ
+      </p>
+      <details v-if="Object.keys(sources).length" class="live-sources live-chrome">
+        <summary>สถานะแหล่งข้อมูล</summary>
+        <p v-if="lastHeartbeat" class="live-meta">
+          heartbeat ล่าสุด {{ timeLabel(new Date(lastHeartbeat).toISOString()) }}
+        </p>
+        <ul>
+          <li v-for="(value, key) in sources" :key="key">
+            {{ sourceLabels[String(key)] ?? key }} ·
+            {{
+              value === 'ready'
+                ? 'อ่านแหล่งข้อมูลได้'
+                : value === 'not_connected'
+                  ? 'ยังอ่านไม่ได้ด้วยสิทธิ์ของบัญชีนี้'
+                  : 'อ่านแหล่งข้อมูลไม่ได้'
+            }}
+            <span v-if="latestBySource.get(String(key))">
+              · ล่าสุด {{ timeLabel(latestBySource.get(String(key))!.occurred_at) }}
+            </span>
+          </li>
+        </ul>
+      </details>
+      <template v-for="(value, key) in sources" :key="key">
+        <p v-if="value === 'unavailable'" class="live-alert live-chrome" role="status">
+          {{ sourceLabels[String(key)] ?? key }} ไม่พร้อม
+        </p>
+      </template>
 
-    <div v-if="selected" class="live-modal-backdrop" @click.self="selected = null">
-      <section class="live-modal" role="dialog" aria-modal="true" aria-label="รายละเอียดเหตุการณ์">
-        <div class="live-modal-head">
-          <b>รายละเอียดเหตุการณ์</b>
-          <button type="button" class="live-shell-btn" @click="selected = null">ปิด ✕</button>
-        </div>
-        <h3>
-          {{ selected.event.message }}
-          <span v-if="selected.count > 1"> · รวม {{ selected.count }} ครั้งใน 1 วินาที</span>
-        </h3>
-        <p class="live-modal-meta">
-          {{ fmtLiveDateTime(selected.event.occurred_at) }} (เวลาไทย) ·
-          {{ LIVE_APP_LABELS[selected.event.app] }} · {{ LIVE_LEVEL_LABELS[selected.event.level] }} ·
-          {{ outcomes[selected.event.outcome] }}
-        </p>
-        <p v-if="selected.event.duration_ms !== null" class="live-modal-meta">
-          ใช้เวลา {{ selected.event.duration_ms }} ms
-        </p>
-        <pre>{{ evidenceText }}</pre>
-        <div class="live-modal-actions">
+      <div class="live-shell">
+        <div class="live-shell-top">
+          <span class="live-dot" :class="state" aria-hidden="true"></span>
+          <strong class="live-state">{{ labels[state] }}</strong>
+          <span class="live-rate">{{ recentRate }} events/s</span>
+          <span v-if="last" class="live-last">
+            {{ LIVE_ENV_SHORT[last.environment] ?? last.environment }} · ล่าสุด
+            {{ timeLabel(last.occurred_at) }}
+          </span>
+          <span v-if="full" class="live-origin live-origin-dark">{{ originLabel }}</span>
+          <span class="live-fill"></span>
           <button
-            v-if="selected.event.request_id"
+            v-if="full"
             type="button"
             class="live-shell-btn"
-            @click="showTimeline('request_id')"
+            :aria-pressed="filtersOpen"
+            @click="filtersOpen = !filtersOpen"
           >
-            ตามคำขอ {{ selected.event.request_id }}
+            ตัวกรอง
           </button>
           <button
-            v-if="selected.event.job_id"
             type="button"
             class="live-shell-btn"
-            @click="showTimeline('job_id')"
+            :aria-pressed="full"
+            @click="toggleFullscreen"
           >
-            ตามงาน {{ selected.event.job_id }}
+            {{ full ? 'ออกจากเต็มจอ' : 'เต็มจอ' }}
           </button>
         </div>
-      </section>
+
+        <div v-if="full && filtersOpen" class="live-full-filters">
+          <div class="live-modes live-modes-dark" role="group" aria-label="โหมดการแสดง (เต็มจอ)">
+            <button
+              v-for="[key, label] in modes"
+              :key="key"
+              type="button"
+              class="live-mode"
+              :class="{ on: mode === key }"
+              :aria-pressed="mode === key"
+              @click="mode = key"
+            >
+              {{ label }}
+            </button>
+            <button
+              v-if="filtered"
+              type="button"
+              class="live-btn live-reset-link"
+              @click="clearFilters"
+            >
+              ดูทุกเหตุการณ์
+            </button>
+          </div>
+          <div class="live-filters live-filters-dark">
+            <select v-if="allowedApps.length > 1" v-model="app" class="live-select" aria-label="ระบบ">
+              <option value="">ทุกระบบ</option>
+              <option v-for="[key, label] in allowedApps" :key="key" :value="key">
+                {{ label }}
+              </option>
+            </select>
+            <select v-model="env" class="live-select" aria-label="สภาพแวดล้อม">
+              <option value="">ทุกสภาพแวดล้อม</option>
+              <option v-for="key in logEnvironments" :key="key" :value="key">
+                {{ LIVE_ENV_LABELS[key] }}
+              </option>
+            </select>
+            <select v-model="source" class="live-select" aria-label="แหล่ง">
+              <option value="">ทุกแหล่ง</option>
+              <option v-for="key in filterSources" :key="key" :value="key">
+                {{ sourceLabels[key] }}
+              </option>
+            </select>
+            <select v-model="level" class="live-select" aria-label="ระดับ">
+              <option value="">ทุกระดับ</option>
+              <option v-for="key in logLevels" :key="key" :value="key">
+                {{ levelLabels[key] }}
+              </option>
+            </select>
+            <select v-model="since" class="live-select" aria-label="เวลา">
+              <option value="">ในบัฟเฟอร์</option>
+              <option value="60000">1 นาทีล่าสุด</option>
+              <option value="300000">5 นาทีล่าสุด</option>
+            </select>
+            <input
+              v-model="text"
+              type="search"
+              class="live-search"
+              maxlength="100"
+              aria-label="ค้นหา"
+              placeholder="ค้นหาข้อความ, ชื่อเหตุการณ์ หรือ Request ID"
+            />
+            <button type="button" class="live-btn" @click="clearView">ล้างจอ</button>
+            <button type="button" class="live-btn" @click="resetFilters">คืนค่า</button>
+          </div>
+        </div>
+
+        <div class="live-columns" aria-hidden="true">
+          <span>เวลาไทย</span>
+          <span>ระดับ</span>
+          <span>ระบบ</span>
+          <span>ขอบเขต</span>
+          <span>เหตุการณ์</span>
+          <span class="live-col-duration">ระยะเวลา</span>
+        </div>
+        <div
+          ref="viewport"
+          class="live-list"
+          tabindex="0"
+          aria-label="เหตุการณ์"
+          @scroll.passive="onScroll"
+        >
+          <p v-if="!displayRows.length && state === 'open'" class="live-empty">
+            {{
+              filtered && events.length
+                ? 'ไม่มีเหตุการณ์ที่ตรงกับตัวกรอง · กดดูทุกเหตุการณ์หรือคืนค่าเพื่อดูทั้งหมด'
+                : 'กำลังรอเหตุการณ์จากระบบที่เชื่อมต่อ'
+            }}
+          </p>
+          <button
+            v-for="row in displayRows"
+            :key="rowKey(row)"
+            type="button"
+            :data-log-id="row.event.event_id"
+            :data-log-time="row.event.occurred_at"
+            :data-row-key="rowKey(row)"
+            class="live-entry"
+            :class="'level-' + row.event.level"
+            :aria-label="rowLabel(row)"
+            :title="row.event.message"
+            @click="inspect(row)"
+          >
+            <time>{{ fmtLiveClock(row.event.occurred_at) }}</time>
+            <b>{{ LIVE_LEVEL_SHORT[row.event.level] }}</b>
+            <span class="live-app" :class="'app-' + row.event.app">
+              {{ LIVE_APP_SHORT[row.event.app] }}
+            </span>
+            <span
+              class="live-env"
+              :class="{ 'env-nonprod': row.event.environment !== 'production' }"
+            >
+              {{ LIVE_ENV_SHORT[row.event.environment] ?? row.event.environment }}
+            </span>
+            <span class="live-msg">
+              {{ row.event.message }}<em v-if="row.count > 1"> ×{{ row.count }}</em>
+            </span>
+            <span class="live-dur">{{ durationText(row) }}</span>
+          </button>
+        </div>
+        <div class="live-shell-bottom">
+          <span>{{ displayRows.length }} บรรทัดล่าสุด จาก {{ matching.length }} เหตุการณ์ที่ตรงกัน</span>
+          <span v-if="!following" class="live-pending">
+            {{ pending ? `+${pending} รายการใหม่` : 'อ่านย้อนหลัง · ระบบยังรับข้อมูลใหม่' }}
+          </span>
+          <span class="live-fill"></span>
+          <span class="live-bottom-hint">กดบรรทัดเพื่อดูหลักฐาน</span>
+          <button
+            type="button"
+            class="live-shell-btn live-resume"
+            :class="{ active: !following }"
+            @click="scrollToLatest"
+          >
+            ↓ ล่าสุด
+          </button>
+        </div>
+      </div>
+
+      <div v-if="selected" class="live-modal-backdrop" @click.self="selected = null">
+        <section class="live-modal" role="dialog" aria-modal="true" aria-label="รายละเอียดเหตุการณ์">
+          <div class="live-modal-head">
+            <b>รายละเอียดเหตุการณ์</b>
+            <button type="button" class="live-shell-btn" @click="selected = null">ปิด ✕</button>
+          </div>
+          <h3>
+            {{ selected.event.message }}
+            <span v-if="selected.count > 1"> · รวม {{ selected.count }} ครั้งใน 1 วินาที</span>
+          </h3>
+          <p class="live-modal-meta">
+            {{ fmtLiveDateTime(selected.event.occurred_at) }} (เวลาไทย) ·
+            {{ LIVE_APP_LABELS[selected.event.app] }} · {{ LIVE_LEVEL_LABELS[selected.event.level] }} ·
+            {{ outcomes[selected.event.outcome] }}
+          </p>
+          <p v-if="selected.event.duration_ms !== null" class="live-modal-meta">
+            ใช้เวลา {{ selected.event.duration_ms }} ms
+          </p>
+          <pre>{{ evidenceText }}</pre>
+          <div class="live-modal-actions">
+            <button
+              v-if="selected.event.request_id"
+              type="button"
+              class="live-shell-btn"
+              @click="showTimeline('request_id')"
+            >
+              ตามคำขอ {{ selected.event.request_id }}
+            </button>
+            <button
+              v-if="selected.event.job_id"
+              type="button"
+              class="live-shell-btn"
+              @click="showTimeline('job_id')"
+            >
+              ตามงาน {{ selected.event.job_id }}
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
 .live-console {
-  display: grid;
-  gap: 10px;
   min-width: 0;
   color: #202231;
 }
 
-.live-console.live-full {
+.live-stage {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.live-console.live-fallback-full {
   position: fixed;
   inset: 0;
-  z-index: 70;
-  overflow: auto;
-  align-content: start;
-  padding: 16px;
-  background: var(--pv-bg, #f6f7fa);
+  z-index: 90;
+  display: block;
+  background: #101622;
+}
+
+.live-fallback-full .live-stage {
+  width: 100%;
+  height: 100dvh;
+  background: #101622;
+  overflow: hidden;
+}
+
+.live-fallback-full .live-chrome,
+.live-stage:fullscreen .live-chrome {
+  display: none;
+}
+
+.live-stage:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
+  gap: 0;
+  background: #101622;
+  color: #d9e4f5;
+  overflow: hidden;
+}
+
+.live-stage:fullscreen .live-shell,
+.live-fallback-full .live-shell {
+  flex: 1 1 auto;
+  height: 100dvh;
+  min-height: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.live-origin-dark {
+  color: #ff9aa9;
+  font-size: 13px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-full-filters {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #141d2d;
+  border-bottom: 1px solid #293348;
+}
+
+.live-modes-dark {
+  gap: 6px;
+}
+
+.live-modes-dark .live-mode,
+.live-filters-dark .live-btn,
+.live-filters-dark .live-select,
+.live-filters-dark .live-search {
+  border-color: #38455c;
+  background: #1b2638;
+  color: #d9e4f5;
+}
+
+.live-modes-dark .live-mode.on {
+  border-color: #bc2339;
+  background: rgba(188, 35, 57, 0.25);
+  color: #ffb3bd;
+}
+
+.live-filters-dark .live-btn:hover,
+.live-filters-dark .live-select:hover,
+.live-filters-dark .live-mode:hover,
+.live-modes-dark .live-mode:hover {
+  border-color: #ff9aa9;
+  color: #ffffff;
+}
+
+.live-filters-dark .live-select option {
+  background: #141d2d;
+  color: #d9e4f5;
+}
+
+.live-filters-dark .live-reset-link {
+  border-color: transparent;
+  background: transparent;
+  color: #ffb3bd;
 }
 
 .live-toolbar,
@@ -766,7 +1061,7 @@ onBeforeUnmount(() => {
   padding-left: 20px;
 }
 
-.live-shell {
+.live-stage .live-shell {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -776,10 +1071,6 @@ onBeforeUnmount(() => {
   background: #101622;
   color: #d9e4f5;
   box-shadow: 0 6px 18px rgba(24, 38, 57, 0.1);
-}
-
-.live-full .live-shell {
-  height: calc(100dvh - 32px);
 }
 
 .live-shell-top,
@@ -1120,17 +1411,20 @@ onBeforeUnmount(() => {
     font-size: 11px;
   }
 
-  .live-shell {
+  .live-stage .live-shell {
     height: 60dvh;
     min-height: 340px;
   }
 
-  .live-full .live-shell {
-    height: calc(100dvh - 16px);
+  .live-stage:fullscreen .live-shell,
+  .live-fallback-full .live-shell {
+    height: 100dvh;
   }
 
-  .live-console.live-full {
-    padding: 8px;
+  .live-full-filters {
+    max-height: 45dvh;
+    overflow: auto;
+    padding: 8px 10px;
   }
 
   .live-console .live-search {

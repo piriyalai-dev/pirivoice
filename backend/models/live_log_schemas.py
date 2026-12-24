@@ -82,7 +82,7 @@ class LiveEvent(BaseModel):
     actor_role: Literal["staff", "student", "worker", "system"] | None = None
     request_id: UUID | None = None
     job_id: str | None = Field(default=None, pattern=r"^(import|push|export):[1-9][0-9]{0,18}$")
-    activity_text: str | None = Field(default=None, min_length=1, max_length=361)
+    activity_text: str | None = Field(default=None, min_length=1, max_length=512)
     duration_ms: int | None = Field(default=None, ge=0, le=3600000, strict=True)
 
     @field_validator("occurred_at", "ingested_at")

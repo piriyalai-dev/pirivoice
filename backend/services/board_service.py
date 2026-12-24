@@ -17,6 +17,7 @@ import json
 from typing import Optional, List
 import asyncpg
 
+from core.activity import note_activity
 from core.exceptions import NotFoundError, ForbiddenError, ValidationError, ConflictError
 
 # 🔔 Notification writer (อยู่ใน transaction เดียวกับข้อมูลหลัก — ลอกแบบ AuditLogger)
@@ -563,6 +564,7 @@ async def submit_vote(
                     "choice_id": choice_id, "choice_text": choice["choice_text"],
                 },
             )
+            note_activity(f'โหวตกระทู้ "{board["title"]}" เลือก "{choice["choice_text"]}"')
 
     return {
         "status": "ok",
@@ -672,6 +674,8 @@ async def add_comment(
                     "body": body,
                 },
             )
+            action_word = "ตอบกลับความคิดเห็น" if parent_id else "แสดงความคิดเห็น"
+            note_activity(f'{action_word}ในกระทู้ "{board["title"]}"')
 
             # 🔔 แจ้งเตือน: reply → เจ้าของคอมเมนต์ต้นทาง; top-level → เจ้าของบอร์ด
             # (ทั้งคู่ group 'board' → badge PIRI Boards; self-guard กันตอบ/คอมเมนต์บอร์ดตัวเอง)
@@ -875,6 +879,12 @@ async def toggle_reaction(
                 old_values=old_vals,
                 new_values=new_vals,
             )
+            target_word = "กระทู้" if target_type == "board" else "คอมเมนต์"
+            if existing:
+                verb = "ยกเลิกการตอบสนอง" if action == audit_unreact else "เปลี่ยนการตอบสนอง"
+            else:
+                verb = "ตอบสนอง"
+            note_activity(f'{verb}{target_word}ในกระทู้ #{board_id}')
 
             summary = (await _reaction_summary_map(conn, target_type, [target_id], user_id)).get(
                 target_id, {"reaction_count": 0, "reaction_counts": {}, "my_reaction": None}

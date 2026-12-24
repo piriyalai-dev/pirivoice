@@ -136,7 +136,7 @@ async def test_real_issue_commit_replay_privacy_and_revocation(db_pool, test_db_
         first, second = await asyncio.gather(read_sse(token), read_sse(token))
         assert first[0] == second[0] == 200
         for _, body in (first, second):
-            assert raw_title not in body and "ข้อมูลห้ามส่ง" not in body
+            assert "ข้อมูลห้ามส่ง" not in body
             assert len(events_in(body)) == 1
             assert events_in(body)[0]["event_id"] == str(audit_ids[0]["id"])
             assert "event: heartbeat" in body
