@@ -76,8 +76,8 @@ async def test_named_activity_requires_live_log_access(activity_enabled, client,
 def test_action_labels_are_readable_and_noise_is_skipped():
     assert action_label("page", "login", None) == "เปิดหน้าเข้าสู่ระบบ"
     assert action_label("page", "home", None) == "เปิดหน้าแรก"
-    assert action_label("api", "GET /api/issues", 200) == "ขอรายการเรื่อง"
-    assert action_label("api", "POST /api/boards/suggestions", 201) == "ส่งข้อมูลกระทู้"
+    assert action_label("api", "GET /api/issues", 200) == "ดูรายการเรื่องแจ้งปัญหา"
+    assert action_label("api", "POST /api/boards/suggestions", 201) == "ส่งข้อเสนอแนะใหม่"
     assert action_label("api", "GET /api/unknown/path", 200) == "ดูข้อมูลระบบ"
     assert action_label("api", "DELETE /api/issues/{issue_id}", 404) == (
         "ขอลบเรื่องแจ้งปัญหา · ไม่สำเร็จ"
@@ -108,4 +108,39 @@ def test_action_labels_are_readable_and_noise_is_skipped():
     call("GET", "/api/version")
     assert recorded == []
     call("GET", "/api/auth/me")
-    assert recorded == [(None, "api", "GET #", 200)]
+    assert recorded == [(None, "api", "GET #", 200, None)]
+
+
+@pytest.mark.asyncio
+async def test_http_issue_create_stores_detailed_summary(activity_enabled, client, db_pool):
+    room = "ม.4/1"
+    await db_pool.execute(
+        "INSERT INTO rooms (room_code, room_name, level) VALUES($1,$2,'ม.4')", room, room
+    )
+    student = await auth_service.register_user(
+        db_pool, "stu999", "1234", "นักเรียน ทดสอบ", "stu999", room, 2, "student"
+    )
+    title = f"ไฟส่องสว่างห้องน้ำ {uuid4().hex[:8]}"
+    secret = f"รายละเอียดลับ {uuid4().hex}"
+    response = client.post(
+        "/api/issues",
+        headers={"Authorization": f"Bearer {auth_service.create_access_token(student)}"},
+        json={
+            "main_category": "report", "category": "complaint",
+            "title": title, "description": secret,
+            "is_anonymous": False, "room_id": None,
+        },
+    )
+    assert response.status_code == 200, response.text
+    async with asyncio.timeout(5):
+        while not await db_pool.fetchval(
+            "SELECT EXISTS(SELECT 1 FROM ops_activity_events "
+            "WHERE action_key='POST /api/issues' AND summary IS NOT NULL)"
+        ):
+            await asyncio.sleep(0.03)
+    summary = await db_pool.fetchval(
+        "SELECT summary FROM ops_activity_events WHERE action_key='POST /api/issues'"
+    )
+    assert title in summary
+    assert secret not in summary
+    assert "ส่งเรื่อง" in summary

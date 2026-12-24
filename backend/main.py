@@ -11,6 +11,7 @@ from core.config import settings
 from core.init_db import init_db
 from routers import ops_activity_router
 from services.ops_activity import ActivityWriter, capture_request
+from core.activity import begin_activity, clear_activity
 from core.request_context import set_audit_context, clear_audit_context
 from core import telemetry
 # 📡 hub ระดับโมดูล — import ที่นี่ (ไม่ใช่ใน lifespan) เพื่อให้ฝั่ง shutdown
@@ -195,11 +196,13 @@ async def audit_context_middleware(request: Request, call_next):
         endpoint=f"{request.method} {request.url.path}",
     )
     response_status = 500
+    begin_activity()
     try:
         response = await call_next(request)
         response_status = response.status_code
     finally:
         capture_request(request, response_status)
+        clear_activity()
         clear_audit_context()
     # ส่ง trace_id กลับไปด้วย — ผู้ใช้แจ้งปัญหาแล้วเทียบกับ audit_logs ได้ตรงแถว
     response.headers["X-Trace-Id"] = trace_id

@@ -5,7 +5,8 @@ from datetime import datetime, timedelta, timezone
 
 from core.exceptions import NotFoundError, ForbiddenError, ValidationError, ConflictError
 from core.config import settings
-from core.categories import is_valid_category, all_main_category_codes
+from core.activity import note_activity
+from core.categories import is_valid_category, all_main_category_codes, get_subcategory_label
 from core.rbac import get_user_grade_scope
 
 # 🔔 Notification writer (อยู่ใน transaction เดียวกับข้อมูลหลัก — ลอกแบบ AuditLogger)
@@ -342,6 +343,11 @@ async def create_issue(
                 },
             )
 
+            note_activity(
+                f'ส่งเรื่อง "{title}" · หมวด {get_subcategory_label(main_category, category)}'
+                f' · ห้อง {room["room_name"]}'
+            )
+
             # 🔔 แจ้งเตือนผู้รับเรื่องในระดับนั้น (badge "เรื่องที่รับ") — เรื่อง anonymous ไม่รั่วชื่อ
             actor_name = _mask_actor(reporter_name, is_anonymous)
             if start_level == "room":
@@ -516,6 +522,7 @@ async def approve_to_public(
 
             # 🔔 แจ้งทุกคนว่ามีบอร์ดใหม่ (fan-out — exclude ตัวที่อนุมัติ)
             board_type_label = "โหวต" if board_type == "vote" else "พูดคุย"
+            note_activity(f'อนุมัติเรื่อง "{issue["title"]}" เผยแพร่เป็นกระทู้{board_type_label}')
             await notify_fanout(
                 conn,
                 group_type="board", type="board_new",
@@ -652,6 +659,7 @@ async def change_destination(
             dest_label = {
                 "normal": "ดำเนินการปกติ", "vote": "โหวตสาธารณะ", "talk": "บอร์ดพูดคุย",
             }.get(requested_destination, requested_destination)
+            note_activity(f'เปลี่ยนปลายทางเรื่อง "{issue["title"]}" เป็น "{dest_label}"')
             if issue["reporter_id"]:
                 await notify(
                     conn, user_id=issue["reporter_id"],
@@ -786,6 +794,8 @@ async def update_issue(
                 entity_type="issue", entity_id=issue_id,
                 old_values=old, new_values=new,
             )
+            new_title = new.get("title") or issue["title"]
+            note_activity(f'แก้ไขเรื่อง "{new_title}"')
 
 
 async def assert_can_view(conn, pool: asyncpg.Pool, user_id: int, issue_row) -> None:
@@ -1349,6 +1359,7 @@ async def accept_issue(pool: asyncpg.Pool, user_id: int, issue_id: int, estimate
                     "status": "in_progress", "estimated_days": estimated_days,
                 },
             )
+            note_activity(f'รับเรื่อง "{issue["title"]}" เข้าดูแล · ตั้งเวลา {estimated_days} วัน')
 
             # 🔔 แจ้งผู้แจ้งเรื่องว่ารับงานแล้ว (badge "เรื่องของฉัน")
             if issue["reporter_id"]:
@@ -1369,7 +1380,7 @@ async def update_countdown(pool: asyncpg.Pool, user_id: int, issue_id: int, esti
         async with conn.transaction():
             cd = await conn.fetchrow(
                 """
-                SELECT cd.id, cd.issue_id, cd.estimated_days, cd.deadline, i.room_id
+                SELECT cd.id, cd.issue_id, cd.estimated_days, cd.deadline, i.room_id, i.title
                 FROM issue_countdowns cd
                 JOIN issues i ON i.id = cd.issue_id
                 WHERE cd.issue_id = $1 AND cd.assignee_id = $2
@@ -1389,7 +1400,7 @@ async def update_countdown(pool: asyncpg.Pool, user_id: int, issue_id: int, esti
                     raise NotFoundError("ไม่พบ countdown ของเรื่องนี้")
                 cd = await conn.fetchrow(
                     """
-                    SELECT cd.id, cd.estimated_days, cd.deadline, i.room_id
+                    SELECT cd.id, cd.estimated_days, cd.deadline, i.room_id, i.title
                     FROM issue_countdowns cd
                     JOIN issues i ON i.id = cd.issue_id
                     WHERE cd.issue_id = $1
@@ -1421,6 +1432,7 @@ async def update_countdown(pool: asyncpg.Pool, user_id: int, issue_id: int, esti
                 old_values={"estimated_days": cd["estimated_days"], "deadline": cd["deadline"]},
                 new_values={"estimated_days": estimated_days, "deadline": deadline},
             )
+            note_activity(f'แก้เวลานับถอยหลังเรื่อง "{cd["title"]}" เป็น {estimated_days} วัน')
 
 
 # ============================================================
@@ -1453,6 +1465,8 @@ async def add_step(pool: asyncpg.Pool, user_id: int, issue_id: int, step_title: 
                 entity_type="issue_step", entity_id=step_id,
                 new_values={"issue_id": issue_id, "step_title": step_title, "step_order": step_order},
             )
+            issue_title = await conn.fetchval("SELECT title FROM issues WHERE id = $1", issue_id)
+            note_activity(f'เพิ่มขั้นตอน "{step_title}" ในเรื่อง "{issue_title}"')
             return step_id
 
 
@@ -1462,7 +1476,7 @@ async def complete_step(pool: asyncpg.Pool, user_id: int, issue_id: int, step_id
         async with conn.transaction():
             await _ensure_assignee(conn, user_id, issue_id)
             step = await conn.fetchrow(
-                "SELECT id FROM issue_steps WHERE id = $1 AND issue_id = $2",
+                "SELECT id, step_title FROM issue_steps WHERE id = $1 AND issue_id = $2",
                 step_id, issue_id
             )
             if not step:
@@ -1487,6 +1501,8 @@ async def complete_step(pool: asyncpg.Pool, user_id: int, issue_id: int, step_id
                 old_values={"is_completed": False},
                 new_values={"is_completed": True},
             )
+            issue_title = await conn.fetchval("SELECT title FROM issues WHERE id = $1", issue_id)
+            note_activity(f'ทำขั้นตอน "{step["step_title"]}" ของเรื่อง "{issue_title}" สำเร็จ')
 
 
 # ============================================================
@@ -1552,6 +1568,10 @@ async def escalate_issue(pool: asyncpg.Pool, user_id: int, issue_id: int, reason
                     "current_assignee_id": None, "reason": reason,
                 },
             )
+            level_th = {"room": "หัวหน้าห้อง", "level": "ประธานระดับ", "council": "สภานักเรียน"}.get(
+                next_level, next_level
+            )
+            note_activity(f'ส่งต่อเรื่อง "{issue["title"]}" ไปยังระดับ{level_th}')
 
             # 🔔 แจ้งผู้แจ้งเรื่องว่าถูกส่งต่อ + ผู้รับเรื่องในระดับใหม่ (badge ตามกลุ่ม)
             level_label = {
@@ -1621,6 +1641,7 @@ async def resolve_issue(pool: asyncpg.Pool, user_id: int, issue_id: int, note: O
                 old_values={"status": issue["status"]},
                 new_values={"status": "resolved", "note": note},
             )
+            note_activity(f'ปิดเรื่อง "{issue["title"]}" เรียบร้อย')
 
             # 🔔 แจ้งผู้แจ้งเรื่องว่าจัดการเสร็จสิ้น (badge "เรื่องของฉัน")
             if issue["reporter_id"]:
@@ -1694,6 +1715,8 @@ async def cancel_issue(pool: asyncpg.Pool, user_id: int, issue_id: int, reason: 
                 old_values={"status": issue["status"]},
                 new_values={"status": new_status, "note": note},
             )
+            verb = "ยกเลิกเรื่อง" if new_status == "cancelled" else "ปัดตกเรื่อง"
+            note_activity(f'{verb} "{issue["title"]}"')
 
             # 🔔 ถ้าผู้ดูแลปัดตก → แจ้งผู้แจ้ง (ผู้แจ้งกดยกเลิกเอง → notify self-guard ตัดทิ้ง)
             if new_status == "rejected" and issue["reporter_id"]:
@@ -1863,6 +1886,7 @@ async def add_comment(pool: asyncpg.Pool, user_id: int, issue_id: int, body: str
                 entity_type="issue_comment", entity_id=comment_id,
                 new_values={"body": body},
             )
+            note_activity(f'แสดงความคิดเห็นในเรื่อง "{issue["title"]}"')
 
             # 🔔 แจ้งผู้แจ้งเรื่อง + ผู้รับเรื่องว่ามีคอมเมนต์ใหม่ (badge "เรื่องของฉัน"/"เรื่องที่รับ")
             comment_actor_name = commenter_name or await _user_display_name(conn, user_id) or "ผู้ใช้"
@@ -1937,6 +1961,7 @@ async def update_comment(
                 old_values={"body": comment["body"]},
                 new_values={"body": body},
             )
+            note_activity(f'แก้ไขคอมเมนต์ของตัวเองในเรื่อง "{issue["title"]}"')
 
 
 async def delete_comment(
@@ -1974,6 +1999,7 @@ async def delete_comment(
                 entity_type="issue_comment", entity_id=comment_id,
                 old_values={"body": comment["body"], "commenter_name": comment["commenter_name"]},
             )
+            note_activity(f'ลบคอมเมนต์ของตัวเองในเรื่อง "{issue["title"]}"')
 
 
 async def get_comment(pool: asyncpg.Pool, user_id: int, issue_id: int, comment_id: int) -> dict:
@@ -2242,6 +2268,8 @@ async def reassign_issue(
                     "note": note,
                 },
             )
+            assignee_name = new_assignee["full_name"] or "ผู้รับใหม่"
+            note_activity(f'มอบหมายเรื่อง "{issue["title"]}" ให้ {assignee_name}')
 
             # 🔔 แจ้งผู้รับใหม่ + ผู้แจ้ง
             await notify(

@@ -41,6 +41,7 @@ import asyncpg
 
 from core import check_in_token
 from core.exceptions import NotFoundError, ValidationError
+from core.activity import note_activity
 from core.logger import AuditLogger
 from core.rbac import require_permission_anywhere
 from models.event_schemas import EVENT_CATEGORIES
@@ -799,6 +800,7 @@ async def update_event(
                 old_values={k: str(before[k]) for k in safe},
                 new_values={k: str(v) for k, v in safe.items()},
             )
+            note_activity(f'แก้ไขกิจกรรม "{safe.get("title") or before["title"]}"')
 
         return await _fetch_one(conn, event_id)
 
@@ -867,6 +869,7 @@ async def publish_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict
                 old_values={"status": "draft", "published_at": None},
                 new_values={"status": "published", "published_at": "NOW()"},
             )
+            note_activity(f'เผยแพร่กิจกรรม "{before["title"]}"')
 
             # ⚠️ `actor_id=user_id` ⇒ ผู้เผยแพร่ไม่ได้รับ push ของตัวเอง (fanout กรองให้)
             #    และ **แถว in-app ของตัวเองก็ไม่เกิดด้วย** — ยอมรับได้ เขารู้อยู่แล้ว
@@ -925,6 +928,7 @@ async def cancel_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict:
                 old_values={"status": "published", "cancelled_at": None},
                 new_values={"status": "cancelled", "cancelled_at": "NOW()"},
             )
+            note_activity(f'ยกเลิกกิจกรรม "{row["title"]}"')
 
             rows = await conn.fetch(
                 """
@@ -960,7 +964,7 @@ async def delete_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict:
                 UPDATE events
                 SET deleted_at = NOW(), updated_at = NOW(), updated_by = $2
                 WHERE id = $1 AND deleted_at IS NULL
-                RETURNING id
+                RETURNING id, title
                 """,
                 event_id, user_id,
             )
@@ -979,6 +983,7 @@ async def delete_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict:
                 old_values={"deleted_at": None},
                 new_values={"deleted_at": "NOW()"},
             )
+            note_activity(f'ลบกิจกรรม "{row["title"]}"')
 
         return await _fetch_one(conn, event_id)
 
@@ -999,7 +1004,7 @@ async def restore_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict
                 UPDATE events
                 SET deleted_at = NULL, updated_at = NOW(), updated_by = $2
                 WHERE id = $1 AND deleted_at IS NOT NULL
-                RETURNING id
+                RETURNING id, title
                 """,
                 event_id, user_id,
             )
@@ -1017,6 +1022,7 @@ async def restore_event(pool: asyncpg.Pool, user_id: int, event_id: int) -> dict
                 old_values={"deleted_at": "NOT NULL"},
                 new_values={"deleted_at": None},
             )
+            note_activity(f'กู้คืนกิจกรรม "{row["title"]}"')
 
         return await _fetch_one(conn, event_id)
 

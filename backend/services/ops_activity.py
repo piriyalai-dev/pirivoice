@@ -8,7 +8,10 @@ from uuid import uuid4
 
 import asyncpg
 
-from services.ops_activity_labels import FAMILIES, LOGIN, PAGES, ROUTES
+from core.activity import activity_snapshot, sanitize_activity
+from services.ops_activity_labels import (
+    FAMILIES, LOGIN, PAGES, ROUTES, audit_label, route_label,
+)
 
 
 RETENTION = timedelta(days=30)
@@ -25,13 +28,13 @@ FALLBACK_LABELS = {
 }
 # CORS preflight and high-frequency polling are not user activity and flood the feed.
 SKIPPED_METHODS = frozenset({"OPTIONS"})
-QUIET_PREFIXES = ("/api/monitor/",)
+QUIET_PREFIXES = ("/api/monitor/", "/api/internal/")
 QUIET_PATHS = frozenset({
     "/api/version", "/api/notifications/unread-count", "/api/notifications/stream",
 })
 INSERT = """
-    INSERT INTO ops_activity_events(event_id,occurred_at,actor_id,kind,action_key,result)
-    VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (event_id) DO NOTHING
+    INSERT INTO ops_activity_events(event_id,occurred_at,actor_id,kind,action_key,summary,result)
+    VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (event_id) DO NOTHING
 """
 PRUNE = """
     WITH expired AS (
@@ -56,11 +59,17 @@ class ActivityWriter:
         await self.pool
         self._task = asyncio.create_task(self._run(), name="ops-activity-writer")
 
-    def record(self, actor_id: int | None, kind: str, key: str, result: int | None) -> None:
+    def record(
+        self, actor_id: int | None, kind: str, key: str, result: int | None,
+        summary: str | None = None,
+    ) -> None:
         if not self.write:
             return
         try:
-            self.queue.put_nowait((uuid4(), datetime.now(timezone.utc), actor_id, kind, key, result))
+            self.queue.put_nowait((
+                uuid4(), datetime.now(timezone.utc), actor_id, kind, key,
+                sanitize_activity(summary, 400) or None, result,
+            ))
         except asyncio.QueueFull:
             self.dropped += 1
 
@@ -120,7 +129,14 @@ def capture_request(request, status: int) -> None:
     method = request.method if request.method in METHODS else "OTHER"
     key = f"{method} {route}" if route else f"{method} #"
     actor_id = None if getattr(request.state, "ops_hide_actor", False) else getattr(request.state, "ops_actor_id", None)
-    writer.record(actor_id, "api", key[:200], status)
+    snapshot = activity_snapshot() or {}
+    summary = snapshot.get("explicit")
+    if not summary and snapshot.get("audit"):
+        summary = audit_label(snapshot["audit"])
+    if not summary:
+        params = request.scope.get("path_params") or {}
+        summary = route_label(key, params)
+    writer.record(actor_id, "api", key[:200], status, summary)
 
 
 def capture_page(request, actor_id: int | None, route: str) -> None:
@@ -129,16 +145,23 @@ def capture_page(request, actor_id: int | None, route: str) -> None:
         writer.record(actor_id, "page", route if route in PAGES else "#", None)
 
 
-def action_label(kind: str, key: str, result: int | None) -> str:
+def action_label(
+    kind: str, key: str, result: int | None, summary: str | None = None,
+) -> str:
     if kind == "page":
         return f"เปิด{PAGES.get(key, 'หน้าอื่นของระบบ')}"
     if key == LOGIN:
         return "เข้าสู่ระบบสำเร็จ" if result is not None and result < 400 else "เข้าสู่ระบบไม่สำเร็จ"
-    method, _, route = key.partition(" ")
-    parts = route.strip("/").split("/")
-    family = next((FAMILIES[part] for part in reversed(parts) if part in FAMILIES), None)
-    verb = METHODS.get(method, "เรียกใช้")
-    label = ROUTES.get(key) or (f"{verb}{family}" if family else FALLBACK_LABELS.get(method, "เรียกใช้ฟังก์ชันของระบบ"))
+    if summary:
+        label = summary
+    else:
+        label = route_label(key) or ROUTES.get(key) or ""
+        if not label:
+            method, _, route = key.partition(" ")
+            parts = route.strip("/").split("/")
+            family = next((FAMILIES[part] for part in reversed(parts) if part in FAMILIES), None)
+            verb = METHODS.get(method, "เรียกใช้")
+            label = f"{verb}{family}" if family else FALLBACK_LABELS.get(method, "เรียกใช้ฟังก์ชันของระบบ")
     if result is not None and result >= 500:
         return f"{label} · ระบบขัดข้อง"
     if result is not None and result >= 400:
@@ -175,7 +198,9 @@ async def history(conn, days: int, cursor: str | None) -> dict:
     items = [{
         "id": str(row["id"]), "time": row["occurred_at"].isoformat(),
         "actor": display_name(row["actor_name"]), "kind": row["kind"],
-        "action": action_label(row["kind"], row["action_key"], row["result"]),
+        "action": action_label(
+            row["kind"], row["action_key"], row["result"], row["summary"]
+        ),
         "status": row["result"],
     } for row in rows[:100]]
     next_cursor = f"{items[-1]['time']}|{items[-1]['id']}" if len(rows) > 100 else None
@@ -183,7 +208,7 @@ async def history(conn, days: int, cursor: str | None) -> dict:
 
 
 HISTORY_QUERY = """
-    SELECT e.id,e.occurred_at,e.kind,e.action_key,e.result,
+    SELECT e.id,e.occurred_at,e.kind,e.action_key,e.summary,e.result,
         NULLIF(u.full_name,'') AS actor_name
     FROM ops_activity_events e LEFT JOIN users u ON u.id=e.actor_id AND u.deleted_at IS NULL
     WHERE e.occurred_at >= $1
@@ -194,7 +219,8 @@ HISTORY_QUERY = """
 
 async def read_live_activity(conn, start: datetime, now: datetime, environment: str, limit: int) -> list[dict]:
     rows = await conn.fetch("""
-        SELECT e.event_id, e.occurred_at, e.kind, e.action_key, e.result, u.full_name AS actor_name
+        SELECT e.event_id, e.occurred_at, e.kind, e.action_key, e.summary, e.result,
+               u.full_name AS actor_name
         FROM ops_activity_events e
         LEFT JOIN users u ON u.id = e.actor_id AND u.deleted_at IS NULL
         WHERE e.occurred_at > $1 AND e.occurred_at <= $2
@@ -206,7 +232,7 @@ async def read_live_activity(conn, start: datetime, now: datetime, environment: 
         status = row["result"]
         failed = status is not None and status >= 400
         actor = display_name(row["actor_name"])
-        action = action_label(kind, row["action_key"], status)
+        action = action_label(kind, row["action_key"], status, row["summary"])
         events.append({
             "event_id": row["event_id"],
             "occurred_at": row["occurred_at"],

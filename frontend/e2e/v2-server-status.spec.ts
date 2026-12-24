@@ -923,14 +923,15 @@ test('real committed PIRIvoice issue arrives in Chromium via Traefik', async ({
   await page.goto('/app/system?tab=logs')
   await expect(page.getByText('เชื่อมต่อแล้ว', { exact: true })).toBeVisible()
 
-  const marker = 'รายละเอียดสังเคราะห์ ' + Date.now()
+  const titleMarker = 'หัวข้อสังเคราะห์ ' + Date.now()
+  const descriptionMarker = 'รายละเอียดสังเคราะห์ ' + Date.now()
   const committed = await request.post(api + '/api/issues', {
     headers: { Authorization: `Bearer ${actors.student}` },
     data: {
       main_category: 'suggestion',
       category: 'academic',
-      title: marker,
-      description: marker,
+      title: titleMarker,
+      description: descriptionMarker,
       is_anonymous: false,
       room_id: actors.room,
     },
@@ -943,7 +944,74 @@ test('real committed PIRIvoice issue arrives in Chromium via Traefik', async ({
   await expect(event).toBeVisible({ timeout: 12000 })
   await event.click()
   await expect(page.getByRole('button', { name: `ตามคำขอ ${trace}` })).toBeVisible()
-  await expect(page.getByText(marker, { exact: true })).toHaveCount(0)
+  await expect(page.getByText(descriptionMarker, { exact: true })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'ค้นหา' }).fill(titleMarker)
+  await page.getByRole('button', { name: new RegExp(titleMarker) }).waitFor({ timeout: 12000 })
+  await expect(page.getByText(descriptionMarker, { exact: true })).toHaveCount(0)
+})
+
+test('Live Logs keeps receiving while scrolled up and supports fullscreen', async ({ page }) => {
+  // eslint-disable-next-line playwright/no-skipped-test -- requires the flagged browser build
+  test.skip(process.env.PIRI_TEST_ENABLE_LIVE_LOGS !== 'true', 'Requires the flagged browser build')
+  await mockMonitorApis(page, 'admin')
+  const base = Date.now()
+  const makeEvent = (n: number) => ({
+    version: 1,
+    event_id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    occurred_at: new Date(base + n * 20).toISOString(),
+    ingested_at: new Date(base + n * 20 + 10).toISOString(),
+    app: 'pirivoice',
+    environment: 'development',
+    kind: 'activity',
+    source: 'audit',
+    level: 'info',
+    outcome: 'success',
+    code: 'pirivoice.issue.created',
+    message: `เหตุการณ์ทดสอบ ${n}`,
+    request_id: null,
+    job_id: null,
+    duration_ms: 10,
+  })
+  let calls = 0
+  await page.route('**/api/ops/logs/stream', (route) => {
+    calls += 1
+    const items = calls === 1
+      ? Array.from({ length: 30 }, (_, i) => makeEvent(i + 1))
+      : calls === 2
+        ? Array.from({ length: 8 }, (_, i) => makeEvent(100 + i))
+        : []
+    return route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: [
+        'event: source_status\ndata: {"sources":{"audit":"ready"}}\n\n',
+        ...items.map((item) => `event: log\ndata: ${JSON.stringify(item)}\n\n`),
+        'event: heartbeat\ndata: {}\n\n',
+      ].join(''),
+    })
+  })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/app/system?tab=logs')
+  await expect(page.getByRole('button', { name: /เหตุการณ์ทดสอบ 1$/ })).toBeVisible({ timeout: 5000 })
+  await expect(page.getByText('พักหน้าจอ')).toHaveCount(0)
+  const list = page.locator('.live-list')
+  await list.evaluate((el) => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')) })
+  await expect(page.getByText('อ่านย้อนหลัง · ระบบยังรับข้อมูลใหม่')).toBeVisible()
+  await expect(page.getByText('+8 รายการใหม่')).toBeVisible({ timeout: 6000 })
+  await expect(page.getByText('พักหน้าจอ')).toHaveCount(0)
+  await page.getByRole('button', { name: '↓ ล่าสุด' }).click()
+  await expect(page.getByText('อ่านย้อนหลัง · ระบบยังรับข้อมูลใหม่')).toHaveCount(0)
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop))
+    .toBeLessThanOrEqual(2)
+  await page.getByRole('button', { name: 'เต็มจอ' }).click()
+  await expect(page.getByRole('button', { name: 'ออกจากเต็มจอ' })).toBeVisible()
+  const stage = page.locator('.live-stage')
+  const box = await stage.boundingBox()
+  expect(box?.width).toBeGreaterThanOrEqual(1279)
+  expect(box?.height).toBeGreaterThanOrEqual(899)
+  await page.getByRole('button', { name: 'ออกจากเต็มจอ' }).click()
+  await expect(page.getByRole('button', { name: 'เต็มจอ' })).toBeVisible()
 })
 
 test('Pixel event is visible only to the delegated admin', async ({ browser, baseURL }) => {
