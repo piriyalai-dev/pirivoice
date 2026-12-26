@@ -544,7 +544,7 @@ const router = createRouter({
         },
         {
           // 🖥️ สถานะเซิร์ฟเวอร์ — ดู metric host + **ทุก container บนเครื่อง**
-          //    (PIRIvoice prod/staging, pixelstand/card-stunt, traefik, ระบบเทส)
+          //    (PIRIvoice prod/staging, pixelstand/piripixel, traefik, ระบบเทส)
           //    ⚠️ admin-only เช่นเดียวกับ backend (`assert_admin`) — ไม่ใช่ permission
           path: 'system',
           name: 'server-status',

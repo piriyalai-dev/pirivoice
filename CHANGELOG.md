@@ -306,7 +306,7 @@ commit แรก `1557490` 8 ส.ค. 2026 — Initial commit 99 ไฟล์ 15
 
 **บริบท ณ ตอนนั้น** — ดูสุขภาพเครื่องต้อง SSH เข้า `pirivoice-prod` แล้วรัน `btop`,
 `docker stats`, `docker system df`, `df -h`, `ss` เอง ทุกครั้ง · เครื่องเดียวรันหลายระบบ
-พร้อมกัน — PIRIvoice production/staging, pixelstand (card-stunt) production/staging,
+พร้อมกัน — PIRIvoice production/staging, pixelstand (piripixel) production/staging,
 traefik — และมี container `Exited (137)` ค้างเป็นจำนวนมากจาก redeploy ที่ผ่านมา
 จนแยกไม่ออกว่าตัวไหนตายจริง · `docker system df` เผยว่า image (reclaimable ~29 GB)
 กับ build cache (~33 GB) กินพื้นที่มหาศาลโดยไม่มีใครเห็น
