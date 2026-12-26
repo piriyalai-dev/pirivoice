@@ -179,11 +179,12 @@
   เพราะ PR อื่นที่ merge คั่นทำให้เป้าเพี้ยน:
   ```bash
   docker compose -f docker-compose.test.yml run --rm test_runner \
-      sh -c "python -m pytest --collect-only -q /app/tests/ | tail -1"
+      python -m pytest --collect-only -q /app/tests/
   ```
 - เขียน commit กำกับทุกตัวเลข (`597 @ 023a09b`) เพื่อตรวจย้อนว่ามีอะไร merge คั่น
 - `def test_` ไม่เท่ากับจำนวนที่เก็บได้ — `parametrize` ขยายเพิ่ม ให้นับจาก `--collect-only`
-- assert ว่า `collected == passed` เพื่อปิดช่อง "มีเทสต์ถูก skip แล้วตัวเลขยังสวย"
+- เทียบ collected กับผลของแต่ละเทสต์ และตรวจเหตุผลของ skip/xfail ตาม
+  [แนวทางตรวจ runner ที่ใช้ร่วมกัน](shared.md#prove-the-regression-and-the-runner)
 
 ## รอโปรเซส: ตรวจ "มีอยู่ไหม" ไม่ใช่ "ส่งสัญญาณได้ไหม"
 

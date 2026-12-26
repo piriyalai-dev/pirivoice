@@ -30,7 +30,7 @@
   ถ้ามี `$1` (main_category) อยู่แล้ว dynamic list ต้องเริ่มที่ `f"${i + 2}"`
   ไม่ใช่ `f"${i + 1}"`
 - อาการคือ `InterfaceError: the server expects 5 arguments for this query, 6 were passed`
-- ตรวจด้วย `_assert_placeholders` (เลขสูงสุด = จำนวน params) ก่อนรันทุกครั้ง
+- ตรวจชุดเลข placeholder ด้วย [ตัวอย่าง `_assert_placeholders`](asyncpg-sql.md) ก่อนรัน
   โดยเฉพาะ migration ที่ประกอบ `NOT IN (...)` หรือ `ANY($n::int[])` แบบ dynamic
 
 ## ตารางใหม่ต้องเข้าครบ 3 ที่

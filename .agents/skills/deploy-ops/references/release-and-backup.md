@@ -31,23 +31,14 @@
   - `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ... DEFAULT <ค่าคงที่>` เป็น additive
     (PG 11+ metadata-only ไม่ rewrite ตาราง)
 - เปิดดูทุกบรรทัดที่ match; ถ้าเป็น false positive ทั้งหมด ให้เขียนกำกับไว้ให้คนถัดไป
-- ด่านที่เชื่อได้กว่า grep: ดูว่ามีไฟล์ไหน **ลบบรรทัด**
+- เปิด diff ทั้ง bootstrap และไฟล์ migration ใหม่
   ```bash
-  git diff --numstat <base> <head> -- backend/core/init_db.py
+  git diff <old>..<new> -- backend/core/init_db.py backend/migrations/
   ```
-  migration ที่ additive ล้วนจะมี `-0` ทุกไฟล์; การลบบรรทัดในโค้ดเดิมคือที่ที่ของพัง
-- ดู diff ของ DDL โดยตรง:
-  ```bash
-  git diff <old>..<new> -- backend/core/init_db.py | grep -E '^[-+]' | grep -v '^[-+][-+]'
-  ```
-- จัดชั้น migration ให้ชัด:
-  - **rollback ด้วยการสลับ image ได้**: `CREATE TABLE IF NOT EXISTS`,
-    `CREATE INDEX IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS ... DEFAULT <constant>`
-  - **rollback ไม่ได้ถ้าไม่ถอยสคีมา**: `DROP COLUMN`, `ALTER TYPE`, `DROP CONSTRAINT`
-    ที่โค้ดเก่าพึ่งพา, backfill + `SET NOT NULL`, ถอด FK
-- `IF NOT EXISTS` / `IF EXISTS` ทำให้ idempotent ⇒ รันซ้ำได้และรันพร้อมหลาย replica
-  ไม่พัง แต่ยังไม่ atomic — อย่าถือว่าเป็น transactional guarantee
-- ถ้า destructive ต้องมี backup ที่พิสูจน์กู้ได้ + แผน rollback สคีมาแยก ก่อนแตะ production
+- ประเมิน SQL แต่ละชุดกับโค้ดใน image เก่าตาม
+  [แนวทางประเมิน rollback ที่ใช้ร่วมกัน](shared.md#check-schema-compatibility-before-rollback)
+- `IF NOT EXISTS` / `IF EXISTS` ช่วยให้ DDL บาง statement รันซ้ำได้
+  ตรวจกลไก transaction และการจัดลำดับระหว่าง replica ใน migration runner ด้วย
 
 ## ตรวจ UI บน staging ด้วยบัญชีจริง
 

@@ -5,9 +5,9 @@ description: PIRIvoice frontend engineering rules. Use when editing frontend/ (V
 
 # Frontend — Vue 3 + TypeScript + Vite
 
-กฎเฉพาะชั้น `frontend/` ของ PIRIvoice สิ่งที่ต้องจำก่อนอ่านต่อ: **repo นี้ไม่มีเทสต์ที่ mount
-component** ⇒ ตรรกะที่อยู่ในเทมเพลต (`v-if`, เงื่อนไข empty state, การประกอบ patch) คือตรรกะที่
-**ทดสอบไม่ได้** ต้องแยกออกเป็นฟังก์ชันบริสุทธิ์ใน `src/*.ts` แล้วเทสต์ที่นั่น
+กฎเฉพาะชั้น `frontend/` ของ PIRIvoice ใช้ unit test กับตรรกะข้อมูล เช่น `buildPatch`
+และใช้ component test เมื่อผลที่ต้องตรวจอยู่ในเทมเพลตหรือเกิดจากการโต้ตอบกับผู้ใช้
+ดูตัวอย่าง `src/__tests__/appEmptyRow.spec.ts`
 
 ## เมื่อไหร่ควรใช้
 
@@ -22,36 +22,20 @@ component** ⇒ ตรรกะที่อยู่ในเทมเพลต 
 
 ## กฎเหล็ก
 
-1. **ตรรกะที่ตัดสินใจเรื่อง UI ต้องเป็นฟังก์ชันบริสุทธิ์ใน `.ts`** — `buildPatch`, `isDirty`,
-   `inputToDate`, `pendingOnMeBlockState`, `avatarCharOf` ฯลฯ อยู่ใน `src/` ไม่ใช่ใน `v-if`
-   ของเทมเพลต เพราะนั่นคือที่เดียวที่เทสต์เอื้อมถึง
-2. **`ref(obj)` เก็บ Proxy** ⇒ ห้ามเทียบตัวตนด้วย `===` กับ object ที่เพิ่งใส่ลง ref ให้ใช้
-   **sequence counter** ตัดสินรอบของ callback/`setTimeout` แทน
-3. **`localStorage` ไม่ reactive** — ต้องมี `ref` คู่ขนานและฟังก์ชันเขียนตัวเดียวที่ sync ทั้งคู่
-4. **ฟอร์มที่ผู้ใช้ต้องพิมพ์ ต้องเป็นหน้าเต็มหน้า** ไม่ใช่ modal ที่กดฉากหลังปิดได้ และการกัน
-   ข้อมูลหายต้องครบ **3 ชั้น** (`onBeforeRouteLeave` + `beforeunload` + `sessionStorage`)
-5. **ตั้ง `savedOk = true` ก่อน `router.push` ทุกเส้นทางที่จบงานสำเร็จ** รวมเส้นทางที่ patch ว่าง
-   (ไม่ยิง API) ไม่งั้นผู้ใช้เห็น "ยังไม่บันทึก" หลังบันทึกสำเร็จ
-6. **`PATCH` ส่งเฉพาะฟิลด์ที่เปลี่ยน และเทียบจาก baseline ที่ normalize ด้วยฟังก์ชันเดียวกับฟอร์ม**
-   — `isDirty` มีนิยามเดียว = `Object.keys(buildPatch(...)).length > 0` ห้ามใช้
-   `JSON.stringify(form) !== JSON.stringify(original)`
-7. **`z-index` แพ้ stacking context** — modal ต้องอยู่ใน `<Teleport to="body">` และ content ที่ถูก
-   ดึงด้วย margin ลบต้องมี `relative z-10` ของตัวเอง
-8. **`sticky` ตายถ้ามี `overflow != visible` ที่บรรพบุรุษชั้นไหนก็ได้** — ไล่ขึ้นถึง `<main>`;
-   ตัด overflow แนวนอนใช้ `overflow-x: clip` ไม่ใช่ `hidden`
-9. **อย่าโฆษณาสิ่งที่ทำไม่ได้** — ติดตั้ง PWA อัตโนมัติไม่มี, ไอคอนลงหน้าจอเองไม่มี,
-   `prompt()` ต้องอยู่ใน user gesture และ iOS ไม่มี API ติดตั้ง ⇒ บอกข้อจำกัดตรง ๆ
-10. **ค่าใด ๆ จาก URL / `localStorage` / response ถือเป็น input ที่ไม่เชื่อถือ** — กรองด้วย
-    allowlist และ **ปฏิเสธ ไม่ใช่ซ่อม**; `in` เดิน prototype chain, `?? []` กลืน error,
-    `filter(Boolean)` กลืนสตริงว่าง
-11. **user data ห้าม interpolate ลง `html:` ของ Swal หรือ `href`/`src` ดิบ** — `{{ }}` escape ให้
-    แต่ `html:` และ URL attribute ไม่
-12. **แยก "ว่าง" / "กำลังโหลด" / "อ่านไม่ได้" เป็นสามสถานะเสมอ** — empty state โผล่เฉพาะเมื่อ
-    fetch สำเร็จจริง และ `200`/`r.ok` ไม่ได้แปลว่าเนื้อหาถูกชนิด (SPA fallback ตอบ HTML)
+อ่าน [แนวทาง frontend ที่ใช้ร่วมกัน](references/shared.md) เมื่องานแตะ reactivity,
+fetch race, สถานะการโหลด, dirty form, CSS, การแสดงข้อมูลผู้ใช้, ดาวน์โหลด หรือ PWA
+
+- ฟอร์มที่ผู้ใช้ต้องพิมพ์ใช้หน้าเต็มและกันข้อมูลหายครบทั้ง `onBeforeRouteLeave`,
+  `beforeunload` และ draft ใน `sessionStorage` ตั้ง `savedOk = true` ก่อน `router.push`
+  แม้ patch ว่าง ใช้ `buildPatch` ที่ normalize baseline เป็นตัวตัดสิน `isDirty`
+- Modal ใช้ `<Teleport to="body">` ถ้าใช้ margin ลบดึง content ให้กำหนด `relative z-10` กับ content ด้วย
+- ตรวจค่าจาก URL, `localStorage` และ API ก่อนใช้ ใช้ allowlist สำหรับ redirect และปฏิเสธค่าที่ไม่ผ่าน
+- แยก PWA `installed` จาก `dismissed` และใช้ `(pointer: coarse)` เฉพาะตอนตัดสินใจแสดงคำชวน
+  รายละเอียดของ precache อยู่ใน [pwa-and-install.md](references/pwa-and-install.md)
 
 ## เช็กลิสต์ก่อนปิดงาน
 
-- [ ] ตรรกะใหม่ที่ตัดสินใจเรื่อง UI อยู่ในฟังก์ชันบริสุทธิ์และมี unit test (ไม่ใช่ `v-if` ล้วน)
+- [ ] ตรวจตรรกะข้อมูลด้วย unit test และตรวจผลการ render หรือ interaction ด้วย component test ตามกรณี
 - [ ] ไม่มี `===` เทียบ object ที่มาจาก `ref` / ไม่มี `in` กับค่าจาก URL
 - [ ] ฟอร์ม: `baseline` จับตอนเปิด, `buildPatch` เทียบผ่าน normalization เดียวกัน, patch ว่างไม่ยิง API
 - [ ] dirty guard ครบ 3 ชั้น และ `savedOk` ถูกตั้งก่อน `push` ทุกเส้นทาง

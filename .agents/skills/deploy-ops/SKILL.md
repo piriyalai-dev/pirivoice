@@ -51,11 +51,14 @@ docker exec "$DB" sh -c 'pg_dump -U $POSTGRES_USER -d $POSTGRES_DB' | gzip > bac
 
 ## กฎเหล็ก
 
+อ่าน [แนวทาง Swarm ที่ใช้ร่วมกัน](references/shared.md) สำหรับการเลือก stack,
+ตรวจ rollout และเช็กความเข้ากันได้ของ schema ก่อน rollback
+
 1. **ยืนยัน clone และ stack ก่อนทุกคำสั่ง** — `grep '^ENV_NAME=' .env` ใน cwd แล้วเทียบกับ `docker service ls`; บน VPS มี `prsc_test/` (staging) กับ `piri_voice/` (production) วางข้างกัน และ `pull_all.sh` เลือก stack จาก `.env` ใน cwd เท่านั้น — อย่าจำจากชื่อโฟลเดอร์.
 2. **branch ที่ checkout อยู่คือโค้ดที่จะขึ้น** — `pull_all.sh` ทำ `git reset --hard origin/$CURRENT_BRANCH`; เทส branch ที่ยังไม่ merge = `git fetch` + `git checkout -B <branch> origin/<branch>` + deploy แล้ว **กลับ `main` และ deploy ซ้ำ** หลัง merge; `git status --porcelain` ต้องว่างก่อน reset.
 3. **`docker stack deploy` ไม่อ่าน `.env` เอง** — export ก่อนด้วย `set -a; . ./.env; set +a`; ชื่อที่ dynamic ต้อง interpolate ที่ compose (`name: ${ENV_NAME}_...`) ไม่ใช่ key ของ top-level `volumes:` และไม่ใช่ `${}` ในค่า `.env`; validate ด้วย `ENV_NAME=x docker stack config -c <file>`.
-4. **env เป็น snapshot ตอน deploy** — แก้ `.env` แล้วต้อง redeploy (`./pull_all.sh`); `docker service update --force` ไม่ทำให้ค่าที่ฝังไว้เปลี่ยน; ตรวจค่าที่ container เห็นด้วย `docker exec <cid> printenv KEY` ไม่ใช่ดูไฟล์.
-5. **image เก่ายังอยู่ ≠ rollback ได้** — migration ที่แก้สัญญา (`NOT NULL`, `ALTER`, `DROP`, ถอด FK) ทำให้ image เก่าตอบ 500; rollback ต้องถอยสคีมาด้วย; เฉพาะ migration additive (`CREATE ... IF NOT EXISTS`) ที่สลับ image กลับได้; ตัดสินจาก diff จริง ไม่ใช่คำเตือนกว้าง ๆ หรือจำนวน grep.
+4. **ตรวจ env เฉพาะคีย์ที่จำเป็น** ด้วย `docker exec <cid> printenv KEY` สำหรับค่าที่เปิดเผยได้ หลัง redeploy ด้วย `./pull_all.sh`.
+5. **อ่าน migration diff เทียบกับ image ที่จะ rollback ไปหา** และใช้หัวข้อ rollback ใน [คู่มือ Swarm ของ PIRIvoice](references/swarm-deploy.md) ถ้าสคีมาใช้ด้วยกันไม่ได้.
 6. **หา container ของ Swarm ด้วยชื่อเต็ม** — ชื่อจริงคือ `<stack>_<service>.<slot>.<taskid>`; `docker ps --filter` คีย์เดียวกันเป็น OR ไม่ใช่ AND และ `name=` เป็น regex; ใช้ `docker ps -q -f "name=^${ENV_NAME}_infra_db([.]|$)"`.
 7. **อย่าส่งข้อมูลผ่าน stdin ของ `docker exec`** — `-i` แย่ง stdin ของสคริปต์ที่ห่ออยู่ ส่วนไม่ใส่ `-i` ก็อ่าน stdin ไม่ได้; ใช้ `docker cp` + path และใช้ `ssh <host> bash -s <<'EOF'` สำหรับสคริปต์หลายบรรทัด.
 8. **ห้ามดึง credential ของ production ออกมา** — ไม่ `docker service inspect ... Env`, ไม่ `docker exec env`, ไม่ `cat .env`; รันในที่ที่ credential อยู่แล้ว (`python -` + `settings`, `sh -c 'pg_dump -U $POSTGRES_USER ...'`, `printenv` ใส่ตัวแปรโดยไม่ echo); `.env` ต้องสิทธิ์ `600`.
@@ -70,7 +73,7 @@ docker exec "$DB" sh -c 'pg_dump -U $POSTGRES_USER -d $POSTGRES_DB' | gzip > bac
 - [ ] `.env` สิทธิ์ `600` และไม่มี secret ใหม่ถูกส่งผ่าน command line
 - [ ] `docker stack config` ผ่าน และไม่มี `${}` ใน key ของ `volumes:` หรือในค่า `.env`
 - [ ] migration รอบนี้จัดชั้นแล้ว (additive / destructive) และมี backup ที่พิสูจน์กู้ได้ถ้า destructive
-- [ ] deploy เสร็จตรวจ `docker service ps`, `GIT_SHA` และ `/api/version`
+- [ ] task ที่ให้บริการเป็น image ที่ตั้งใจ และฟิลด์ `commit` ของ `/api/version` ตรงกับ `GIT_SHA` ของ build
 - [ ] ถ้าแตะ `sw.js` / `manifest.json`: ตรวจ header หลัง deploy และ purge/bypass CF ตามจำเป็น
 - [ ] backup ล่าสุดผ่าน `pg_restore --list` หรือ `tar -tzf` และจำนวนตารางครบ
 - [ ] clone กลับอยู่ `main` (ถ้าเทส branch) และไม่มี worktree ค้าง

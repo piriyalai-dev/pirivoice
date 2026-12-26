@@ -157,6 +157,16 @@ share the same files.
 Load by `description`, not by reading every skill. Open a reference file only when its topic is
 actually in play.
 
+### Shared with Classroom Management
+
+The `references/shared.md` files in these four skills are the source for the shared FastAPI,
+Vue, test, and Swarm practices. Make shared edits here and run
+`node scripts/sync-shared-skills.mjs --write` to update the copies in the sibling
+`classroom-management` checkout. Run the same script with `--check` to detect differences.
+Pass a Classroom Management checkout path after the flag if it lives elsewhere.
+Review and include the matching changes in each repo. Keep local commands and conventions
+in the project references.
+
 ### Anti-bloat contract
 
 - One skill per layer; never recreate a monolith.

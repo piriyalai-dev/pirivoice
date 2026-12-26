@@ -1,5 +1,7 @@
 # swarm-deploy — Docker Swarm deploy ของ PIRIvoice
 
+ใช้ [แนวทาง Swarm ที่ใช้ร่วมกัน](shared.md) คู่กับชื่อ stack, คำสั่ง และวิธีตรวจผลของ PIRIvoice ด้านล่าง
+
 ## ยืนยัน clone และ stack ก่อนแตะ
 
 - ทุกคำสั่ง deploy ต้องรู้ก่อนว่ากำลังยืนอยู่ clone ไหน และ `ENV_NAME` คืออะไร
@@ -131,15 +133,13 @@
   ไม่ช่วยเมื่อ "ระบุ NULL มา" (ช่วยเฉพาะเมื่อไม่ระบุคอลัมน์)
 - migration ที่ทำให้ rollback ไม่ได้: `ALTER ... SET NOT NULL` + backfill, rename,
   `DROP COLUMN`, `ALTER TYPE`, `DROP CONSTRAINT` ที่โค้ดเก่าพึ่งพา, ถอด FK
-- migration ที่ rollback ด้วยการสลับ image ได้: `CREATE TABLE IF NOT EXISTS`,
-  `CREATE INDEX IF NOT EXISTS`, `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ... DEFAULT <ค่าคงที่>`
-  (PG 11+ เป็น metadata-only) — image เก่าแค่ไม่รู้จักและไม่สนใจของใหม่
-- ก่อน deploy ให้วัดจาก diff จริง:
+- การเพิ่มตาราง ดัชนี หรือคอลัมน์ที่มีค่า default เป็นกรณีที่มักสลับ image กลับได้
+  ให้ตรวจ read/write ของ image เดิมกับ schema ใหม่ตาม
+  [แนวทางที่ใช้ร่วมกัน](shared.md#check-schema-compatibility-before-rollback)
+- ก่อน deploy เปิด diff ของ bootstrap และ migration ทั้งหมดในช่วงที่จะขึ้น
   ```bash
-  git diff <old>..<new> -- backend/core/init_db.py | grep -E '^[-+]' | grep -v '^[-+][-+]'
-  git diff --numstat <old>..<new> -- backend/core/init_db.py
+  git diff <old>..<new> -- backend/core/init_db.py backend/migrations/
   ```
-  ถ้าไฟล์ migration ทุกไฟล์มี `-0` = ไม่มีการลบบรรทัด = additive ล้วน
 - อย่าตัดสินจากจำนวนที่ grep เจอ — `ON DELETE SET NULL` เป็นนโยบาย FK ไม่ใช่คำสั่งลบ
   และ `ALTER ... ADD COLUMN ... DEFAULT` ที่เป็น additive ก็ match คำว่า `ALTER`
   ⇒ เปิดดูทุกบรรทัดที่ match; ถ้าเป็น false positive ทั้งหมด ให้บันทึกไว้ให้คนถัดไป

@@ -5,9 +5,8 @@ API จากหน้าเว็บ
 
 ## `URL.revokeObjectURL` ต้องหน่วงหลัง `link.click()`
 
-- `link.click()` เป็นแค่ "เริ่มต้น" การดาวน์โหลด เบราว์เซอร์ทำงาน async ⇒ revoke ทันทีทำให้ได้ไฟล์
-  0 byte/aborted
-- หน่วง revoke เสมอ:
+ใช้ [แนวทางดาวน์โหลดที่ใช้ร่วมกัน](shared.md#downloads-and-pwa) โดยหน่วง revoke 1 วินาที
+ตามตัวอย่างของ PIRIvoice
 
 ```ts
 const url = URL.createObjectURL(blob)

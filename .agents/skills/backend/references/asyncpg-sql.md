@@ -40,24 +40,23 @@
 
 ## ตรวจจำนวน parameter
 
-- **อย่าใช้ `sql.count("$")` เป็นด่านเดียว** — มันนับจำนวนครั้งที่ `$` ปรากฏ ไม่ได้นับ
-  จำนวน parameter ที่แตกต่างกัน คิวรีที่ `$1` ถูกใช้ 4 ครั้งจะทำให้ assert พังทั้งที่ถูก
-  ใช้เลขสูงสุดแทน:
+- สำหรับ SQL ที่ประกอบจาก fragment ของ service ตรวจชุดเลข placeholder ตาม
+  [แนวทางที่ใช้ร่วมกัน](shared.md#dynamic-sql-and-asyncpg-types) การแปลงเป็น set
+  รองรับการใช้ `$1` ซ้ำ และจับเลขที่ขาดหายระหว่างทาง
 
   ```python
   import re
 
   def _assert_placeholders(sql: str, params: list) -> None:
-      highest = max((int(m) for m in re.findall(r"\$(\d+)", sql)), default=0)
-      assert highest == len(params), (
-          f"placeholder สูงสุด ${highest} ไม่ตรงกับ params {len(params)} ตัว"
-      )
+      indexes = {int(match) for match in re.findall(r"\$(\d+)", sql)}
+      expected = set(range(1, len(params) + 1))
+      assert indexes == expected, f"SQL uses {sorted(indexes)}, expected {sorted(expected)}"
   ```
 
 - วาง assert ไว้ **ต่อคิวรี** ไม่ใช่ต่อการเรียก helper — helper ที่ถือทั้ง `count_sql`
   และ `rows_sql` ต้องตรวจแยกสองรอบ
 - error `the server expects N arguments for this query, M were passed` ให้อ่านว่า
-  "จำนวน args ไม่ตรงกับคิวรีใดคิวรีหนึ่ง" แล้วไปนับ `$n` สูงสุดของแต่ละคิวรี
+  "จำนวน args ไม่ตรงกับคิวรีใดคิวรีหนึ่ง" แล้วตรวจชุด `$n` ของแต่ละคิวรี
   ไม่ใช่ไปหาว่าลืมส่งตัวไหน
 
 ## Dynamic WHERE และ SET

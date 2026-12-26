@@ -39,20 +39,14 @@ HTTP → routers/ (DI, header, exception→HTTPException)
 
 ## กฎเหล็ก
 
-- **แยกชั้น:** router ทำ DI + แปลง exception เป็น `HTTPException` (400/403/404) เท่านั้น
-  SQL และ business logic อยู่ใน service; ทุก endpoint ประกาศ `response_model=`
-- **`$n` เริ่มที่ `$1` และเรียงต่อเนื่องเสมอ** แม้ค่าบางคอลัมน์มาจาก `SELECT`
-  ห้าม reuse `$1` กับสองคอลัมน์คนละชนิด; cast ให้ชัดใน recursive CTE และ `SELECT DISTINCT`
-- **ตรวจ placeholder ด้วยเลขสูงสุด** ไม่ใช่ `sql.count("$")` (คิวรีที่ `$1` ซ้ำจะพัง)
-  `max(int(m) for m in re.findall(r"\$(\d+)", sql))` ต้องเท่ากับ `len(params)`
-- **dynamic SQL สร้างเงื่อนไขกับ params พร้อมกันในสาขาที่ใช้** อย่าสร้างล่วงหน้าแล้วทิ้ง
-  PATCH ใช้ `req.model_dump(exclude_unset=True)` และจอง `$1` ไว้ `WHERE id`
+อ่าน [แนวทาง backend ที่ใช้ร่วมกัน](references/shared.md) เมื่องานแตะ HTTP contract, PATCH,
+asyncpg, transaction, migration หรือขอบเขตวันตามเวลาไทย รายละเอียดต่อไปนี้ใช้กับ PIRIvoice
+
+- ทุก endpoint ประกาศ `response_model=` ส่วน PATCH ที่สร้าง SQL แบบ dynamic ให้จอง `$1` สำหรับ `WHERE id`
 - **pool มี 10 connection:** service ที่รับ `pool` เรียกได้เฉพาะชั้น router หรือที่ยังไม่ถือ
   connection; ข้างในต้องใช้เวอร์ชันรับ `conn`; ห้าม `asyncio.gather` ข้ามการ acquire
 - **service ที่ไม่เปิด transaction เอง** (`notify`, `notify_bulk`, `notify_fanout`) ต้องรับ
   `conn` จาก caller ต่อ — ห้ามเปิด connection ใหม่กลาง transaction
-- **เวลา:** อย่าเทียบ `date` กับ `timestamptz` ตรง ๆ — แปลงด้วย
-  `AT TIME ZONE 'Asia/Bangkok'` และ `end_date + 1` เมื่อขอบเขต inclusive
 - **list ทุกตัวมี tie-break:** `ORDER BY created_at` เดี่ยวไม่กำหนดลำดับ เพราะ
   `CURRENT_TIMESTAMP` คือเวลาเริ่ม transaction; keyset cursor ใช้ `(created_at, id)`
 - **audit ทุก create/update/delete ใน transaction เดียวกัน** และ `entity_id=str(...)`
@@ -64,23 +58,12 @@ HTTP → routers/ (DI, header, exception→HTTPException)
 - **worker ใหม่ต้องตั้ง `queue_name`** และผู้ส่งต้องระบุ `_queue_name=` ให้ตรงกัน;
   entrypoint ของ worker ต้องเรียก `logging.basicConfig` เอง
 
-## ขอบเขตของ transaction
-
-- **mutation หลาย statement ต้องอยู่ใน `async with conn.transaction():` เดียวกัน**
-  รวม audit log ด้วย — audit ที่เขียนนอก transaction จะเหลือแถวทั้งที่ข้อมูล rollback
-- **service ที่รับ `conn` ไม่เปิด transaction เอง** แต่ใช้ transaction ของ caller
-  (`notification_service.notify*` เป็นตัวอย่าง) — อย่าเปลี่ยน signature เป็น `pool`
-  เพื่อความสะดวก
-- อ่านแล้วเขียนต่อ (check-then-act) ต้องล็อกแถวด้วย `SELECT ... FOR UPDATE`
-  เพื่อกัน TOCTOU กับ resolve/cancel ที่วิ่งมาพร้อมกัน
-- soft delete เป็นค่าตั้งต้นของข้อมูลสำคัญ (`UPDATE ... SET deleted_at = NOW()`)
-  hard delete เฉพาะในฟังก์ชัน `permanent` และหลังตรวจ FK เท่านั้น
-- ก่อนใช้ `pool` ในโค้ดใหม่ ให้ถามว่าฟังก์ชันนี้อาจถูกเรียกจากใน transaction
-  ของ service อื่นหรือไม่ — ถ้าใช่ ต้องมีเวอร์ชันรับ `conn`
+- ข้อมูลสำคัญใช้ soft delete (`UPDATE ... SET deleted_at = NOW()`) โดยปริยาย
+  hard delete ทำในฟังก์ชัน `permanent` หลังตรวจ FK
 
 ## เช็กลิสต์ก่อนปิดงาน
 
-- [ ] `$n` เรียงต่อเนื่อง, เลขสูงสุดตรงกับจำนวน params, cast ครบทุกจุดที่ asyncpg เดาไม่ได้
+- [ ] SQL แต่ละ query ใช้ placeholder ครบตั้งแต่ `$1` ถึงจำนวน params และ cast เมื่อ SQL อนุมานชนิดไม่ได้
 - [ ] query ที่แตะ pool/conn อยู่ชั้นที่ถูก และไม่มี service ที่ acquire ซ้อนขณะถือ connection
 - [ ] mutation ทุกตัวอยู่ใน transaction เดียวกับ audit; rollback แล้วตัวนับ/cache ไม่ค้าง
 - [ ] เทียบเวลาข้ามชนิดใช้ `AT TIME ZONE 'Asia/Bangkok'` และมีเทสต์เคสขอบเวลาไทย
