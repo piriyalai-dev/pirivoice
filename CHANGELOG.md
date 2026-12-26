@@ -127,7 +127,182 @@ commit แรก `1557490` 8 ส.ค. 2026 — Initial commit 99 ไฟล์ 15
 
 ---
 
-## [Unreleased] — ระบบตรวจสอบสถานะเซิร์ฟเวอร์ (Phase 1–4)
+> **บันทึกการนับเวอร์ชันย้อนหลัง (26 ธ.ค. 2026):** ปรับปรุงเลขเวอร์ชันย้อนหลังทั้งหมด โดยนับทุก commit และ PR (รวม patch/fix/docs/perf/refactor) ตามลำดับจริงบน `main` เพื่อให้นับเลข `x.y.z` (ตัว `z`) ได้ละเอียดครบถ้วน พร้อมอัปเดตเลขของ Release เดิมและปล่อย Release รอบใหม่ถึงปัจจุบัน
+
+
+## [Unreleased] — ยังไม่ตัดเวอร์ชัน
+
+---
+
+## [2.31.2] — 2026-12-26 — นับเวอร์ชันย้อนหลังละเอียดจาก Git commits ครบทั้งประวัติ + ไล่ Release รอบ ธ.ค. 2026
+
+**สิ่งที่ทำ** — นับเวอร์ชันย้อนหลังละเอียดครบทุก commit/PR ตั้งแต่ `0.1.0` จนถึงปัจจุบัน และปรับ `scripts/version-manifest.tsv`, `CHANGELOG.md`, tags และ GitHub Releases ให้เป็นปัจจุบัน
+
+**Migration:** ไม่มี
+
+---
+
+## [2.31.1] — 2026-12-26 — docs(skills): sync shared FastAPI, Vue, testing, and Swarm references
+
+**สิ่งที่ทำ** — ซิงค์เอกสาร Agent Skills (`.agents/skills/*/references/shared.md`, `CLAUDE.md`, `scripts/sync-shared-skills.mjs`) ให้ตรงกัน
+
+**Migration:** ไม่มี
+
+---
+
+## [2.31.0] — 2026-12-24 — feat(activity): terminal-style Live Logs and detailed Thai actions
+
+**สิ่งที่ทำ** — เปลี่ยน Live Logs เป็นสไตล์ terminal พร้อมคำอธิบายกิจกรรมภาษาไทยอย่างละเอียด
+
+**Migration:** `041_activity_detail`
+
+---
+
+## [2.30.0] — 2026-12-23 — feat(system): redesign Live Logs console and finish Server Status styling
+
+**สิ่งที่ทำ** — ปรับดีไซน์ Live Logs Console ใหม่และเก็บงานหน้า Server Status
+
+**Migration:** ไม่มี
+
+---
+
+## [2.29.0] — 2026-12-23 — Stream readable PIRIvoice and Pixel activity in Live Logs
+
+**สิ่งที่ทำ** — สตรีมกิจกรรมของ PIRIvoice และ Pixel Stand แบบอ่านเข้าใจง่ายเข้า Live Logs
+
+**Migration:** `040_activity_history`
+
+---
+
+## [2.28.0] — 2026-12-22 — Add Server Status and scoped Live Logs
+
+**สิ่งที่ทำ** — เพิ่มหน้า Server Status เต็มรูปแบบและ Live Logs Console แบบ scoped พร้อมปรับแท็บมือถือให้เลื่อนแถวเดียว
+
+**Migration:** `039_live_log_samples`
+
+---
+
+## [2.27.1] — 2026-12-21 — feat(ui): move logout button to bottom of profile sheet and use download icon for PWA install
+
+**สิ่งที่ทำ** — ย้ายปุ่มออกจากระบบสีแดงไปด้านล่างของแผ่นโปรไฟล์ และเปลี่ยนไอคอนติดตั้ง PWA เป็นไอคอนดาวน์โหลด
+
+**Migration:** ไม่มี
+
+---
+
+## [2.27.0] — 2026-12-21 — feat(ui): Full Frontend UI Rewrite v2 (Phases 00–08)
+
+**สิ่งที่ทำ** — ยกเครื่องหน้าตา Frontend ใหม่ทั้งหมด (UI Rewrite v2 Phases 00–08): App Shell ใหม่, Today/Announcements, PIRI Boards, Issue Wizard, Work Queues, Pixel Stand Card และถอด Legacy UI เก่า (คงหน้า Landing เดิม)
+
+**Migration:** ไม่มี (ปรับเฉพาะ Frontend และเอกสารสถาปัตยกรรม)
+
+---
+
+## [2.26.0] — 2026-12-20 — feat(boards): add Facebook-style reactions, public board view, OG share preview, and view counts
+
+**สิ่งที่ทำ** — เพิ่มปฏิกิริยาแบบ Facebook บน PIRI Boards, มุมมองบอร์ดสาธารณะ, OG share preview และตัวนับยอดเข้าชม
+
+**Migration:** ไม่มี
+
+---
+
+## [2.25.2] — 2026-12-04 — perf(monitor): bound container sample queries, add ts index, and auto-prune docker images
+
+**สิ่งที่ทำ** — จำกัดช่วง query ของ container samples, เพิ่ม index `ts` และตั้ง auto-prune Docker image ที่ไม่ใช้งาน
+
+**Migration:** `038_monitor_container_ts_index`
+
+---
+
+## [2.25.1] — 2026-12-03 — refactor(docs): แยก docs/skills.md เป็น Agent Skills 4 ชุด
+
+**สิ่งที่ทำ** — refactor(docs): แยก docs/skills.md เป็น Agent Skills 4 ชุด (PR #182 · commit `c3b7014`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.25.0] — 2026-12-03 — feat(internal): roster API สำหรับ Pixel (levels/grade)
+
+**สิ่งที่ทำ** — เพิ่ม Internal Roster API (`/api/internal/roster/levels`, `/api/internal/roster/grade`) สำหรับ Pixel Stand ดึงรายชื่อนักเรียนตามระดับชั้นและห้อง พร้อมเทียบ internal key แบบ bytes กัน header non-ASCII
+
+**Migration:** ไม่มี
+
+---
+
+## [2.24.0] — 2026-12-02 — feat(monitor): Phase 3–4 — APM, DB diagnostics, backup heartbeat, probes, alerts
+
+**Phase 3 — APM & วินิจฉัยอัตโนมัติ**
+
+- **Telemetry ในโปรเซส backend** — middleware วัดทุก `/api/*` + asyncpg query logger
+  (hook ใหม่ของ asyncpg 0.29) สะสมเวลา DB ต่อ request ⇒ slow request มี breakdown
+  App vs DB และ query count (จับ N+1); histogram latency ต่อนาทีรวมกันคำนวณ p50/p95/p99
+  ได้โดยไม่ต้องพึ่ง `pg_stat_statements` (ไม่ต้องรีสตาร์ท Postgres)
+- **สถิติคิวรีของตัวเอง** — normalize `$n` + hash เก็บเป็น `monitor_query_stats`
+  ⇒ แท็บ DB มี Top slow queries, query count, errors
+- **Event loop lag** — task วัด drift ทุก 0.5 วิ ต่อ replica ⇒ เห็น sync code บล็อก worker
+- **แท็บประสิทธิภาพ API** — RPS/peak, error 4xx/5xx, p50/95/99 + ปริมาณ request,
+  ตาราง slow requests พร้อมแถบสัดส่วนเวลา + ป้าย `⚠ N+1?`
+- **แท็บฐานข้อมูล** — connections (active/idle/idle-in-transaction vs max), app pool,
+  buffer cache hit, locks/query ค้าง >2 วิ, ตารางใหญ่ + สุขภาพ index (seq vs idx scan)
+- **Diagnostic Rule Engine** — เทียบหลายชั้นแล้วสรุปภาษาไทย (DB-bound, event loop,
+  CPU steal/iowait, OOM, swap storm, disk/build cache, CLOSE_WAIT, backup ค้าง/ล้ม,
+  probe ล้ม) ⇒ Triage Hero + `/api/monitor/diagnostics`
+
+**Phase 4 — งานเบื้องหลัง ความปลอดภัย และแจ้งเตือน**
+
+- **Backup heartbeat** — `POST /api/monitor/backup-report` (X-API-Key) + การ์ด 30 วัน
+  (เขียว/เหลือง/แดง) · `ops/backup/backup.sh` ส่งรายงานเองเมื่อตั้ง `MONITOR_API_URL`
+- **Synthetic probes + SSL** — collector ยิง URL ภายนอกทุก 60 วิ (`MONITOR_PROBE_TARGETS`)
+  วัด status/TTFB และนับวันหมดอายุใบรับรอง (เตือน < 14 วัน)
+- **Traffic anomalies** — นับ 401/403/404 ต่อชั่วโมง + Top IP 15 นาที (เก็บเฉพาะ 4xx/5xx)
+- **แจ้งเตือนอัตโนมัติ** — `MONITOR_ALERT_WEBHOOK` (Discord/Slack) ยิงเฉพาะ critical
+  พร้อม dedupe 30 นาทีผ่าน `monitor_events`
+- **UI** — ตัวเลือกช่วงเวลาเปลี่ยนจากชิป 5 ตัวเป็น **dropdown** (ลดความรกของหัวหน้า)
+  · แท็บ APM/ฐานข้อมูล/งานเบื้องหลังใช้งานได้จริง (ไม่มี placeholder เหลือ)
+
+**Migration:** 036_monitor_foundation + 037_monitor_apm_phase34 (additive ทั้งคู่) — 036:
+ตาราง `monitor_host_samples`, `monitor_host_rollups`,
+`monitor_container_samples`, `monitor_container_rollups`, `monitor_docker_df_samples`,
+`monitor_probe_samples`, `monitor_events`, `monitor_host_info` · 037: `monitor_apm_minute`,
+`monitor_slow_requests`, `monitor_query_stats`, `monitor_eventloop_samples`,
+`monitor_backup_reports`, `monitor_traffic_ip` + `monitor_probe_samples.ssl_days_left`
+
+---
+
+## [2.23.4] — 2026-12-02 — fix(monitor): df อ่าน usage key เอกพจน์ของ Docker 29 (290GB → 47GB)
+
+**สิ่งที่ทำ** — fix(monitor): df อ่าน usage key เอกพจน์ของ Docker 29 (290GB → 47GB) (PR #179 · commit `7592602`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.23.3] — 2026-12-02 — fix(monitor): df ทุก 15 นาที + unhealthy-running = warn
+
+**สิ่งที่ทำ** — fix(monitor): df ทุก 15 นาที + unhealthy-running = warn (PR #178 · commit `78a224a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.23.2] — 2026-12-02 — fix(monitor): docker system df เบื้องหลัง (ใช้ ~80 วิ/รอบบน host นี้)
+
+**สิ่งที่ทำ** — fix(monitor): docker system df เบื้องหลัง (ใช้ ~80 วิ/รอบบน host นี้) (PR #177 · commit `00786ec`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.23.1] — 2026-12-02 — fix(monitor): exited containers ไม่ถูกนับเป็น unhealthy + ลด log ท่วม
+
+**สิ่งที่ทำ** — fix(monitor): exited containers ไม่ถูกนับเป็น unhealthy + ลด log ท่วม (PR #176 · commit `7a9526b`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.23.0] — 2026-12-02 — feat(monitor): ระบบสถานะเซิร์ฟเวอร์ — collector + หน้า /app/system (Phase 1–2)
 
 **บริบท ณ ตอนนั้น** — ดูสุขภาพเครื่องต้อง SSH เข้า `pirivoice-prod` แล้วรัน `btop`,
 `docker stats`, `docker system df`, `df -h`, `ss` เอง ทุกครั้ง · เครื่องเดียวรันหลายระบบ
@@ -174,43 +349,11 @@ rollup SQL ด้วย `date_bin` + `pg_advisory_xact_lock` · chart.js plugin 
 jsonb/REAL/polling); rollback ด้วย image เก่าต้องลบ service `monitor`/`docker_socket_proxy`
 ก่อน เพราะโมดูลไม่มีในภาพเก่า (schema additive ถอยได้ ไม่ต้องแตะ DB)
 
-**Phase 3 — APM & วินิจฉัยอัตโนมัติ**
+**Migration:** `036_monitor_foundation` — ตาราง `monitor_host_samples`, `monitor_host_rollups`, `monitor_container_samples`, `monitor_container_rollups`, `monitor_docker_df_samples`, `monitor_probe_samples`, `monitor_events`, `monitor_host_info`
 
-- **Telemetry ในโปรเซส backend** — middleware วัดทุก `/api/*` + asyncpg query logger
-  (hook ใหม่ของ asyncpg 0.29) สะสมเวลา DB ต่อ request ⇒ slow request มี breakdown
-  App vs DB และ query count (จับ N+1); histogram latency ต่อนาทีรวมกันคำนวณ p50/p95/p99
-  ได้โดยไม่ต้องพึ่ง `pg_stat_statements` (ไม่ต้องรีสตาร์ท Postgres)
-- **สถิติคิวรีของตัวเอง** — normalize `$n` + hash เก็บเป็น `monitor_query_stats`
-  ⇒ แท็บ DB มี Top slow queries, query count, errors
-- **Event loop lag** — task วัด drift ทุก 0.5 วิ ต่อ replica ⇒ เห็น sync code บล็อก worker
-- **แท็บประสิทธิภาพ API** — RPS/peak, error 4xx/5xx, p50/95/99 + ปริมาณ request,
-  ตาราง slow requests พร้อมแถบสัดส่วนเวลา + ป้าย `⚠ N+1?`
-- **แท็บฐานข้อมูล** — connections (active/idle/idle-in-transaction vs max), app pool,
-  buffer cache hit, locks/query ค้าง >2 วิ, ตารางใหญ่ + สุขภาพ index (seq vs idx scan)
-- **Diagnostic Rule Engine** — เทียบหลายชั้นแล้วสรุปภาษาไทย (DB-bound, event loop,
-  CPU steal/iowait, OOM, swap storm, disk/build cache, CLOSE_WAIT, backup ค้าง/ล้ม,
-  probe ล้ม) ⇒ Triage Hero + `/api/monitor/diagnostics`
+---
 
-**Phase 4 — งานเบื้องหลัง ความปลอดภัย และแจ้งเตือน**
-
-- **Backup heartbeat** — `POST /api/monitor/backup-report` (X-API-Key) + การ์ด 30 วัน
-  (เขียว/เหลือง/แดง) · `ops/backup/backup.sh` ส่งรายงานเองเมื่อตั้ง `MONITOR_API_URL`
-- **Synthetic probes + SSL** — collector ยิง URL ภายนอกทุก 60 วิ (`MONITOR_PROBE_TARGETS`)
-  วัด status/TTFB และนับวันหมดอายุใบรับรอง (เตือน < 14 วัน)
-- **Traffic anomalies** — นับ 401/403/404 ต่อชั่วโมง + Top IP 15 นาที (เก็บเฉพาะ 4xx/5xx)
-- **แจ้งเตือนอัตโนมัติ** — `MONITOR_ALERT_WEBHOOK` (Discord/Slack) ยิงเฉพาะ critical
-  พร้อม dedupe 30 นาทีผ่าน `monitor_events`
-- **UI** — ตัวเลือกช่วงเวลาเปลี่ยนจากชิป 5 ตัวเป็น **dropdown** (ลดความรกของหัวหน้า)
-  · แท็บ APM/ฐานข้อมูล/งานเบื้องหลังใช้งานได้จริง (ไม่มี placeholder เหลือ)
-
-**Migration:** 036_monitor_foundation + 037_monitor_apm_phase34 (additive ทั้งคู่) — 036:
-ตาราง `monitor_host_samples`, `monitor_host_rollups`,
-`monitor_container_samples`, `monitor_container_rollups`, `monitor_docker_df_samples`,
-`monitor_probe_samples`, `monitor_events`, `monitor_host_info` · 037: `monitor_apm_minute`,
-`monitor_slow_requests`, `monitor_query_stats`, `monitor_eventloop_samples`,
-`monitor_backup_reports`, `monitor_traffic_ip` + `monitor_probe_samples.ssl_days_left`
-
-## [2.6.0] — 2026-12-01 — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
+## [2.22.1] — 2026-12-01 — Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง
 
 **บริบท ณ ตอนนั้น** — รหัสเริ่มต้นของบัญชีคือรหัสนักเรียน/รหัส seed ซึ่งเพื่อนหรือใครก็เดาได้
 ระบบมี flag `must_change_password` และหน้าเปลี่ยนรหัสอยู่แล้ว แต่ใช้เฉพาะบัญชีที่สร้างใหม่บางเส้นทาง
@@ -261,7 +404,377 @@ jsonb/REAL/polling); rollback ด้วย image เก่าต้องลบ 
 — `student_import_jobs.selected_rows JSONB` + `idx_students_student_id_year` (idempotent)
 · rollback = image tag เดิม (คอลัมน์/index ใหม่ไม่กระทบโค้ดเก่า; flag ของ 034 ไม่ย้อนกลับเอง)
 
-## [2.5.0] — 2026-11-26 — รูปภาพใช้ได้ทุกส่วน — เรื่อง · บอร์ด · ประกาศ · กิจกรรม และโปรไฟล์
+---
+
+## [2.22.0] — 2026-12-01 — feat(import): Dry Run ก่อนนำเข้านักเรียน + เก็บตำแหน่งเดิมเมื่อช่องว่าง
+
+**สิ่งที่ทำ** — feat(import): Dry Run ก่อนนำเข้านักเรียน + เก็บตำแหน่งเดิมเมื่อช่องว่าง (PR #173 · commit `fd42084`)
+
+**Migration:** `035_import_selected_rows`
+
+---
+
+## [2.21.6] — 2026-11-30 — fix(report): กำหนด tab stop ของรายการให้แน่นอน
+
+**สิ่งที่ทำ** — fix(report): กำหนด tab stop ของรายการให้แน่นอน (PR #172 · commit `190b580`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.5] — 2026-11-30 — docs(manual): แคป dashboard-activity-chart ครั้งสุดท้าย (ครบ 64/64)
+
+**สิ่งที่ทำ** — docs(manual): แคป dashboard-activity-chart ครั้งสุดท้าย (ครบ 64/64) (PR #171 · commit `0ba637d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.4] — 2026-11-30 — docs(manual): แคปรอบ 2 อีก 20 ภาพ + ปรับบท 7.1/15.1
+
+**สิ่งที่ทำ** — docs(manual): แคปรอบ 2 อีก 20 ภาพ + ปรับบท 7.1/15.1 (PR #170 · commit `318ac70`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.3] — 2026-11-30 — fix(audit): เติมป้ายภาษาไทยให้ action ของบอร์ด
+
+**สิ่งที่ทำ** — fix(audit): เติมป้ายภาษาไทยให้ action ของบอร์ด (PR #169 · commit `bd41e30`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.2] — 2026-11-30 — fix(ui): ช่องทางติดต่อเป็น singto1597@gmail.com + ลิงก์เครดิตผู้พัฒนา
+
+**สิ่งที่ทำ** — fix(ui): ช่องทางติดต่อเป็น singto1597@gmail.com + ลิงก์เครดิตผู้พัฒนา (PR #168 · commit `5482584`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.1] — 2026-11-30 — feat(ui): เครดิตท้ายหน้าแบบมินิมอล + avatar อ่านป้าย/คำนำหน้าได้
+
+**สิ่งที่ทำ** — feat(ui): เครดิตท้ายหน้าแบบมินิมอล + avatar อ่านป้าย/คำนำหน้าได้ (PR #167 · commit `02489f3`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.21.0] — 2026-11-30 — feat(auth): บังคับตั้งรหัสของตัวเองครั้งแรก + แอดมินรีเซ็ตรหัสให้นักเรียน
+
+**สิ่งที่ทำ** — feat(auth): บังคับตั้งรหัสของตัวเองครั้งแรก + แอดมินรีเซ็ตรหัสให้นักเรียน (PR #166 · commit `ec1e9c4`)
+
+**Migration:** `034_force_password_change`
+
+---
+
+## [2.20.0] — 2026-11-30 — feat(ui): เครดิตท้ายหน้า "เพิ่มเติม" + footer Login ใช้ร่วมกัน
+
+**สิ่งที่ทำ** — feat(ui): เครดิตท้ายหน้า "เพิ่มเติม" + footer Login ใช้ร่วมกัน (PR #165 · commit `2d711a6`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.19.2] — 2026-11-29 — feat(home): กริดเมนูลัด 3 คอลัมน์เต็มความกว้างบนจอใหญ่
+
+**สิ่งที่ทำ** — feat(home): กริดเมนูลัด 3 คอลัมน์เต็มความกว้างบนจอใหญ่ (PR #164 · commit `136545a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.19.1] — 2026-11-29 — fix(home): จัดกริดเมนูลัดชิดซ้าย + กัน FAB ทับการ์ดสุดท้าย
+
+**สิ่งที่ทำ** — fix(home): จัดกริดเมนูลัดชิดซ้าย + กัน FAB ทับการ์ดสุดท้าย (PR #163 · commit `2cb7350`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.19.0] — 2026-11-29 — feat(home): ดีไซน์ใหม่ "เมนูลัดของโรงเรียน"
+
+**สิ่งที่ทำ** — feat(home): ดีไซน์ใหม่ "เมนูลัดของโรงเรียน" (PR #162 · commit `bee7662`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.18.0] — 2026-11-29 — feat: บัญชีพิเศษ + Internal User Search + เมนูลัด/Fullscreen Pixel
+
+**สิ่งที่ทำ** — feat: บัญชีพิเศษ + Internal User Search + เมนูลัด/Fullscreen Pixel (PR #161 · commit `bff509b`)
+
+**Migration:** `033_special_accounts`
+
+---
+
+## [2.17.0] — 2026-11-29 — feat(sso): ฝัง Pixel ใน fullscreen iframe (PWA เนียนเป็นระบบเดียว)
+
+**สิ่งที่ทำ** — feat(sso): ฝัง Pixel ใน fullscreen iframe (PWA เนียนเป็นระบบเดียว) (PR #160 · commit `eef185d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.16.0] — 2026-11-29 — feat(sso): Seamless SSO ไป Pixel Stand (IdP)
+
+**สิ่งที่ทำ** — feat(sso): Seamless SSO ไป Pixel Stand (IdP) (PR #159 · commit `bdf3391`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.26] — 2026-11-28 — fix(screenshots): ตรวจภาพทุกใบเทียบบท + แคปใหม่ชุดแรก 16 รูป
+
+**สิ่งที่ทำ** — fix(screenshots): ตรวจภาพทุกใบเทียบบท + แคปใหม่ชุดแรก 16 รูป (PR #158 · commit `48070df`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.25] — 2026-11-27 — fix(screenshots): แคป public 2 รูป (landing 4 จุด + login 4 จุด)
+
+**สิ่งที่ทำ** — fix(screenshots): แคป public 2 รูป (landing 4 จุด + login 4 จุด) (PR #157 · commit `475acfa`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.24] — 2026-11-27 — fix(screenshots): แก้หมวดเรื่องทดสอบ 38–40 แล้วแคปหน้าที่ได้รับผลกระทบใหม่
+
+**สิ่งที่ทำ** — fix(screenshots): แก้หมวดเรื่องทดสอบ 38–40 แล้วแคปหน้าที่ได้รับผลกระทบใหม่ (PR #156 · commit `6b38a83`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.23] — 2026-11-27 — fix(screenshots): แคป user 6 รูปให้วงตรงบท + เครื่องแคปกด div/กรอกฟอร์มได้
+
+**สิ่งที่ทำ** — fix(screenshots): แคป user 6 รูปให้วงตรงบท + เครื่องแคปกด div/กรอกฟอร์มได้ (PR #155 · commit `c895a6a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.22] — 2026-11-27 — fix(screenshots): แคป admin 3 รูป + ปรับบท 23/25 ให้ตรง UI จริง
+
+**สิ่งที่ทำ** — fix(screenshots): แคป admin 3 รูป + ปรับบท 23/25 ให้ตรง UI จริง (PR #154 · commit `a49feab`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.21] — 2026-11-27 — fix(screenshots): แคป staff 5 รูปใหม่ให้วงกลมตรงเลขในบท
+
+**สิ่งที่ทำ** — fix(screenshots): แคป staff 5 รูปใหม่ให้วงกลมตรงเลขในบท (PR #153 · commit `390b79f`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.20] — 2026-11-27 — docs(screenshots): HANDOFF งานคู่มือและแคปหน้าจอ
+
+**สิ่งที่ทำ** — docs(screenshots): HANDOFF งานคู่มือและแคปหน้าจอ (PR #152 · commit `c0bfabe`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.19] — 2026-11-27 — fix(screenshots): moderation-board + event-checkin-code
+
+**สิ่งที่ทำ** — fix(screenshots): moderation-board + event-checkin-code (PR #151 · commit `2e8ba93`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.18] — 2026-11-27 — fix(screenshots): playbook-reader (vol1)
+
+**สิ่งที่ทำ** — fix(screenshots): playbook-reader (vol1) (PR #150 · commit `31b85a9`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.17] — 2026-11-27 — fix(screenshots): landing-stats + issue-detail + home
+
+**สิ่งที่ทำ** — fix(screenshots): landing-stats + issue-detail + home (PR #149 · commit `f3d9af8`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.16] — 2026-11-27 — fix(screenshots): แคปแดชบอร์ดผู้ดูแล 4 รูป
+
+**สิ่งที่ทำ** — fix(screenshots): แคปแดชบอร์ดผู้ดูแล 4 รูป (PR #148 · commit `93476fa`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.15] — 2026-11-27 — fix(screenshots): ปิด audit-filters + selN
+
+**สิ่งที่ทำ** — fix(screenshots): ปิด audit-filters + selN (PR #147 · commit `67e7730`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.14] — 2026-11-27 — fix(manual): 23.1 ป้ายช่องกรองตรงกับ UI (การกระทำ)
+
+**สิ่งที่ทำ** — fix(manual): 23.1 ป้ายช่องกรองตรงกับ UI (การกระทำ) (PR #146 · commit `ef6f0c5`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.13] — 2026-11-27 — feat(screenshots): js click + targets ที่เหลือ
+
+**สิ่งที่ทำ** — feat(screenshots): js click + targets ที่เหลือ (PR #145 · commit `e28425a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.12] — 2026-11-27 — fix(screenshots): แคป event-menu
+
+**สิ่งที่ทำ** — fix(screenshots): แคป event-menu (PR #144 · commit `ff87d56`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.11] — 2026-11-27 — fix(screenshots): แคป student-role-menu + issue-close
+
+**สิ่งที่ทำ** — fix(screenshots): แคป student-role-menu + issue-close (PR #143 · commit `dda1f0e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.10] — 2026-11-27 — fix(screenshots): ปิดงาน moderation (queue + processed)
+
+**สิ่งที่ทำ** — fix(screenshots): ปิดงาน moderation (queue + processed) (PR #142 · commit `54c1b51`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.9] — 2026-11-27 — fix(screenshots): ปรับ marks ให้จับ element เล็กสุด
+
+**สิ่งที่ทำ** — fix(screenshots): ปรับ marks ให้จับ element เล็กสุด (PR #141 · commit `4ade0c9`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.8] — 2026-11-27 — fix(screenshots): แคป student-import + click last()
+
+**สิ่งที่ทำ** — fix(screenshots): แคป student-import + click last() (PR #140 · commit `903fd58`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.7] — 2026-11-27 — fix(manual): code span เป็นตัวหนา + แคปสถานะเรื่อง 4 รูป
+
+**สิ่งที่ทำ** — fix(manual): code span เป็นตัวหนา + แคปสถานะเรื่อง 4 รูป (PR #139 · commit `b6c07d7`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.6] — 2026-11-27 — fix(screenshots): แคป events/events-list/event-detail
+
+**สิ่งที่ทำ** — fix(screenshots): แคป events/events-list/event-detail (PR #138 · commit `0a6085e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.5] — 2026-11-27 — fix(screenshots): แคปชุดผู้ดูแลระบบเพิ่ม 4 รูป
+
+**สิ่งที่ทำ** — fix(screenshots): แคปชุดผู้ดูแลระบบเพิ่ม 4 รูป (PR #137 · commit `d163b7c`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.4] — 2026-11-27 — fix(screenshots): แคป event-create + fallback การจับข้อความ
+
+**สิ่งที่ทำ** — fix(screenshots): แคป event-create + fallback การจับข้อความ (PR #136 · commit `9213734`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.3] — 2026-11-27 — fix(screenshots): แคปสถานะเรื่องชุดเจ้าหน้าที่ 5 รูป
+
+**สิ่งที่ทำ** — fix(screenshots): แคปสถานะเรื่องชุดเจ้าหน้าที่ 5 รูป (PR #135 · commit `77ea66e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.2] — 2026-11-27 — fix(screenshots): แคปชุดผู้ดูแลระบบใหม่ 5 รูป
+
+**สิ่งที่ทำ** — fix(screenshots): แคปชุดผู้ดูแลระบบใหม่ 5 รูป (PR #134 · commit `ef6760a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.1] — 2026-11-27 — fix(screenshots): แคปชุดเจ้าหน้าที่ใหม่ 9 รูป + สิทธิ์บัญชี e2e
+
+**สิ่งที่ทำ** — fix(screenshots): แคปชุดเจ้าหน้าที่ใหม่ 9 รูป + สิทธิ์บัญชี e2e (PR #133 · commit `fa9b331`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.15.0] — 2026-11-27 — feat(screenshots): เครื่องมือแคปหน้าจอคู่มือ + แคปใหม่ชุดผู้ใช้
+
+**สิ่งที่ทำ** — feat(screenshots): เครื่องมือแคปหน้าจอคู่มือ + แคปใหม่ชุดผู้ใช้ (PR #132 · commit `611140e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.14.2] — 2026-11-27 — fix(manual): ระยะขอบราชการไทย + แคปภาพหน้าเว็บใหม่ 8 รูป
+
+**สิ่งที่ทำ** — fix(manual): ระยะขอบราชการไทย + แคปภาพหน้าเว็บใหม่ 8 รูป (PR #131 · commit `bd8e5a2`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.14.1] — 2026-11-27 — fix(manual): สไตล์เอกสารราชการ + ล้างกลิ่น AI ในเนื้อหา 27 บท
+
+**สิ่งที่ทำ** — fix(manual): สไตล์เอกสารราชการ + ล้างกลิ่น AI ในเนื้อหา 27 บท (PR #130 · commit `3ef833a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.14.0] — 2026-11-26 — feat(reports): สคริปต์สร้างคู่มือ PIRIvoice เป็น .odt มาตรฐานรายงานราชการ
+
+**สิ่งที่ทำ** — feat(reports): สคริปต์สร้างคู่มือ PIRIvoice เป็น .odt มาตรฐานรายงานราชการ (PR #129 · commit `cb7845e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.13.3] — 2026-11-26 — docs(manual): คู่มือทางการ 27 บท ฉบับเกลาส่งมอบ + linter ตรวจคำ
+
+**สิ่งที่ทำ** — docs(manual): คู่มือทางการ 27 บท ฉบับเกลาส่งมอบ + linter ตรวจคำ (PR #128 · commit `e04cfd5`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.13.2] — 2026-11-26 — รูปภาพใช้ได้ทุกส่วน — เรื่อง · บอร์ด · ประกาศ · กิจกรรม และโปรไฟล์
 
 **บริบท ณ ตอนนั้น** — v2.4.0 เก็บเลขเวอร์ชันและประวัติได้แล้ว แต่ระบบยัง **เก็บและแสดงรูปไม่ได้เลย** —
 เรื่องมีแต่ข้อความ บอร์ด ประกาศ กิจกรรมเป็นตัวหนังสือล้วน รูปโปรไฟล์เป็นตัวอักษรย่อ
@@ -582,7 +1095,121 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 **Migration:** ไม่มี
 
-## [2.4.0] — 2026-10-31 — ทำให้ประวัติเชื่อถือได้: SAD, dry-run, rollback, CI
+---
+
+## [2.13.1] — 2026-11-26 — docs(manual): ปรับคู่มือ 12 บท + ภาพประกอบ 15 ใบให้ตรงกับระบบรูปภาพ
+
+**สิ่งที่ทำ** — docs(manual): ปรับคู่มือ 12 บท + ภาพประกอบ 15 ใบให้ตรงกับระบบรูปภาพ (PR #126 · commit `518872b`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.13.0] — 2026-11-26 — feat(media): รูปโปรไฟล์ (avatar) — PR5/5 ปิดรอบรูปภาพ
+
+**สิ่งที่ทำ** — feat(media): รูปโปรไฟล์ (avatar) — PR5/5 ปิดรอบรูปภาพ (PR #125 · commit `6165fab`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.12.0] — 2026-11-26 — feat(media): ปกกิจกรรม — อัปเข้าเซิร์ฟเวอร์ (PR4/5)
+
+**สิ่งที่ทำ** — feat(media): ปกกิจกรรม — อัปเข้าเซิร์ฟเวอร์ (PR4/5) (PR #124 · commit `290be1c`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.11.0] — 2026-11-26 — feat(media): รูปประกาศ — เห็นเฉพาะผู้ที่ล็อกอิน
+
+**สิ่งที่ทำ** — feat(media): รูปประกาศ — เห็นเฉพาะผู้ที่ล็อกอิน (PR #123 · commit `354b003`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.10.0] — 2026-11-25 — feat(media): รูปปกบอร์ด PIRI และรูปในคอมเมนต์
+
+**สิ่งที่ทำ** — feat(media): รูปปกบอร์ด PIRI และรูปในคอมเมนต์ (PR #122 · commit `88c30b4`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.9.0] — 2026-11-25 — feat(media): แกนกลางรูปภาพกลาง (media_images) — PR1/5
+
+**สิ่งที่ทำ** — feat(media): แกนกลางรูปภาพกลาง (media_images) — PR1/5 (PR #121 · commit `85db694`)
+
+**Migration:** `032_media_images`
+
+---
+
+## [2.8.0] — 2026-11-25 — feat(media): เก็บรูปหลักฐานของเรื่องบนเซิร์ฟเวอร์ + backup/DR
+
+**สิ่งที่ทำ** — feat(media): เก็บรูปหลักฐานของเรื่องบนเซิร์ฟเวอร์ + backup/DR (PR #120 · commit `487412d`)
+
+**Migration:** `031_issue_images`
+
+---
+
+## [2.7.3] — 2026-11-19 — chore(repo): ชี้ remote/links ไป org piriyalai-dev/pirivoice
+
+**สิ่งที่ทำ** — chore(repo): ชี้ remote/links ไป org piriyalai-dev/pirivoice (PR #119 · commit `d7b2776`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.7.2] — 2026-11-04 — polish(audit): รวมบรรทัด meta ของการ์ดเป็นบรรทัดเดียว
+
+**สิ่งที่ทำ** — polish(audit): รวมบรรทัด meta ของการ์ดเป็นบรรทัดเดียว (PR #118 · commit `ff70869`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.7.1] — 2026-11-04 — fix(audit): ไม่โชว์ user_id ดิบเป็นบรรทัดรองในการ์ด
+
+**สิ่งที่ทำ** — fix(audit): ไม่โชว์ user_id ดิบเป็นบรรทัดรองในการ์ด (PR #117 · commit `386337b`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.7.0] — 2026-11-04 — feat(audit): หน้าบันทึกการใช้งานแบบมือถือ + เลื่อนหน้า keyset
+
+**สิ่งที่ทำ** — feat(audit): หน้าบันทึกการใช้งานแบบมือถือ + เลื่อนหน้า keyset (PR #116 · commit `fb2147b`)
+
+**Migration:** `030_audit_logs_keyset_index`
+
+---
+
+## [2.6.0] — 2026-11-04 — feat(frontend): จำค่าเก่า + รีเฟรชเงียบ (stale-while-revalidate ทุกหน้า)
+
+**สิ่งที่ทำ** — feat(frontend): จำค่าเก่า + รีเฟรชเงียบ (stale-while-revalidate ทุกหน้า) (PR #115 · commit `339293f`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.5.5] — 2026-10-31 — docs(changelog): บันทึกการแก้ race ของ CI ใต้ [Unreleased]
+
+**สิ่งที่ทำ** — docs(changelog): บันทึกการแก้ race ของ CI ใต้ [Unreleased] (PR #114 · commit `1b06865`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.5.4] — 2026-10-31 — ci(version): กัน race ตอน push tag กับ main
+
+**สิ่งที่ทำ** — ci(version): กัน race ตอน push tag กับ main (PR #113 · commit `20ccd57`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.5.3] — 2026-10-31 — ทำให้ประวัติเชื่อถือได้: SAD, dry-run, rollback, CI
 
 **บริบท ณ ตอนนั้น** — หลัง v2.3.0 ระบบมีเลขเวอร์ชันแล้ว แต่ประวัติ 35 เวอร์ชันก่อนหน้า
 ยังเป็นรายการ Added/Changed/Fixed ที่อ่านแล้วไม่รู้ว่า "ทำไม" กับ "เจออะไร"
@@ -611,7 +1238,17 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 ---
 
-## [2.3.0] — 2026-10-31 — ใส่เลขเวอร์ชันให้ระบบ แล้วเริ่มนับจากตรงนี้
+---
+
+## [2.5.2] — 2026-10-31 — docs(skills): บันทึกกับดัก \`pull_all.sh\` อ่านสคริปต์เดิมระหว่างรัน
+
+**สิ่งที่ทำ** — docs(skills): บันทึกกับดัก \`pull_all.sh\` อ่านสคริปต์เดิมระหว่างรัน (PR #111 · commit `4e40f68`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.5.1] — 2026-10-31 — ใส่เลขเวอร์ชันให้ระบบ แล้วเริ่มนับจากตรงนี้
 
 **บริบท ณ ตอนนั้น** — ระบบรันจริงมาตั้งแต่ 1.0.0 (23 ส.ค.) แต่ตอบไม่ได้ว่าบน production
 รันโค้ดชุดไหน `backend/core/config.py` มี `PROJECT_VERSION = "2.3.0"` ที่ไม่มีใครอ่าน
@@ -652,7 +1289,17 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 ---
 
-## [2.2.0] — 2026-10-28 — คู่มือ 4 เล่มขึ้นเว็บ `/docs/`
+---
+
+## [2.5.0] — 2026-10-31 — feat(version): /api/version + แสดงเลขเวอร์ชัน + เริ่มใช้ SemVer
+
+**สิ่งที่ทำ** — feat(version): /api/version + แสดงเลขเวอร์ชัน + เริ่มใช้ SemVer (PR #110 · commit `5f0c529`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.4.4] — 2026-10-28 — คู่มือ 4 เล่มขึ้นเว็บ `/docs/`
 
 **บริบท ณ ตอนนั้น** — ระบบมีฟีเจอร์ครบพอสมควร แต่ความรู้วิธีใช้อยู่ในหัวคนและในไฟล์ Word
 ผู้ใช้ใหม่ต้องถามสภา ผู้ดูแลต้องจำวิธีเอง และ `docs/` ยังเป็นคู่มือนักพัฒนาแบบ VitePress
@@ -689,6 +1336,144 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 ---
 
+---
+
+## [2.4.3] — 2026-10-28 — docs(คู่มือ): ถอดศัพท์เทคนิคออกจากเล่ม 2 + ภาคผนวกทางเทคนิค + ป้าย เปลี่ยนปลายทางเรื่อง
+
+**สิ่งที่ทำ** — docs(คู่มือ): ถอดศัพท์เทคนิคออกจากเล่ม 2 + ภาคผนวกทางเทคนิค + ป้าย เปลี่ยนปลายทางเรื่อง (PR #108 · commit `ac47462`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.4.2] — 2026-10-28 — docs(คู่มือ): ย่อภาพหน้าจอให้เห็นทั้งภาพในจอเดียว
+
+**สิ่งที่ทำ** — docs(คู่มือ): ย่อภาพหน้าจอให้เห็นทั้งภาพในจอเดียว (PR #107 · commit `59dc967`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.4.1] — 2026-10-28 — docs(ภาพ): แคปเมนู "เพิ่มเติม" ใหม่ให้ครบ 6 รายการ
+
+**สิ่งที่ทำ** — docs(ภาพ): แคปเมนู "เพิ่มเติม" ใหม่ให้ครบ 6 รายการ (main · commit `fc4bfdf`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.4.0] — 2026-10-28 — feat(เมนู): ทางเข้า "คู่มือการใช้งาน" ไปเว็บ /docs/ จากกลุ่มทั่วไป
+
+**สิ่งที่ทำ** — feat(เมนู): ทางเข้า "คู่มือการใช้งาน" ไปเว็บ /docs/ จากกลุ่มทั่วไป (PR #106 · commit `ecb1b39`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.8] — 2026-10-28 — docs(คู่มือ): เปลี่ยนชื่อไฟล์ภาพทางลัดหน้าแรก (แก้ภาพแตกจาก cache)
+
+**สิ่งที่ทำ** — docs(คู่มือ): เปลี่ยนชื่อไฟล์ภาพทางลัดหน้าแรก (แก้ภาพแตกจาก cache) (PR #105 · commit `5fdd960`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.7] — 2026-10-28 — docs(คู่มือ): ใส่ภาพประกอบทุกขั้นตอนในทั้ง 3 เล่ม
+
+**สิ่งที่ทำ** — docs(คู่มือ): ใส่ภาพประกอบทุกขั้นตอนในทั้ง 3 เล่ม (PR #104 · commit `3924aa3`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.6] — 2026-10-28 — docs(คู่มือ): ปรับเล่ม 2–4 ให้เป็นมาตรฐานเดียวกับเล่ม 1
+
+**สิ่งที่ทำ** — docs(คู่มือ): ปรับเล่ม 2–4 ให้เป็นมาตรฐานเดียวกับเล่ม 1 (PR #103 · commit `6ffd97d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.5] — 2026-10-28 — docs(คู่มือผู้ใช้): เกลาคำ "ระบบจะ" ที่ใช้ซ้ำให้อ่านลื่นขึ้น
+
+**สิ่งที่ทำ** — docs(คู่มือผู้ใช้): เกลาคำ "ระบบจะ" ที่ใช้ซ้ำให้อ่านลื่นขึ้น (PR #102 · commit `69aff73`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.4] — 2026-10-28 — docs(คู่มือผู้ใช้): จัดหน้าใหม่ให้สแกนง่ายใน 3 วิ + เกลาสำนวนเป็นภาษารุ่นพี่
+
+**สิ่งที่ทำ** — docs(คู่มือผู้ใช้): จัดหน้าใหม่ให้สแกนง่ายใน 3 วิ + เกลาสำนวนเป็นภาษารุ่นพี่ (PR #101 · commit `9b978cd`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.3] — 2026-10-28 — docs(คู่มือผู้ใช้): เขียนเล่ม 1 ใหม่ 10 บท พร้อมภาพประกอบและวงปุ่ม
+
+**สิ่งที่ทำ** — docs(คู่มือผู้ใช้): เขียนเล่ม 1 ใหม่ 10 บท พร้อมภาพประกอบและวงปุ่ม (PR #100 · commit `e69545d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.2] — 2026-10-28 — fix(docs): หน้า 404 ภาษาไทยบน staging
+
+**สิ่งที่ทำ** — fix(docs): หน้า 404 ภาษาไทยบน staging (PR #99 · commit `160f6f1`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.1] — 2026-10-28 — docs(help-center): ปรับหน้าตาคู่มือให้ตรงภาษาภาพ PIRIvoice
+
+**สิ่งที่ทำ** — docs(help-center): ปรับหน้าตาคู่มือให้ตรงภาษาภาพ PIRIvoice (PR #98 · commit `fafc650`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.3.0] — 2026-10-27 — feat(docs): ทำศูนย์ช่วยเหลือ PIRIvoice และแยกคู่มือตามบทบาท
+
+**สิ่งที่ทำ** — feat(docs): ทำศูนย์ช่วยเหลือ PIRIvoice และแยกคู่มือตามบทบาท (PR #97 · commit `8708670`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.2.2] — 2026-10-27 — fix(sw): ไม่ให้หน้า /docs/ ทับ app shell
+
+**สิ่งที่ทำ** — fix(sw): ไม่ให้หน้า /docs/ ทับ app shell (PR #96 · commit `62def09`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.2.1] — 2026-10-27 — fix(nginx): เสิร์ฟคู่มือ /docs/ ไม่ให้ตกไป SPA
+
+**สิ่งที่ทำ** — fix(nginx): เสิร์ฟคู่มือ /docs/ ไม่ให้ตกไป SPA (PR #95 · commit `3773154`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.2.0] — 2026-10-27 — docs(vitepress): ฝังคู่มือที่ /docs/ และลบเลขนำหน้าชื่อภาพ
+
+**สิ่งที่ทำ** — docs(vitepress): ฝังคู่มือที่ /docs/ และลบเลขนำหน้าชื่อภาพ (PR #94 · commit `23e4570`)
+
+**Migration:** ไม่มี
+
+---
+
+## [2.1.2] — 2026-10-27 — docs: ชุดคู่มือระบบ PIRIvoice 4 เล่ม (ผู้ใช้ · เจ้าหน้าที่ · ผู้ดูแล · นักพัฒนา)
+
+**สิ่งที่ทำ** — docs: ชุดคู่มือระบบ PIRIvoice 4 เล่ม (ผู้ใช้ · เจ้าหน้าที่ · ผู้ดูแล · นักพัฒนา) (PR #93 · commit `8993bc0`)
+
+**Migration:** ไม่มี
+
+---
+
 ## [2.1.1] — 2026-10-24 — ย้ายกลับห้องเดิมแล้วเหลือศูนย์แถว active
 
 **บริบท ณ ตอนนั้น** — v2.1.0 เพิ่งเปิดให้ย้ายทั้งห้องและถอดนักเรียนออกจากห้อง
@@ -708,6 +1493,8 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 ไม่ใช่แค่รอบแรก เพราะ unique constraint และ query ที่หยิบ "แถวล่าสุด" มักพังตรงจุดนี้
 
 **Migration:** ไม่มี
+
+---
 
 ---
 
@@ -735,6 +1522,8 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 เพราะผู้ใช้ต้องรู้ว่าแถวไหนสำเร็จและแถวไหนถูกข้าม
 
 **Migration:** ไม่มี
+
+---
 
 ---
 
@@ -789,7 +1578,65 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 ---
 
-## [1.24.0] — 2026-10-03 — หน้าแรกบอกทางต่อ และเลิกปล่อยที่ว่าง
+---
+
+## [1.39.0] — 2026-10-20 — feat(นักเรียน): P5 — ย้ายห้อง + ประวัติการย้าย + มอบหมายเรื่องค้าง
+
+**สิ่งที่ทำ** — feat(นักเรียน): P5 — ย้ายห้อง + ประวัติการย้าย + มอบหมายเรื่องค้าง (PR #89 · commit `9d63f02`)
+
+**Migration:** `029_student_moves`
+
+---
+
+## [1.38.0] — 2026-10-20 — feat(ปีการศึกษา): เอนจินเลื่อนชั้นทั้งโรงเรียน + หน้า «เลื่อนชั้นนักเรียน» (P4)
+
+**สิ่งที่ทำ** — feat(ปีการศึกษา): เอนจินเลื่อนชั้นทั้งโรงเรียน + หน้า «เลื่อนชั้นนักเรียน» (P4) (PR #88 · commit `cc85066`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.37.2] — 2026-10-07 — docs(คิว ARQ): health-check หายหลัง deploy ไม่ได้แปลว่า worker พัง — เป็น race
+
+**สิ่งที่ทำ** — docs(คิว ARQ): health-check หายหลัง deploy ไม่ได้แปลว่า worker พัง — เป็น race (PR #87 · commit `c199922`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.37.1] — 2026-10-07 — fix(คิว ARQ): แยกคิว import/push — งานเคยหายครึ่งโดย API ยังตอบ 200
+
+**สิ่งที่ทำ** — fix(คิว ARQ): แยกคิว import/push — งานเคยหายครึ่งโดย API ยังตอบ 200 (PR #86 · commit `5a5c3bb`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.37.0] — 2026-10-07 — feat(ปีการศึกษา): Excel มีคอลัมน์ "ปีการศึกษา" + สลับ unique index ให้มีมิติปี (P3)
+
+**สิ่งที่ทำ** — feat(ปีการศึกษา): Excel มีคอลัมน์ "ปีการศึกษา" + สลับ unique index ให้มีมิติปี (P3) (PR #85 · commit `bfa4d16`)
+
+**Migration:** `028_students_room_year_index`
+
+---
+
+## [1.36.0] — 2026-10-07 — fix(ปีการศึกษา): เส้นทาง "อ่าน" 7 จุดที่พังเงียบหลังขึ้นปีใหม่ + เทสต์ล็อกไว้ (P2)
+
+**สิ่งที่ทำ** — fix(ปีการศึกษา): เส้นทาง "อ่าน" 7 จุดที่พังเงียบหลังขึ้นปีใหม่ + เทสต์ล็อกไว้ (P2) (PR #84 · commit `088dfd4`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.35.0] — 2026-10-07 — feat(ปีการศึกษา): เพิ่มแกน "ปีการศึกษา" + หน้าจัดการ + migration 027 (P1)
+
+**สิ่งที่ทำ** — feat(ปีการศึกษา): เพิ่มแกน "ปีการศึกษา" + หน้าจัดการ + migration 027 (P1) (PR #83 · commit `8d3b5d2`)
+
+**Migration:** `027_academic_years`
+
+---
+
+## [1.34.1] — 2026-10-03 — หน้าแรกบอกทางต่อ และเลิกปล่อยที่ว่าง
 
 **บริบท ณ ตอนนั้น** — UX overhaul R0–R5 จบแล้ว หน้าแรกเหลือสองปัญหา:
 ไม่มีทางไประบบอื่นของโรงเรียน และบล็อกที่ไม่มีข้อมูลยังกินพื้นที่เต็มจอ
@@ -813,7 +1660,25 @@ CI เริ่มวิ่งบน `main` ในช่องว่างนั
 
 ---
 
-## [1.23.0] — 2026-10-01 — UX R4–R6: เก็บกวาดทั้งแอปให้เป็นภาษาเดียว
+---
+
+## [1.34.0] — 2026-10-03 — feat(หน้าแรก): ยุบบล็อกที่ว่างเหลือแถวเดียว — 1,125dp → 260dp
+
+**สิ่งที่ทำ** — feat(หน้าแรก): ยุบบล็อกที่ว่างเหลือแถวเดียว — 1,125dp → 260dp (PR #81 · commit `8c60b5d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.33.0] — 2026-10-02 — feat(หน้าแรก): เมนูลัดไประบบอื่นของโรงเรียน 2 ปลายทาง
+
+**สิ่งที่ทำ** — feat(หน้าแรก): เมนูลัดไประบบอื่นของโรงเรียน 2 ปลายทาง (PR #80 · commit `0e0ff61`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.25] — 2026-10-01 — UX R4–R6: เก็บกวาดทั้งแอปให้เป็นภาษาเดียว
 
 **บริบท ณ ตอนนั้น** — หลัง R0–R3 หน้าจอใหม่เริ่มเข้าที่ แต่หน้ารุ่นเก่ายังมีหัวซ้ำ
 ปุ่มย้อนซ้ำ คำศัพท์หลายชุด และสีที่ไม่ได้มาจาก token ปุ่มหลายจุดเล็กกว่า 44dp
@@ -856,7 +1721,217 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.22.0] — 2026-10-01 — UX R2–R3: หน้าแรกคือ "งานของวันนี้"
+---
+
+## [1.32.24] — 2026-10-01 — docs(รอบ 5): แก้เอกสารที่ตรงข้ามกับความจริง + 2 คำที่หลุดจาก glossary (รอบ 5 · คอมมิต 5d)
+
+**สิ่งที่ทำ** — docs(รอบ 5): แก้เอกสารที่ตรงข้ามกับความจริง + 2 คำที่หลุดจาก glossary (รอบ 5 · คอมมิต 5d) (main · commit `81ae7a0`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.23] — 2026-10-01 — refactor(สถานะว่าง): ถอดเส้นประออกจาก empty/error state 15 ไฟล์ → AppEmptyState (รอบ 5 · คอมมิต 5c)
+
+**สิ่งที่ทำ** — refactor(สถานะว่าง): ถอดเส้นประออกจาก empty/error state 15 ไฟล์ → AppEmptyState (รอบ 5 · คอมมิต 5c) (main · commit `da364c6`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.22] — 2026-10-01 — refactor(สี): ย้าย "สำเร็จ" จาก emerald 7 เฉด → สเกล ok-* + ด่านกันกลับมา (รอบ 5 · คอมมิต 5b)
+
+**สิ่งที่ทำ** — refactor(สี): ย้าย "สำเร็จ" จาก emerald 7 เฉด → สเกล ok-* + ด่านกันกลับมา (รอบ 5 · คอมมิต 5b) (main · commit `09e0cdc`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.21] — 2026-10-01 — refactor(เวลา): รวมวันที่/เวลา 11 ก็อปใน 9 ไฟล์เข้าที่เดียว (รอบ 5 · คอมมิต 5a)
+
+**สิ่งที่ทำ** — refactor(เวลา): รวมวันที่/เวลา 11 ก็อปใน 9 ไฟล์เข้าที่เดียว (รอบ 5 · คอมมิต 5a) (main · commit `9e2028d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.20] — 2026-10-01 — build: ถอด daisyUI ออก + เพิ่มด่านกันสีแบรนด์ฮาร์ดโค้ดกลับมา (รอบ 5 · คอมมิต 4)
+
+**สิ่งที่ทำ** — build: ถอด daisyUI ออก + เพิ่มด่านกันสีแบรนด์ฮาร์ดโค้ดกลับมา (รอบ 5 · คอมมิต 4) (main · commit `6aa2c5b`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.19] — 2026-10-01 — a11y(คีย์บอร์ด): สวิตช์ไม่ทำโฟกัสหลุด + ชื่อaccessibleไม่ผูกสถานะ (รอบ 5 · คอมมิต 3f)
+
+**สิ่งที่ทำ** — a11y(คีย์บอร์ด): สวิตช์ไม่ทำโฟกัสหลุด + ชื่อaccessibleไม่ผูกสถานะ (รอบ 5 · คอมมิต 3f) (main · commit `b012ac1`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.18] — 2026-10-01 — a11y(44dp): ปุ่มคอมเมนต์ให้กว้าง 44 ด้วย + ปุ่มล้างของ datepicker (รอบ 5 · คอมมิต 3e)
+
+**สิ่งที่ทำ** — a11y(44dp): ปุ่มคอมเมนต์ให้กว้าง 44 ด้วย + ปุ่มล้างของ datepicker (รอบ 5 · คอมมิต 3e) (main · commit `241a414`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.17] — 2026-10-01 — a11y(44dp): ปุ่ม action ในการ์ดคอมเมนต์ 16dp → 44dp (รอบ 5 · คอมมิต 3d)
+
+**สิ่งที่ทำ** — a11y(44dp): ปุ่ม action ในการ์ดคอมเมนต์ 16dp → 44dp (รอบ 5 · คอมมิต 3d) (main · commit `7f2f3bb`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.16] — 2026-10-01 — fix(layout): ซ่อมของล้นจอนอก 2 จุดที่เจอตอนตรวจตา 360dp (รอบ 5 · คอมมิต 3c)
+
+**สิ่งที่ทำ** — fix(layout): ซ่อมของล้นจอนอก 2 จุดที่เจอตอนตรวจตา 360dp (รอบ 5 · คอมมิต 3c) (main · commit `a157948`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.15] — 2026-10-01 — a11y(44dp): ปิดจุดกดที่ยังเล็กกว่า 44dp ชุดสุดท้าย (รอบ 5 · คอมมิต 3b)
+
+**สิ่งที่ทำ** — a11y(44dp): ปิดจุดกดที่ยังเล็กกว่า 44dp ชุดสุดท้าย (รอบ 5 · คอมมิต 3b) (main · commit `2284735`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.14] — 2026-10-01 — refactor(a11y): โฟกัสริงกลาง + ink-3 ผ่าน AA + พื้นที่กด 44dp ทั้งแอป (รอบ 5 · คอมมิต 3)
+
+**สิ่งที่ทำ** — refactor(a11y): โฟกัสริงกลาง + ink-3 ผ่าน AA + พื้นที่กด 44dp ทั้งแอป (รอบ 5 · คอมมิต 3) (main · commit `0fea15f`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.13] — 2026-10-01 — refactor(ui): ตัดหัวซ้ำ/ปุ่มย้อนซ้ำ 17 ไฟล์ + eyebrow อังกฤษตัวสุดท้าย (รอบ 5 · คอมมิต 2)
+
+**สิ่งที่ทำ** — refactor(ui): ตัดหัวซ้ำ/ปุ่มย้อนซ้ำ 17 ไฟล์ + eyebrow อังกฤษตัวสุดท้าย (รอบ 5 · คอมมิต 2) (main · commit `d55fbde`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.12] — 2026-10-01 — refactor(copy): คำศัพท์ชุดเดียวทั้งแอป + รวมแผนที่ตำแหน่ง 4 ชุดเป็น 1 (รอบ 5 · คอมมิต 1)
+
+**สิ่งที่ทำ** — refactor(copy): คำศัพท์ชุดเดียวทั้งแอป + รวมแผนที่ตำแหน่ง 4 ชุดเป็น 1 (รอบ 5 · คอมมิต 1) (main · commit `e7be2ff`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.11] — 2026-10-01 — docs(skills): 3 บทเรียนจาก R4.5 (สัญญาตัวเลข · สาขาที่เข้าไม่ถึง · แผนคลาดความจริง)
+
+**สิ่งที่ทำ** — docs(skills): 3 บทเรียนจาก R4.5 (สัญญาตัวเลข · สาขาที่เข้าไม่ถึง · แผนคลาดความจริง) (main · commit `8b7642e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.10] — 2026-10-01 — refactor(dashboard): การ์ดสถิติแตะกรองได้ + สีกราฟจาก token + ตัดหัวซ้ำ (รอบ 4 · คอมมิต 7)
+
+**สิ่งที่ทำ** — refactor(dashboard): การ์ดสถิติแตะกรองได้ + สีกราฟจาก token + ตัดหัวซ้ำ (รอบ 4 · คอมมิต 7) (main · commit `c893333`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.9] — 2026-10-01 — docs(skills): 2 บทเรียนจาก R4.4 (ref() กับ Proxy · API คนละโดเมน)
+
+**สิ่งที่ทำ** — docs(skills): 2 บทเรียนจาก R4.4 (ref() กับ Proxy · API คนละโดเมน) (main · commit `f265fa6`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.8] — 2026-10-01 — fix(events): แถบผล "เช็คอินสำเร็จ" ล้างตัวเองจริงใน 8 วินาที (รอบ 4 · คอมมิต 6)
+
+**สิ่งที่ทำ** — fix(events): แถบผล "เช็คอินสำเร็จ" ล้างตัวเองจริงใน 8 วินาที (รอบ 4 · คอมมิต 6) (main · commit `5a84507`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.7] — 2026-10-01 — refactor(events): หน้าสแกนเช็คอินเป็นกล้องเต็มจอ + แถบผลลัพธ์ที่จองที่ไว้ (รอบ 4 · คอมมิต 6/6)
+
+**สิ่งที่ทำ** — refactor(events): หน้าสแกนเช็คอินเป็นกล้องเต็มจอ + แถบผลลัพธ์ที่จองที่ไว้ (รอบ 4 · คอมมิต 6/6) (main · commit `37b7f1e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.6] — 2026-10-01 — refactor(events): ตัดเลข id ที่นำหน้าแถวรายชื่อออก (รอบ 4 · คอมมิต 3b/5)
+
+**สิ่งที่ทำ** — refactor(events): ตัดเลข id ที่นำหน้าแถวรายชื่อออก (รอบ 4 · คอมมิต 3b/5) (main · commit `31a2b68`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.5] — 2026-10-01 — refactor(events): หน้ารายชื่อผู้สมัคร — สรุปตัวเลขรวมกับ chip กรอง + ปุ่มย้อนถูกปลายทาง (รอบ 4 · คอมมิต 3/5)
+
+**สิ่งที่ทำ** — refactor(events): หน้ารายชื่อผู้สมัคร — สรุปตัวเลขรวมกับ chip กรอง + ปุ่มย้อนถูกปลายทาง (รอบ 4 · คอมมิต 3/5) (main · commit `b1e0f00`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.4] — 2026-10-01 — docs(skills): 4 บทเรียนรอบ 4.2 (รอบ 4 · คอมมิต 2/2)
+
+**สิ่งที่ทำ** — docs(skills): 4 บทเรียนรอบ 4.2 (รอบ 4 · คอมมิต 2/2) (main · commit `d984703`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.3] — 2026-10-01 — fix(comments): อักษรจีนหลุดในคอมเมนต์ NewIssue.vue
+
+**สิ่งที่ทำ** — fix(comments): อักษรจีนหลุดในคอมเมนต์ NewIssue.vue (main · commit `aae2a06`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.2] — 2026-10-01 — refactor(events): รวม "ทั้งหมด/จัดการ" เป็นหน้าเดียว + แถวละ 1 ปุ่ม + ⋯ (รอบ 4 · คอมมิต 1/2)
+
+**สิ่งที่ทำ** — refactor(events): รวม "ทั้งหมด/จัดการ" เป็นหน้าเดียว + แถวละ 1 ปุ่ม + ⋯ (รอบ 4 · คอมมิต 1/2) (main · commit `3778a5f`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.1] — 2026-10-01 — docs(skills): 2 บทเรียนรอบ 4.1 — selector ที่ match ของที่ซ่อน + แดงโฟกัสชนแดง error
+
+**สิ่งที่ทำ** — docs(skills): 2 บทเรียนรอบ 4.1 — selector ที่ match ของที่ซ่อน + แดงโฟกัสชนแดง error (main · commit `b634810`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.32.0] — 2026-10-01 — feat(boards): ฟอร์มเสนอไอเดียเป็นหน้าเต็ม + FAB หลอดไฟ (รอบ 4 · คอมมิต 2/2)
+
+**สิ่งที่ทำ** — feat(boards): ฟอร์มเสนอไอเดียเป็นหน้าเต็ม + FAB หลอดไฟ (รอบ 4 · คอมมิต 2/2) (main · commit `d2be3a9`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.17] — 2026-10-01 — refactor(boards): จัดหน้า PIRI Boards ใหม่ — ตัดหัวซ้ำ + ชิปกรอง + การ์ดบรรทัดเดียว (รอบ 4 · คอมมิต 1/2)
+
+**สิ่งที่ทำ** — refactor(boards): จัดหน้า PIRI Boards ใหม่ — ตัดหัวซ้ำ + ชิปกรอง + การ์ดบรรทัดเดียว (รอบ 4 · คอมมิต 1/2) (main · commit `ad54287`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.16] — 2026-10-01 — UX R2–R3: หน้าแรกคือ "งานของวันนี้"
 
 **บริบท ณ ตอนนั้น** — หน้าแรกยังเป็นหน้าต้อนรับที่บอกว่าคุณเป็นใคร
 ฟอร์มแจ้งเรื่องยาวเป็นหน้าเดียว และหน้าแจ้งเตือนมีชิปกรอง 7 ตัวจนอ่านไม่ไหว
@@ -890,7 +1965,89 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.21.0] — 2026-10-01 — UX R0–R1: token, shell และเมนู
+---
+
+## [1.31.15] — 2026-10-01 — fix(profile): ชื่อในหน้าโปรไฟล์ว่างเปล่าเมื่อไม่มี first_name/last_name
+
+**สิ่งที่ทำ** — fix(profile): ชื่อในหน้าโปรไฟล์ว่างเปล่าเมื่อไม่มี first_name/last_name (PR #78 · commit `0a2d35c`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.14] — 2026-10-01 — refactor(profile): แยกโปรไฟล์ออกจากตั้งค่า (รอบ 3 · คอมมิต 3/3)
+
+**สิ่งที่ทำ** — refactor(profile): แยกโปรไฟล์ออกจากตั้งค่า (รอบ 3 · คอมมิต 3/3) (PR #77 · commit `06a4f95`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.13] — 2026-10-01 — fix(notifications): แถวในกลุ่ม "เมื่อวาน" เลิกย้ำคำเดียวกับหัวกลุ่ม
+
+**สิ่งที่ทำ** — fix(notifications): แถวในกลุ่ม "เมื่อวาน" เลิกย้ำคำเดียวกับหัวกลุ่ม (PR #76 · commit `7b5defc`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.12] — 2026-10-01 — fix(notifications): แถวไม่ย้ำวันที่ที่หัวกลุ่มบอกไปแล้ว (R3.2b)
+
+**สิ่งที่ทำ** — fix(notifications): แถวไม่ย้ำวันที่ที่หัวกลุ่มบอกไปแล้ว (R3.2b) (PR #75 · commit `2e25976`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.11] — 2026-10-01 — refactor(notifications): หน้าแจ้งเตือน 7 ชิป → 2 ชิป + จัดกลุ่มตามวัน (R3.2)
+
+**สิ่งที่ทำ** — refactor(notifications): หน้าแจ้งเตือน 7 ชิป → 2 ชิป + จัดกลุ่มตามวัน (R3.2) (PR #74 · commit `63b1aa1`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.10] — 2026-10-01 — fix(issues): ชื่อขั้นใน stepper ถูกตัดเป็น "รายละ..." บนจอ 360dp
+
+**สิ่งที่ทำ** — fix(issues): ชื่อขั้นใน stepper ถูกตัดเป็น "รายละ..." บนจอ 360dp (PR #73 · commit `fb75bf5`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.9] — 2026-10-01 — refactor(issues): ฟอร์มแจ้งเรื่องเป็นตัวช่วยกรอก 3 ขั้น (R3.1)
+
+**สิ่งที่ทำ** — refactor(issues): ฟอร์มแจ้งเรื่องเป็นตัวช่วยกรอก 3 ขั้น (R3.1) (PR #72 · commit `9450976`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.8] — 2026-10-01 — docs(skills): 2 บทเรียนรอบ 2 — CSS ซ่อนไม่เอาโหนดออกจาก DOM · วัด sticky ผิดตำแหน่ง
+
+**สิ่งที่ทำ** — docs(skills): 2 บทเรียนรอบ 2 — CSS ซ่อนไม่เอาโหนดออกจาก DOM · วัด sticky ผิดตำแหน่ง (main · commit `cc025ac`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.7] — 2026-10-01 — fix(issues): 2 ข้อที่เจอจากการตรวจตา + วัดจริงบน staging (รอบ 2 · คอมมิต 4/4)
+
+**สิ่งที่ทำ** — fix(issues): 2 ข้อที่เจอจากการตรวจตา + วัดจริงบน staging (รอบ 2 · คอมมิต 4/4) (PR #71 · commit `db06db4`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.6] — 2026-10-01 — refactor(r2): หน้าแรก · หน้ารวมเรื่อง · รายละเอียดเรื่อง — "งานของวันนี้" ไม่ใช่หน้าต้อนรับ
+
+**สิ่งที่ทำ** — refactor(r2): หน้าแรก · หน้ารวมเรื่อง · รายละเอียดเรื่อง — "งานของวันนี้" ไม่ใช่หน้าต้อนรับ (PR #70 · commit `2f0e9b0`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.5] — 2026-10-01 — UX R0–R1: token, shell และเมนู
 
 **บริบท ณ ตอนนั้น** — สี ระยะ และตัวอักษรกระจายอยู่ทุกไฟล์
 เมนูมีทางเข้า "สมาชิก" ซ้ำ 3 ทาง และ avatar ถูกวางไว้ในหัวแถบจนกดยาก
@@ -927,7 +2084,41 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.20.0] — 2026-09-30 — ระบบกิจกรรม และเลิกใช้ popup เป็นหน้า
+---
+
+## [1.31.4] — 2026-10-01 — docs(ux): แก้ความเข้าใจผิดเรื่องชื่อหัวแถบของคู่ segment (ต่อจาก #67)
+
+**สิ่งที่ทำ** — docs(ux): แก้ความเข้าใจผิดเรื่องชื่อหัวแถบของคู่ segment (ต่อจาก #67) (PR #68 · commit `92fae33`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.3] — 2026-10-01 — refactor(ux): รอบ 1 — IA + เมนู (รวมทางเข้าซ้ำ 3→1 + เทสต์กัน deep link ตก catch-all)
+
+**สิ่งที่ทำ** — refactor(ux): รอบ 1 — IA + เมนู (รวมทางเข้าซ้ำ 3→1 + เทสต์กัน deep link ตก catch-all) (PR #67 · commit `7456d62`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.2] — 2026-09-30 — fix(ux): R0 — หัวกลุ่ม sticky ตาย + avatar เล็กกว่า 44dp (จากตรวจ staging)
+
+**สิ่งที่ทำ** — fix(ux): R0 — หัวกลุ่ม sticky ตาย + avatar เล็กกว่า 44dp (จากตรวจ staging) (PR #66 · commit `dca9d9e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.1] — 2026-09-30 — refactor(ux): R0 — design system + app shell ใหม่
+
+**สิ่งที่ทำ** — refactor(ux): R0 — design system + app shell ใหม่ (PR #65 · commit `83d68ac`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.31.0] — 2026-09-30 — ระบบกิจกรรม และเลิกใช้ popup เป็นหน้า
 
 **บริบท ณ ตอนนั้น** — ระบบมีเรื่อง บอร์ด และแจ้งเตือน แต่ยังไม่มีที่สำหรับกิจกรรม
 ของสภา (รับสมัคร/เช็คอิน/คิวสำรอง) และหน้าจัดการกิจกรรมใช้ popup สองใบซึ่งเก็บ state ยาก
@@ -960,7 +2151,57 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.19.0] — 2026-09-29 — Deep Link, Quiet Hours, Badge API และประกาศฉุกเฉิน
+---
+
+## [1.30.2] — 2026-09-30 — fix(tests,docs): เก็บหนี้เอกสาร 3 รายการ — conftest กลืน exception · §8 ไม่ตรงสคีมา · ghost rules
+
+**สิ่งที่ทำ** — fix(tests,docs): เก็บหนี้เอกสาร 3 รายการ — conftest กลืน exception · §8 ไม่ตรงสคีมา · ghost rules (PR #63 · commit `6a2f050`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.30.1] — 2026-09-30 — docs(skills): 8 บทเรียนปิดรอบ 4 (กลุ่ม D — ระบบกิจกรรม)
+
+**สิ่งที่ทำ** — docs(skills): 8 บทเรียนปิดรอบ 4 (กลุ่ม D — ระบบกิจกรรม) (PR #62 · commit `518fad8`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.30.0] — 2026-09-30 — feat(events): รอบ 4 กลุ่ม D — ระบบกิจกรรม (D2 · D3 · D4 · 4.4 · 4.5 · A7)
+
+**สิ่งที่ทำ** — feat(events): รอบ 4 กลุ่ม D — ระบบกิจกรรม (D2 · D3 · D4 · 4.4 · 4.5 · A7) (PR #61 · commit `af4797c`)
+
+**Migration:** `026_event_category`
+
+---
+
+## [1.29.1] — 2026-09-30 — feat(auth): จำปลายทางไว้ แล้วพาไปหลังล็อกอิน (§30)
+
+**สิ่งที่ทำ** — feat(auth): จำปลายทางไว้ แล้วพาไปหลังล็อกอิน (§30) (PR #60 · commit `a6ba0ca`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.29.0] — 2026-09-30 — feat(events): ระบบกิจกรรม (D1) — สร้าง/เผยแพร่ · รับสมัคร + คิวสำรอง · แจ้งเตือนกลุ่ม event
+
+**สิ่งที่ทำ** — feat(events): ระบบกิจกรรม (D1) — สร้าง/เผยแพร่ · รับสมัคร + คิวสำรอง · แจ้งเตือนกลุ่ม event (PR #59 · commit `e6b48c9`)
+
+**Migration:** `025_events`
+
+---
+
+## [1.28.2] — 2026-09-30 — docs(skills): 4 บทเรียนปิดรอบ #57 — churn · routing · migration grep · fake timers
+
+**สิ่งที่ทำ** — docs(skills): 4 บทเรียนปิดรอบ #57 — churn · routing · migration grep · fake timers (PR #58 · commit `1f4dbf2`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.28.1] — 2026-09-29 — Deep Link, Quiet Hours, Badge API และประกาศฉุกเฉิน
 
 **บริบท ณ ตอนนั้น** — push ทำงานแล้ว แต่กดแจ้งเตือนแล้วไปหน้าแรก
 ยังไม่มีทางตั้งเวลาไม่ให้กวน และยังไม่มีประกาศที่ต้องถึงทุกคนทันที
@@ -988,7 +2229,25 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.18.0] — 2026-09-29 — กิจกรรมของฉัน, บันทึกไว้ และข้อเสนอแนะ
+---
+
+## [1.28.0] — 2026-09-29 — feat(push): A5 Badge API · A8 Quiet Hours · E2 ประกาศฉุกเฉิน · #44 ผูก subscription ใหม่
+
+**สิ่งที่ทำ** — feat(push): A5 Badge API · A8 Quiet Hours · E2 ประกาศฉุกเฉิน · #44 ผูก subscription ใหม่ (PR #56 · commit `29129ac`)
+
+**Migration:** `023_app_settings`, `024_announcement_bypass`
+
+---
+
+## [1.27.0] — 2026-09-29 — feat(notifications): Deep Link (A4) — กดแล้วไปถึงเรื่อง/บอร์ดจริง + ปิดบั๊ก #32
+
+**สิ่งที่ทำ** — feat(notifications): Deep Link (A4) — กดแล้วไปถึงเรื่อง/บอร์ดจริง + ปิดบั๊ก #32 (PR #55 · commit `13e7880`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.26.0] — 2026-09-29 — กิจกรรมของฉัน, บันทึกไว้ และข้อเสนอแนะ
 
 **บริบท ณ ตอนนั้น** — ผู้ใช้มีเรื่องและบอร์ดให้ติดตาม แต่ไม่มีที่รวมสิ่งที่ตัวเองสนใจ
 และไม่มีช่องทางเบา ๆ สำหรับเสนอไอเดียที่ไม่ใช่ปัญหา
@@ -1016,7 +2275,25 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.17.0] — 2026-09-29 — Badge ขยับทันทีด้วย Postgres LISTEN/NOTIFY + SSE
+---
+
+## [1.25.0] — 2026-09-29 — feat(me): กิจกรรมของฉัน (C1) + บันทึกไว้ (C2) + แก้บั๊กบอร์ดที่ถูกซ่อน
+
+**สิ่งที่ทำ** — feat(me): กิจกรรมของฉัน (C1) + บันทึกไว้ (C2) + แก้บั๊กบอร์ดที่ถูกซ่อน (PR #53 · commit `f3e6aae`)
+
+**Migration:** `021_bookmarks`
+
+---
+
+## [1.24.2] — 2026-09-29 — chore: เปลี่ยนชื่อ repo เป็น pirivoice + เก็บชื่อเก่า PRSC ตัวสุดท้าย
+
+**สิ่งที่ทำ** — chore: เปลี่ยนชื่อ repo เป็น pirivoice + เก็บชื่อเก่า PRSC ตัวสุดท้าย (PR #52 · commit `fc83af6`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.24.1] — 2026-09-29 — Badge ขยับทันทีด้วย Postgres LISTEN/NOTIFY + SSE
 
 **บริบท ณ ตอนนั้น** — push ถึงมือถือแล้ว แต่ตอนเปิดแอปอยู่ badge ยังต้องรอ refresh
 หรือ poll เป็นระยะ ซึ่งสิ้นเปลืองและช้ากว่าที่ผู้ใช้คาด
@@ -1043,7 +2320,17 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.16.0] — 2026-09-29 — Web Push ผ่าน transactional outbox
+---
+
+## [1.24.0] — 2026-09-29 — feat(notifications): badge ในแอพขยับทันทีด้วย Postgres LISTEN/NOTIFY + SSE
+
+**สิ่งที่ทำ** — feat(notifications): badge ในแอพขยับทันทีด้วย Postgres LISTEN/NOTIFY + SSE (PR #50 · commit `023a09b`)
+
+**Migration:** `020_notifications_pg_notify`
+
+---
+
+## [1.23.2] — 2026-09-29 — Web Push ผ่าน transactional outbox
 
 **บริบท ณ ตอนนั้น** — ระบบมีแจ้งเตือนในแอปแล้ว แต่ถ้าผู้ใช้ปิดแอปก็ไม่รู้อะไรเลย
 การยิง push ตรงจาก request จะทำให้แจ้งเตือนหายถ้า worker ล่มหรือเน็ตสะดุด
@@ -1074,7 +2361,25 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.15.0] — 2026-09-28 — ภาคเรียน สถิติ หน้าแรกก้อนเดียว และ PWA
+---
+
+## [1.23.1] — 2026-09-29 — fix(push): เพิ่ม Urgency header — แก้ push มาช้า/กองทีเดียว
+
+**สิ่งที่ทำ** — fix(push): เพิ่ม Urgency header — แก้ push มาช้า/กองทีเดียว (PR #48 · commit `f80dc09`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.23.0] — 2026-09-28 — feat(push): A3 Web Push — แจ้งเตือนเด้งถึงมือถือแม้ปิดแอพ (transactional outbox)
+
+**สิ่งที่ทำ** — feat(push): A3 Web Push — แจ้งเตือนเด้งถึงมือถือแม้ปิดแอพ (transactional outbox) (PR #47 · commit `afae788`)
+
+**Migration:** `018_push_notifications`
+
+---
+
+## [1.22.4] — 2026-09-28 — ภาคเรียน สถิติ หน้าแรกก้อนเดียว และ PWA
 
 **บริบท ณ ตอนนั้น** — ระบบยังไม่มีแนวคิด "ภาคเรียน" สถิติส่วนตัวยังไม่ถูกกรองตามเวลา
 หน้าแรกยังแยกเป็นหลายหน้า และยังไม่มีทางติดตั้งลงหน้าจอเหมือนแอป
@@ -1110,7 +2415,49 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.14.0] — 2026-09-28 — ตั้งค่าการแจ้งเตือนรายกลุ่ม
+---
+
+## [1.22.3] — 2026-09-28 — feat(pwa): ตัววินิจฉัย "ทำไมติดตั้งไม่ได้" + บทเรียนรอบ deploy ลง skills.md
+
+**สิ่งที่ทำ** — feat(pwa): ตัววินิจฉัย "ทำไมติดตั้งไม่ได้" + บทเรียนรอบ deploy ลง skills.md (PR #45 · commit `4c10423`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.22.2] — 2026-09-28 — fix: modal ถูกแถบเมนูล่างบัง · PWA ติดตั้งไม่ได้ (CDN แคช HTML) · ติดตั้งอัตโนมัติเมื่อแตะแรก · บั๊กที่พบเพิ่ม
+
+**สิ่งที่ทำ** — fix: modal ถูกแถบเมนูล่างบัง · PWA ติดตั้งไม่ได้ (CDN แคช HTML) · ติดตั้งอัตโนมัติเมื่อแตะแรก · บั๊กที่พบเพิ่ม (PR #44 · commit `baf162a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.22.1] — 2026-09-28 — docs(skills): 2 บทเรียนจาก deploy staging — CDN cache + วิธีตรวจ static asset
+
+**สิ่งที่ทำ** — docs(skills): 2 บทเรียนจาก deploy staging — CDN cache + วิธีตรวจ static asset (PR #43 · commit `d9c277a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.22.0] — 2026-09-28 — chore: รวมงานที่ตกค้างจาก stack (#37–#40) กลับเข้า main
+
+**สิ่งที่ทำ** — chore: รวมงานที่ตกค้างจาก stack (#37–#40) กลับเข้า main (PR #37-#40, PR #42 · commit `0e172bd`)
+
+**Migration:** `017_academic_terms`
+
+---
+
+## [1.21.1] — 2026-09-28 — docs(skills): บทเรียนจากรอบที่ 1 (pool · เขตเวลา · nginx cache · SW precache · gate)
+
+**สิ่งที่ทำ** — docs(skills): บทเรียนจากรอบที่ 1 (pool · เขตเวลา · nginx cache · SW precache · gate) (PR #41 · commit `3fbd578`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.21.0] — 2026-09-28 — ตั้งค่าการแจ้งเตือนรายกลุ่ม
 
 **บริบท ณ ตอนนั้น** — การแจ้งเตือนเปิด/ปิดทั้งระบบเท่านั้น ผู้ใช้ที่สนใจแค่เรื่อง
 ของห้องตัวเองต้องทนรับทุกอย่างหรือปิดทั้งหมด
@@ -1134,7 +2481,25 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.13.0] — 2026-09-28 — ประกาศโรงเรียน และบทเรียนการ deploy
+---
+
+## [1.20.3] — 2026-09-28 — docs(scope): เพิ่ม PWA / ตั้งค่าการแจ้งเตือน / สถิติ / ภาคเรียน + แยก "Mobile App" ออกจาก "PWA"
+
+**สิ่งที่ทำ** — docs(scope): เพิ่ม PWA / ตั้งค่าการแจ้งเตือน / สถิติ / ภาคเรียน + แยก "Mobile App" ออกจาก "PWA" (PR #35 · commit `27635ef`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.20.2] — 2026-09-28 — docs(skills): บทเรียน flex-1 (basis 0) + shrink-0 = ข้อความบรรทัดละตัวบนจอแคบ
+
+**สิ่งที่ทำ** — docs(skills): บทเรียน flex-1 (basis 0) + shrink-0 = ข้อความบรรทัดละตัวบนจอแคบ (PR #34 · commit `a7be372`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.20.1] — 2026-09-28 — ประกาศโรงเรียน และบทเรียนการ deploy
 
 **บริบท ณ ตอนนั้น** — ข้อมูลโรงเรียนส่วนกลาง (ประกาศ/แจ้งเตือน) ยังไม่มีที่อยู่
 ต้องใช้บอร์ดหรือเรื่องซึ่งปนกับงานของสภา
@@ -1174,7 +2539,49 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.12.0] — 2026-09-26 — Audit ครบทุกช่อง และ IP จริง
+---
+
+## [1.20.0] — 2026-09-28 — feat(announcements): สถานะ "ปลดระวาง" + Home โชว์ประกาศทั้งหมด
+
+**สิ่งที่ทำ** — feat(announcements): สถานะ "ปลดระวาง" + Home โชว์ประกาศทั้งหมด (PR #32 · commit `16f5474`)
+
+**Migration:** `015_announcement_retire`
+
+---
+
+## [1.19.0] — 2026-09-27 — feat(home): ย้ายประกาศโรงเรียนขึ้นบนสุด + เมนูลัดก่อนสรุปเรื่องของฉัน
+
+**สิ่งที่ทำ** — feat(home): ย้ายประกาศโรงเรียนขึ้นบนสุด + เมนูลัดก่อนสรุปเรื่องของฉัน (PR #31 · commit `c83cc26`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.18.1] — 2026-09-27 — docs(skills): บทเรียนจากการ deploy staging (405 จาก endpoint ที่ถอด · rollback ที่ใช้ไม่ได้ · migration รันยกชุด)
+
+**สิ่งที่ทำ** — docs(skills): บทเรียนจากการ deploy staging (405 จาก endpoint ที่ถอด · rollback ที่ใช้ไม่ได้ · migration รันยกชุด) (PR #30 · commit `cf9534d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.18.0] — 2026-09-27 — feat(announcements): จัดการประกาศ (CRUD) + สิทธิ์ MANAGE_ANNOUNCEMENTS
+
+**สิ่งที่ทำ** — feat(announcements): จัดการประกาศ (CRUD) + สิทธิ์ MANAGE_ANNOUNCEMENTS (PR #29 · commit `dddad14`)
+
+**Migration:** `014_announcement_management`
+
+---
+
+## [1.17.2] — 2026-09-26 — docs(skills): แก้บทเรียนเรื่อง IP ให้ตรงความจริง — XFF ใช้ไม่ได้ ต้องอ่าน CF-Connecting-IP
+
+**สิ่งที่ทำ** — docs(skills): แก้บทเรียนเรื่อง IP ให้ตรงความจริง — XFF ใช้ไม่ได้ ต้องอ่าน CF-Connecting-IP (main · commit `3578963`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.17.1] — 2026-09-26 — Audit ครบทุกช่อง และ IP จริง
 
 **บริบท ณ ตอนนั้น** — `audit_logs` ถูกใช้ตัดสินใจเรื่องการรับผิดชอบแล้ว
 แต่หลายคอลัมน์ว่างและ IP ที่บันทึกได้คือ `10.0.0.2` ทุกแถว ซึ่งเป็น IP ของ Traefik ไม่ใช่ผู้ใช้
@@ -1201,7 +2608,17 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.11.0] — 2026-09-08 — ผู้ช่วยหัวหน้าระดับ และ User Management
+---
+
+## [1.17.0] — 2026-09-26 — Merge branch 'feat/audit-logs-completeness'
+
+**สิ่งที่ทำ** — Merge branch 'feat/audit-logs-completeness' (main · commit `3bb8a10`)
+
+**Migration:** `013_audit_logs_completeness`
+
+---
+
+## [1.16.1] — 2026-09-08 — ผู้ช่วยหัวหน้าระดับ และ User Management
 
 **บริบท ณ ตอนนั้น** — พีระมิดมีหัวหน้าระดับแต่ไม่มีรอง ซึ่งในโรงเรียนจริงมีรองหลายฝ่าย
 และหน้าจัดการสมาชิกเห็นได้ไม่ครบ เพราะตำแหน่งระดับโรงเรียนไม่ได้สังกัดห้อง
@@ -1231,7 +2648,41 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.10.0] — 2026-09-05 — Editorial & Civic design system
+---
+
+## [1.16.0] — 2026-09-06 — feat(roles): เรื่องที่รับเลือกติ๊กระดับตามพีระมิด + avatar ใช้ตัวแรกของชื่อ
+
+**สิ่งที่ทำ** — feat(roles): เรื่องที่รับเลือกติ๊กระดับตามพีระมิด + avatar ใช้ตัวแรกของชื่อ (PR #28 · commit `1e4ad35`)
+
+**Migration:** `012_commenter_first_name`
+
+---
+
+## [1.15.2] — 2026-09-06 — fix(students): ปลดล็อก LIMIT 500 — ผู้จัดการ school-wide เห็นสมาชิกคร…
+
+**สิ่งที่ทำ** — fix(students): ปลดล็อก LIMIT 500 — ผู้จัดการ school-wide เห็นสมาชิกคร… (PR #27 · commit `dce80eb`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.15.1] — 2026-09-06 — fix(students): แสดงสมาชิกตำแหน่งพิเศษที่ไม่ได้สังกัดห้อง (room_id NULL)
+
+**สิ่งที่ทำ** — fix(students): แสดงสมาชิกตำแหน่งพิเศษที่ไม่ได้สังกัดห้อง (room_id NULL) (PR #26 · commit `c728ce1`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.15.0] — 2026-09-06 — feat(role-access): ผู้ช่วยหัวหน้าระดับ + responsibilities + หน้า User Management
+
+**สิ่งที่ทำ** — feat(role-access): ผู้ช่วยหัวหน้าระดับ + responsibilities + หน้า User Management (PR #25 · commit `5b3141b`)
+
+**Migration:** `011_student_responsibilities`
+
+---
+
+## [1.14.3] — 2026-09-05 — Editorial & Civic design system
 
 **บริบท ณ ตอนนั้น** — หน้า landing ถูกปรับหลายรอบจนเริ่มเข้าที่ แต่หน้าภายในยังมีโทน
 และระยะต่างกัน คนละหน้าดูเหมือนคนละผลิตภัณฑ์
@@ -1254,7 +2705,105 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.9.0] — 2026-09-02 — iOS-style app shell และหน้า Home กลาง
+---
+
+## [1.14.2] — 2026-09-05 — Adjust Main Layout
+
+**สิ่งที่ทำ** — Adjust Main Layout (main · commit `9694e54`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.14.1] — 2026-09-05 — Adjust Logo
+
+**สิ่งที่ทำ** — Adjust Logo (main · commit `b8343da`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.14.0] — 2026-09-05 — refactor(frontend): unify all pages behind Editorial & Civic design system
+
+**สิ่งที่ทำ** — refactor(frontend): unify all pages behind Editorial & Civic design system (PR #24 · commit `90f6858`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.9] — 2026-09-05 — Adjust Landing Page 9
+
+**สิ่งที่ทำ** — Adjust Landing Page 9 (main · commit `b3ece8e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.8] — 2026-09-05 — Adjust Landing Page ค
+
+**สิ่งที่ทำ** — Adjust Landing Page ค (main · commit `c16553d`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.7] — 2026-09-05 — Adjust Landing Page 7
+
+**สิ่งที่ทำ** — Adjust Landing Page 7 (main · commit `d8df28e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.6] — 2026-09-05 — Adjust Landing Page 6
+
+**สิ่งที่ทำ** — Adjust Landing Page 6 (main · commit `b023602`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.5] — 2026-09-05 — Adjust Landing Page 4
+
+**สิ่งที่ทำ** — Adjust Landing Page 4 (main · commit `3894cd0`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.4] — 2026-09-05 — Adjust Landing Page 4
+
+**สิ่งที่ทำ** — Adjust Landing Page 4 (main · commit `21b8e7e`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.3] — 2026-09-05 — Adjust Landing Page /
+
+**สิ่งที่ทำ** — Adjust Landing Page / (main · commit `64013e9`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.2] — 2026-09-05 — Adjust Landing Page
+
+**สิ่งที่ทำ** — Adjust Landing Page (main · commit `9126200`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.1] — 2026-09-04 — Update playbook.ts
+
+**สิ่งที่ทำ** — Update playbook.ts (main · commit `7636123`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.13.0] — 2026-09-02 — iOS-style app shell และหน้า Home กลาง
 
 **บริบท ณ ตอนนั้น** — หลังล็อกอินแต่ละบทบาทไปคนละหน้า และไม่มีหน้าแรกที่รวมสิ่งที่ต้องทำ
 การเรียกข้อมูลสรุปต้องยิงหลาย endpoint
@@ -1280,7 +2829,17 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.8.0] — 2026-09-02 — Landing Page และ Public stats
+---
+
+## [1.12.0] — 2026-09-02 — Fix: ปรับโทนทุกหน้าสู่แบรนด์เดียว + แก้ responsive + เคลียร์ lint debt
+
+**สิ่งที่ทำ** — Fix: ปรับโทนทุกหน้าสู่แบรนด์เดียว + แก้ responsive + เคลียร์ lint debt (PR #22 · commit `c01b0cc`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.11.2] — 2026-09-02 — Landing Page และ Public stats
 
 **บริบท ณ ตอนนั้น** — ระบบเป็น login-only ทั้งหมด คนที่ยังไม่มีบัญชีไม่รู้ว่าระบบทำอะไร
 และไม่เห็นความคืบหน้าของสภา
@@ -1304,7 +2863,33 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.7.0] — 2026-08-31 — P.R. Playbooks และ Git LFS
+---
+
+## [1.11.1] — 2026-09-02 — Fix: 4 refinements — navbar login, pyramid tier, mockup z-index, login-only page
+
+**สิ่งที่ทำ** — Fix: 4 refinements — navbar login, pyramid tier, mockup z-index, login-only page (main · commit `18acfc4`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.11.0] — 2026-09-02 — Feat: Landing Page v2 — redesign ตาม UX/UI feedback + Public API stats
+
+**สิ่งที่ทำ** — Feat: Landing Page v2 — redesign ตาม UX/UI feedback + Public API stats (main · commit `a57484a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.10.0] — 2026-09-01 — Feat: Landing Page
+
+**สิ่งที่ทำ** — Feat: Landing Page (main · commit `5cede70`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.9.5] — 2026-08-31 — P.R. Playbooks และ Git LFS
 
 **บริบท ณ ตอนนั้น** — เมนูมี playbook เป็น mock data แต่ยังไม่มีไฟล์จริง
 และไฟล์ภาพ/เอกสารมีขนาดใหญ่เกินกว่าจะเก็บใน git ปกติ
@@ -1340,7 +2925,49 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.6.0] — 2026-08-31 — แจ้งเตือนในแอป + Badge + Read-Receipts
+---
+
+## [1.9.4] — 2026-08-31 — Fix: pull_all.sh ใช้ absolute path git-lfs + ตรวจไฟล์จริงก่อน build
+
+**สิ่งที่ทำ** — Fix: pull_all.sh ใช้ absolute path git-lfs + ตรวจไฟล์จริงก่อน build (main · commit `46246f3`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.9.3] — 2026-08-31 — Fix: Refresh /playbooks ขึ้น 403 (nginx) + LFS pull ก่อน build
+
+**สิ่งที่ทำ** — Fix: Refresh /playbooks ขึ้น 403 (nginx) + LFS pull ก่อน build (main · commit `ba528e6`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.9.2] — 2026-08-31 — Chore: Config Git LFS and add playbook static assets
+
+**สิ่งที่ทำ** — Chore: Config Git LFS and add playbook static assets (main · commit `63912a4`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.9.1] — 2026-08-31 — Feat: เปลี่ยนเมนูเป็น P.R. Playbooks + ปรับ mock data 6 เล่ม
+
+**สิ่งที่ทำ** — Feat: เปลี่ยนเมนูเป็น P.R. Playbooks + ปรับ mock data 6 เล่ม (main · commit `8771bce`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.9.0] — 2026-08-31 — Feat: P.R. Playbook — คู่มือสภานักเรียน E-book 6 เล่ม (Vertical Reader)
+
+**สิ่งที่ทำ** — Feat: P.R. Playbook — คู่มือสภานักเรียน E-book 6 เล่ม (Vertical Reader) (PR #21 · commit `a5508f5`)
+
+**Migration:** ไม่มี
+
+---
+
+## [1.8.0] — 2026-08-31 — แจ้งเตือนในแอป + Badge + Read-Receipts
 
 **บริบท ณ ตอนนั้น** — เรื่องเดินครบวงจรแล้ว แต่ผู้ใช้ไม่มีทางรู้ว่ามีอะไรใหม่
 ต้องเปิดหน้ารายการเองและจำสถานะเดิม
@@ -1362,7 +2989,9 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.5.0] — 2026-08-29 — PIRI Boards: โหวตและพูดคุยสาธารณะ
+---
+
+## [1.7.0] — 2026-08-29 — PIRI Boards: โหวตและพูดคุยสาธารณะ
 
 **บริบท ณ ตอนนั้น** — ทุกเรื่องต้องผ่านการรับเรื่องของสภา แม้บางเรื่องควรเป็น
 เสียงสาธารณะที่ทุกคนโหวต/แสดงความคิดเห็นได้
@@ -1396,7 +3025,17 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.4.0] — 2026-08-27 — Dashboard สภา, Traffic และ Audit Log
+---
+
+## [1.6.0] — 2026-08-29 — Feat: PIRI Boards — ระบบโหวต + พูดคุยสาธารณะ (6 Phase + E2E + Moderation)
+
+**สิ่งที่ทำ** — Feat: PIRI Boards — ระบบโหวต + พูดคุยสาธารณะ (6 Phase + E2E + Moderation) (PR #18 · commit `126a6ba`)
+
+**Migration:** `007_piri_boards`, `008_piri_board_reports`, `009_piri_board_views`
+
+---
+
+## [1.5.0] — 2026-08-27 — Dashboard สภา, Traffic และ Audit Log
 
 **บริบท ณ ตอนนั้น** — Dashboard มีมุมของครู/ระดับชั้น แต่สภายังไม่มีภาพรวม
 และไม่มีการบันทึกว่าใครทำอะไร
@@ -1417,7 +3056,9 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.3.0] — 2026-08-27 — ระดับสูงกดรับเรื่องแทนหัวหน้าห้อง
+---
+
+## [1.4.0] — 2026-08-27 — ระดับสูงกดรับเรื่องแทนหัวหน้าห้อง
 
 **บริบท ณ ตอนนั้น** — มีเพียงหัวหน้าห้องที่กดรับเรื่องได้ ถ้าหัวหน้าห้องไม่ว่าง
 เรื่องจะค้างแม้ประธานระดับหรือสภาอยู่พร้อม
@@ -1440,7 +3081,9 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [1.2.0] — 2026-08-26 — แก้ไขเรื่อง, คอมเมนต์ และหน้ารายการที่ค้นหาได้
+---
+
+## [1.3.0] — 2026-08-26 — แก้ไขเรื่อง, คอมเมนต์ และหน้ารายการที่ค้นหาได้
 
 **บริบท ณ ตอนนั้น** — เรื่องที่แจ้งแล้วแก้ไม่ได้เลย พิมพ์ผิดก็ต้องแจ้งใหม่
 และหน้ารายการแสดงทั้งหมดโดยไม่มีแบ่งหน้า
@@ -1468,6 +3111,16 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
+---
+
+## [1.2.0] — 2026-08-26 — Feat: ผู้แจ้งแก้ไขเรื่อง (Edit Issue) + คอมเมนต์แบบ YouTube
+
+**สิ่งที่ทำ** — Feat: ผู้แจ้งแก้ไขเรื่อง (Edit Issue) + คอมเมนต์แบบ YouTube (PR #14 · commit `704b605`)
+
+**Migration:** `005_issue_comments`
+
+---
+
 ## [1.1.0] — 2026-08-23 — สถานะ "ถูกปัดตก"
 
 **บริบท ณ ตอนนั้น** — มีเพียง `cancelled` ซึ่งแปลว่าผู้แจ้งยกเลิก
@@ -1486,6 +3139,8 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 นิยามว่าอะไรคือ "สถานะ" และต้องอัปเดตทุก query ที่ใช้เงื่อนไขนั้น
 
 **Migration:** ไม่มี
+
+---
 
 ---
 
@@ -1519,7 +3174,57 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [0.6.0] — 2026-08-18 — setup.sh, Traefik และ seed ผู้ดูแล
+---
+
+## [0.7.7] — 2026-08-23 — Fix: Adjust login page
+
+**สิ่งที่ทำ** — Fix: Adjust login page (main · commit `4d36fa9`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.6] — 2026-08-23 — Add: favicon.png
+
+**สิ่งที่ทำ** — Add: favicon.png (main · commit `016da14`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.5] — 2026-08-23 — Fix: Adjust Font
+
+**สิ่งที่ทำ** — Fix: Adjust Font (main · commit `e52cfee`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.4] — 2026-08-23 — adjust login page
+
+**สิ่งที่ทำ** — adjust login page (main · commit `a96c9f0`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.3] — 2026-08-23 — adjust login page
+
+**สิ่งที่ทำ** — adjust login page (main · commit `928fa8a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.2] — 2026-08-21 — Add: favicon.png
+
+**สิ่งที่ทำ** — Add: favicon.png (main · commit `8c99525`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.7.1] — 2026-08-18 — setup.sh, Traefik และ seed ผู้ดูแล
 
 **บริบท ณ ตอนนั้น** — การ deploy ทำมือทีละคำสั่งและลืมง่าย
 ยังไม่มีบัญชีผู้ดูแลระบบ และหน้าโปรไฟล์ยังใช้การ์ดเดิมที่ avatar ถูกไล่เงาทับ
@@ -1556,7 +3261,57 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [0.5.0] — 2026-08-17 — Rebrand PRSC Portal → PIRIvoice
+---
+
+## [0.7.0] — 2026-08-18 — feat: เพิ่ม footer ชื่อโรงเรียนทุกหน้าในระบบ (สภานักเรียน · พิริยาลัยจังหวัดแพร่ + ที่อยู่)
+
+**สิ่งที่ทำ** — feat: เพิ่ม footer ชื่อโรงเรียนทุกหน้าในระบบ (สภานักเรียน · พิริยาลัยจังหวัดแพร่ + ที่อยู่) (main · commit `c8aa9ee`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.6.5] — 2026-08-18 — Add: sitemap.xml for google search
+
+**สิ่งที่ทำ** — Add: sitemap.xml for google search (PR #12 · commit `54faf45`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.6.4] — 2026-08-18 — feat: สคริปต์เริ่มระบบปุ่มเดียวจบ (setup.sh) + Traefik ตัวกลาง 1 เครื่อง 1 อัน
+
+**สิ่งที่ทำ** — feat: สคริปต์เริ่มระบบปุ่มเดียวจบ (setup.sh) + Traefik ตัวกลาง 1 เครื่อง 1 อัน (PR #11 · commit `2118127`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.6.3] — 2026-08-18 — fix: หน้าโปรไฟล์ — ชื่ออยู่บนพื้นขาวอ่านง่ายเสมอ (เฉพาะ avatar ทับ cover) + การ์ดเดียว cover/ตัวตน + เอกสาร admin credentials & รีเซ็ตระบบใน readme
+
+**สิ่งที่ทำ** — fix: หน้าโปรไฟล์ — ชื่ออยู่บนพื้นขาวอ่านง่ายเสมอ (เฉพาะ avatar ทับ cover) + การ์ดเดียว cover/ตัวตน + เอกสาร admin credentials & รีเซ็ตระบบใน readme (PR #10 · commit `04a5b42`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.6.2] — 2026-08-18 — feat: ปรับ UX/UI มือถือ + รีดีไซน์โปรไฟล์แบบ FB + seed users admin/ครูสภาอัตโนมัติ
+
+**สิ่งที่ทำ** — feat: ปรับ UX/UI มือถือ + รีดีไซน์โปรไฟล์แบบ FB + seed users admin/ครูสภาอัตโนมัติ (PR #9 · commit `1962e68`)
+
+**Migration:** `004_must_change_password`
+
+---
+
+## [0.6.1] — 2026-08-18 — Update docker-compose.infra.yml
+
+**สิ่งที่ทำ** — Update docker-compose.infra.yml (main · commit `0914ae5`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.6.0] — 2026-08-17 — Rebrand PRSC Portal → PIRIvoice
 
 **บริบท ณ ตอนนั้น** — ชื่อ PRSC Portal เป็นชื่อหน่วยงาน ไม่ใช่ชื่อผลิตภัณฑ์
 และไม่สื่อว่าผู้ใช้คือนักเรียน
@@ -1577,7 +3332,9 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [0.4.0] — 2026-08-17 — นำเข้านักเรียนจาก Excel ผ่านคิว ARQ
+---
+
+## [0.5.2] — 2026-08-17 — นำเข้านักเรียนจาก Excel ผ่านคิว ARQ
 
 **บริบท ณ ตอนนั้น** — การเพิ่มนักเรียนทำทีละคน และเริ่มมีไฟล์ Excel จากฝ่ายทะเบียน
 การประมวลผลใน request ทำให้ timeout เมื่อไฟล์ใหญ่
@@ -1609,7 +3366,33 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
-## [0.3.0] — 2026-08-17 — Dashboard 3 หมวดหลัก
+---
+
+## [0.5.1] — 2026-08-17 — fix: init_db รัน migrations ก่อนสร้าง index (แก้ backend crash-loop บน staging) + UX หน้า import
+
+**สิ่งที่ทำ** — fix: init_db รัน migrations ก่อนสร้าง index (แก้ backend crash-loop บน staging) + UX หน้า import (PR #6 · commit `ef8e66a`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.5.0] — 2026-08-17 — feat: หน้าเว็บนำเข้านักเรียนจาก Excel (Template + Queue List + Progress bar)
+
+**สิ่งที่ทำ** — feat: หน้าเว็บนำเข้านักเรียนจาก Excel (Template + Queue List + Progress bar) (PR #5 · commit `9dae214`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.4.0] — 2026-08-17 — feat: นำเข้านักเรียนจาก Excel แบบ Queue (ARQ Worker) + ปิดช่องโหว่ review
+
+**สิ่งที่ทำ** — feat: นำเข้านักเรียนจาก Excel แบบ Queue (ARQ Worker) + ปิดช่องโหว่ review (PR #4 · commit `649f0e0`)
+
+**Migration:** `003_student_import_jobs`
+
+---
+
+## [0.3.1] — 2026-08-17 — Dashboard 3 หมวดหลัก
 
 **บริบท ณ ตอนนั้น** — Dashboard เพิ่งเริ่มมี แต่ตัวกรองยังหยาบและ scope ของครู
 ยังกว้างเกินไป จนครูเห็นภาพรวมทั้งโรงเรียนทั้งที่ควรเห็นแค่ระดับชั้น
@@ -1629,6 +3412,16 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 **บทเรียน** — ค่า default ของ scope ต้องเป็น "น้อยที่สุด" (fail closed)
 ไม่ใช่ "มากที่สุดที่ยังไม่พัง" และตัวเลขระดับบนต้องมาจาก key set เดียวกับหมวดย่อย
+
+**Migration:** ไม่มี
+
+---
+
+---
+
+## [0.3.0] — 2026-08-16 — feat: Dashboard 3 หมวดหลัก + แก้ scope ครู (security) + ทดสอบ 20/20
+
+**สิ่งที่ทำ** — feat: Dashboard 3 หมวดหลัก + แก้ scope ครู (security) + ทดสอบ 20/20 (PR #2 · commit `8f621e9`)
 
 **Migration:** ไม่มี
 
@@ -1657,6 +3450,56 @@ token (สี/ระยะ) → component (`AppEmptyState`, ปุ่ม) → �
 
 ---
 
+---
+
+## [0.1.6] — 2026-08-16 — Fix: add students bug
+
+**สิ่งที่ทำ** — Fix: add students bug (main · commit `15c664c`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.1.5] — 2026-08-16 — edit excel
+
+**สิ่งที่ทำ** — edit excel (main · commit `251df81`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.1.4] — 2026-08-15 — edit domain
+
+**สิ่งที่ทำ** — edit domain (main · commit `cb46a15`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.1.3] — 2026-08-09 — Fix: domain
+
+**สิ่งที่ทำ** — Fix: domain (main · commit `c219c3c`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.1.2] — 2026-08-09 — edit env frontend
+
+**สิ่งที่ทำ** — edit env frontend (main · commit `d5224af`)
+
+**Migration:** ไม่มี
+
+---
+
+## [0.1.1] — 2026-08-09 — edit volumes
+
+**สิ่งที่ทำ** — edit volumes (main · commit `1785290`)
+
+**Migration:** ไม่มี
+
+---
+
 ## [0.1.0] — 2026-08-08 — ตั้งโครง monorepo
 
 **บริบท ณ ตอนนั้น** — เริ่มจากศูนย์ ยังไม่มีโค้ด ไม่มีโดเมน และไม่มีฐานข้อมูล
@@ -1682,30 +3525,229 @@ backend เป็นเจ้าของฐานข้อมูลแต่เ
 
 ---
 
-[Unreleased]: https://github.com/piriyalai-dev/pirivoice/compare/v2.6.0...HEAD
-[2.6.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.0...v2.6.0
-[2.5.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.0...v2.5.0
-[2.4.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.0...v2.4.0
-[2.3.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.2.0...v2.3.0
-[2.2.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.1.1...v2.2.0
+[Unreleased]: https://github.com/piriyalai-dev/pirivoice/compare/v2.31.2...HEAD
+[2.31.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.31.1...v2.31.2
+[2.31.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.31.0...v2.31.1
+[2.31.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.30.0...v2.31.0
+[2.30.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.29.0...v2.30.0
+[2.29.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.28.0...v2.29.0
+[2.28.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.27.1...v2.28.0
+[2.27.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.27.0...v2.27.1
+[2.27.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.26.0...v2.27.0
+[2.26.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.25.2...v2.26.0
+[2.25.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.25.1...v2.25.2
+[2.25.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.25.0...v2.25.1
+[2.25.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.24.0...v2.25.0
+[2.24.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.23.4...v2.24.0
+[2.23.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.23.3...v2.23.4
+[2.23.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.23.2...v2.23.3
+[2.23.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.23.1...v2.23.2
+[2.23.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.23.0...v2.23.1
+[2.23.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.22.1...v2.23.0
+[2.22.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.22.0...v2.22.1
+[2.22.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.6...v2.22.0
+[2.21.6]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.5...v2.21.6
+[2.21.5]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.4...v2.21.5
+[2.21.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.3...v2.21.4
+[2.21.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.2...v2.21.3
+[2.21.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.1...v2.21.2
+[2.21.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.21.0...v2.21.1
+[2.21.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.20.0...v2.21.0
+[2.20.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.19.2...v2.20.0
+[2.19.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.19.1...v2.19.2
+[2.19.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.19.0...v2.19.1
+[2.19.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.18.0...v2.19.0
+[2.18.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.17.0...v2.18.0
+[2.17.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.16.0...v2.17.0
+[2.16.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.26...v2.16.0
+[2.15.26]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.25...v2.15.26
+[2.15.25]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.24...v2.15.25
+[2.15.24]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.23...v2.15.24
+[2.15.23]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.22...v2.15.23
+[2.15.22]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.21...v2.15.22
+[2.15.21]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.20...v2.15.21
+[2.15.20]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.19...v2.15.20
+[2.15.19]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.18...v2.15.19
+[2.15.18]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.17...v2.15.18
+[2.15.17]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.16...v2.15.17
+[2.15.16]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.15...v2.15.16
+[2.15.15]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.14...v2.15.15
+[2.15.14]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.13...v2.15.14
+[2.15.13]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.12...v2.15.13
+[2.15.12]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.11...v2.15.12
+[2.15.11]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.10...v2.15.11
+[2.15.10]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.9...v2.15.10
+[2.15.9]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.8...v2.15.9
+[2.15.8]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.7...v2.15.8
+[2.15.7]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.6...v2.15.7
+[2.15.6]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.5...v2.15.6
+[2.15.5]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.4...v2.15.5
+[2.15.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.3...v2.15.4
+[2.15.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.2...v2.15.3
+[2.15.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.1...v2.15.2
+[2.15.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.15.0...v2.15.1
+[2.15.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.14.2...v2.15.0
+[2.14.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.14.1...v2.14.2
+[2.14.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.14.0...v2.14.1
+[2.14.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.13.3...v2.14.0
+[2.13.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.13.2...v2.13.3
+[2.13.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.13.1...v2.13.2
+[2.13.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.13.0...v2.13.1
+[2.13.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.12.0...v2.13.0
+[2.12.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.11.0...v2.12.0
+[2.11.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.10.0...v2.11.0
+[2.10.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.9.0...v2.10.0
+[2.9.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.8.0...v2.9.0
+[2.8.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.7.3...v2.8.0
+[2.7.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.7.2...v2.7.3
+[2.7.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.7.1...v2.7.2
+[2.7.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.7.0...v2.7.1
+[2.7.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.6.0...v2.7.0
+[2.6.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.5...v2.6.0
+[2.5.5]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.4...v2.5.5
+[2.5.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.3...v2.5.4
+[2.5.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.2...v2.5.3
+[2.5.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.1...v2.5.2
+[2.5.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.5.0...v2.5.1
+[2.5.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.4...v2.5.0
+[2.4.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.3...v2.4.4
+[2.4.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.2...v2.4.3
+[2.4.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.1...v2.4.2
+[2.4.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.4.0...v2.4.1
+[2.4.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.8...v2.4.0
+[2.3.8]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.7...v2.3.8
+[2.3.7]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.6...v2.3.7
+[2.3.6]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.5...v2.3.6
+[2.3.5]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.4...v2.3.5
+[2.3.4]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.3...v2.3.4
+[2.3.3]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.2...v2.3.3
+[2.3.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.1...v2.3.2
+[2.3.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.3.0...v2.3.1
+[2.3.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.2.2...v2.3.0
+[2.2.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.2.1...v2.2.2
+[2.2.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.2.0...v2.2.1
+[2.2.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.1.2...v2.2.0
+[2.1.2]: https://github.com/piriyalai-dev/pirivoice/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/piriyalai-dev/pirivoice/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/piriyalai-dev/pirivoice/compare/v2.0.0...v2.1.0
-[2.0.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.24.0...v2.0.0
-[1.24.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.23.0...v1.24.0
-[1.23.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.0...v1.23.0
-[1.22.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.21.0...v1.22.0
-[1.21.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.20.0...v1.21.0
+[2.0.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.39.0...v2.0.0
+[1.39.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.38.0...v1.39.0
+[1.38.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.37.2...v1.38.0
+[1.37.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.37.1...v1.37.2
+[1.37.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.37.0...v1.37.1
+[1.37.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.36.0...v1.37.0
+[1.36.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.35.0...v1.36.0
+[1.35.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.34.1...v1.35.0
+[1.34.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.34.0...v1.34.1
+[1.34.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.33.0...v1.34.0
+[1.33.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.25...v1.33.0
+[1.32.25]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.24...v1.32.25
+[1.32.24]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.23...v1.32.24
+[1.32.23]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.22...v1.32.23
+[1.32.22]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.21...v1.32.22
+[1.32.21]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.20...v1.32.21
+[1.32.20]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.19...v1.32.20
+[1.32.19]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.18...v1.32.19
+[1.32.18]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.17...v1.32.18
+[1.32.17]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.16...v1.32.17
+[1.32.16]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.15...v1.32.16
+[1.32.15]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.14...v1.32.15
+[1.32.14]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.13...v1.32.14
+[1.32.13]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.12...v1.32.13
+[1.32.12]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.11...v1.32.12
+[1.32.11]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.10...v1.32.11
+[1.32.10]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.9...v1.32.10
+[1.32.9]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.8...v1.32.9
+[1.32.8]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.7...v1.32.8
+[1.32.7]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.6...v1.32.7
+[1.32.6]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.5...v1.32.6
+[1.32.5]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.4...v1.32.5
+[1.32.4]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.3...v1.32.4
+[1.32.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.2...v1.32.3
+[1.32.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.1...v1.32.2
+[1.32.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.32.0...v1.32.1
+[1.32.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.17...v1.32.0
+[1.31.17]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.16...v1.31.17
+[1.31.16]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.15...v1.31.16
+[1.31.15]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.14...v1.31.15
+[1.31.14]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.13...v1.31.14
+[1.31.13]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.12...v1.31.13
+[1.31.12]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.11...v1.31.12
+[1.31.11]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.10...v1.31.11
+[1.31.10]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.9...v1.31.10
+[1.31.9]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.8...v1.31.9
+[1.31.8]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.7...v1.31.8
+[1.31.7]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.6...v1.31.7
+[1.31.6]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.5...v1.31.6
+[1.31.5]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.4...v1.31.5
+[1.31.4]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.3...v1.31.4
+[1.31.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.2...v1.31.3
+[1.31.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.1...v1.31.2
+[1.31.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.31.0...v1.31.1
+[1.31.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.30.2...v1.31.0
+[1.30.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.30.1...v1.30.2
+[1.30.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.30.0...v1.30.1
+[1.30.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.29.1...v1.30.0
+[1.29.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.29.0...v1.29.1
+[1.29.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.28.2...v1.29.0
+[1.28.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.28.1...v1.28.2
+[1.28.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.28.0...v1.28.1
+[1.28.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.27.0...v1.28.0
+[1.27.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.26.0...v1.27.0
+[1.26.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.25.0...v1.26.0
+[1.25.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.24.2...v1.25.0
+[1.24.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.24.1...v1.24.2
+[1.24.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.24.0...v1.24.1
+[1.24.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.23.2...v1.24.0
+[1.23.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.23.1...v1.23.2
+[1.23.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.23.0...v1.23.1
+[1.23.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.4...v1.23.0
+[1.22.4]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.3...v1.22.4
+[1.22.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.2...v1.22.3
+[1.22.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.1...v1.22.2
+[1.22.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.22.0...v1.22.1
+[1.22.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.21.1...v1.22.0
+[1.21.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.21.0...v1.21.1
+[1.21.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.20.3...v1.21.0
+[1.20.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.20.2...v1.20.3
+[1.20.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.20.1...v1.20.2
+[1.20.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.20.0...v1.20.1
 [1.20.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.19.0...v1.20.0
-[1.19.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.18.0...v1.19.0
-[1.18.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.17.0...v1.18.0
-[1.17.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.16.0...v1.17.0
-[1.16.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.15.0...v1.16.0
-[1.15.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.14.0...v1.15.0
-[1.14.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.0...v1.14.0
+[1.19.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.18.1...v1.19.0
+[1.18.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.18.0...v1.18.1
+[1.18.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.17.2...v1.18.0
+[1.17.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.17.1...v1.17.2
+[1.17.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.17.0...v1.17.1
+[1.17.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.16.1...v1.17.0
+[1.16.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.16.0...v1.16.1
+[1.16.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.15.2...v1.16.0
+[1.15.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.15.1...v1.15.2
+[1.15.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.15.0...v1.15.1
+[1.15.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.14.3...v1.15.0
+[1.14.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.14.2...v1.14.3
+[1.14.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.14.1...v1.14.2
+[1.14.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.14.0...v1.14.1
+[1.14.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.9...v1.14.0
+[1.13.9]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.8...v1.13.9
+[1.13.8]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.7...v1.13.8
+[1.13.7]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.6...v1.13.7
+[1.13.6]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.5...v1.13.6
+[1.13.5]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.4...v1.13.5
+[1.13.4]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.3...v1.13.4
+[1.13.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.2...v1.13.3
+[1.13.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.1...v1.13.2
+[1.13.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.13.0...v1.13.1
 [1.13.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.12.0...v1.13.0
-[1.12.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.11.0...v1.12.0
+[1.12.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.11.2...v1.12.0
+[1.11.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.11.1...v1.11.2
+[1.11.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.10.0...v1.11.0
-[1.10.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.0...v1.10.0
+[1.10.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.5...v1.10.0
+[1.9.5]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.4...v1.9.5
+[1.9.4]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.3...v1.9.4
+[1.9.3]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.2...v1.9.3
+[1.9.2]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.1...v1.9.2
+[1.9.1]: https://github.com/piriyalai-dev/pirivoice/compare/v1.9.0...v1.9.1
 [1.9.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.6.0...v1.7.0
@@ -1715,10 +3757,32 @@ backend เป็นเจ้าของฐานข้อมูลแต่เ
 [1.3.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/piriyalai-dev/pirivoice/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.0...v1.0.0
-[0.6.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.5.0...v0.6.0
+[1.0.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.7...v1.0.0
+[0.7.7]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.6...v0.7.7
+[0.7.6]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.5...v0.7.6
+[0.7.5]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.4...v0.7.5
+[0.7.4]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.3...v0.7.4
+[0.7.3]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.2...v0.7.3
+[0.7.2]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.1...v0.7.2
+[0.7.1]: https://github.com/piriyalai-dev/pirivoice/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.5...v0.7.0
+[0.6.5]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.4...v0.6.5
+[0.6.4]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.3...v0.6.4
+[0.6.3]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.2...v0.6.3
+[0.6.2]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.1...v0.6.2
+[0.6.1]: https://github.com/piriyalai-dev/pirivoice/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/piriyalai-dev/pirivoice/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/piriyalai-dev/pirivoice/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.3.0...v0.4.0
+[0.4.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/piriyalai-dev/pirivoice/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.0...v0.2.0
+[0.2.0]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.6...v0.2.0
+[0.1.6]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/piriyalai-dev/pirivoice/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/piriyalai-dev/pirivoice/releases/tag/v0.1.0

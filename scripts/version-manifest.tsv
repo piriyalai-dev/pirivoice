@@ -2,42 +2,263 @@
 # cut = commit ที่ tag ชี้ไป (ตัวที่ build image และ deploy จริง)
 # bump = major | minor | patch
 # refs = PR #a-#b หรือ main — ใช้ตรวจว่า PR ที่ merge แล้วถูกนับครบพอดีครั้งเดียว
-0.1.0	2026-08-08	1557490	minor	ตั้งโครง monorepo	main
-0.2.0	2026-08-16	af06924	minor	3 หมวด + RBAC ตามระดับชั้น	PR #1
-0.3.0	2026-08-17	d6a80b8	minor	Dashboard 3 หมวด + scope ครู	PR #2-#3
-0.4.0	2026-08-17	fe6f827	minor	นำเข้า Excel ผ่านคิว ARQ	PR #4-#7
-0.5.0	2026-08-17	a39ce42	minor	Rebrand เป็น PIRIvoice	PR #8
-0.6.0	2026-08-18	33d86a5	minor	setup.sh + Traefik + seed users	PR #9-#12
-1.0.0	2026-08-23	47492f0	major	Go-Live production	main
-1.1.0	2026-08-23	e6b1965	minor	สถานะถูกปัดตก	PR #13
-1.2.0	2026-08-26	1338520	minor	แก้ไขเรื่อง + คอมเมนต์ + ค้นหา	PR #14-#15
-1.3.0	2026-08-27	ddeb008	minor	ระดับสูงรับเรื่องแทน	PR #16
-1.4.0	2026-08-27	5e49e57	minor	Dashboard สภา + Audit	PR #17
-1.5.0	2026-08-29	68de186	minor	PIRI Boards + เปลี่ยนปลายทาง	PR #18-#19
-1.6.0	2026-08-31	743c28f	minor	แจ้งเตือนในแอป + Badge	PR #20
-1.7.0	2026-08-31	a636526	minor	P.R. Playbooks + Git LFS	PR #21
-1.8.0	2026-09-02	7d4a4fd	minor	Landing + Public stats	main
-1.9.0	2026-09-02	01a3061	minor	iOS shell + Home + summary API	PR #22-#23
-1.10.0	2026-09-05	9f6a300	minor	Editorial & Civic design system	PR #24
-1.11.0	2026-09-08	be3ad9a	minor	ผู้ช่วยหัวหน้าระดับ + User Management	PR #25-#28
-1.12.0	2026-09-26	adbeb2f	minor	Audit ครบ + IP จริง	main
-1.13.0	2026-09-28	29c2e2a	minor	ประกาศโรงเรียน	PR #29-#33
-1.14.0	2026-09-28	021d51a	minor	ตั้งค่าการแจ้งเตือนรายกลุ่ม	PR #34-#36
-1.15.0	2026-09-28	1a370a6	minor	ภาคเรียน + PWA	PR #37-#46
-1.16.0	2026-09-29	bd3f027	minor	Web Push + outbox	PR #47-#49
-1.17.0	2026-09-29	459c695	minor	SSE + Badge realtime	PR #50-#51
-1.18.0	2026-09-29	8774d26	minor	กิจกรรมของฉัน + Suggestion	PR #52-#54
-1.19.0	2026-09-29	9a88cbb	minor	Deep Link + Quiet Hours	PR #55-#57
-1.20.0	2026-09-30	105d8f3	minor	ระบบกิจกรรม	PR #58-#64
-1.21.0	2026-10-01	2f218e5	minor	UX R0-R1	PR #65-#69
-1.22.0	2026-10-01	423b2d3	minor	UX R2-R3	PR #70-#79
-1.23.0	2026-10-01	de4ea79	minor	UX R4-R6	main
-1.24.0	2026-10-03	c876809	minor	Home shortcuts + empty collapse	PR #80-#82
-2.0.0	2026-10-21	eb023dc	major	แกนปีการศึกษา + เลื่อนชั้น	PR #83-#90
-2.1.0	2026-10-24	9f99483	minor	ย้ายห้อง UX ใหม่ + ถอดออกจากห้อง	PR #91
-2.1.1	2026-10-24	2f73c42	patch	Fix moved[].id	PR #92
-2.2.0	2026-10-28	fc7d188	minor	คู่มือ 4 เล่ม + /docs/	PR #93-#109
-2.3.0	2026-10-31	d3fe36b	minor	SemVer + /api/version	PR #110
-2.4.0	2026-10-31	2df4b87	minor	ทำให้ประวัติเชื่อถือได้: SAD, dry-run, rollback, CI	PR #111-#112
-2.5.0	2026-11-26	4987340	minor	รูปภาพใช้ได้ทุกส่วน — เรื่อง · บอร์ด · ประกาศ · กิจกรรม และโปรไฟล์	PR #113-#127
-2.6.0	2026-12-01	RELEASE	minor	Dry Run ก่อนนำเข้านักเรียน + ตำแหน่งเดิม · ทุกบัญชีตั้งรหัสของตัวเอง	PR #128-#174
+0.1.0	2026-08-08	1557490	minor	Initial commit	main
+0.1.1	2026-08-09	1785290	patch	edit volumes	main
+0.1.2	2026-08-09	d5224af	patch	edit env frontend	main
+0.1.3	2026-08-09	c219c3c	patch	Fix: domain	main
+0.1.4	2026-08-15	cb46a15	patch	edit domain	main
+0.1.5	2026-08-16	251df81	patch	edit excel	main
+0.1.6	2026-08-16	15c664c	patch	Fix: add students bug	main
+0.2.0	2026-08-16	af06924	minor	รื้อหมวดหมู่ 3 หมวดหลัก + RBAC ครูสภา/แอดมิน/ครูทั่วไป	PR #1
+0.3.0	2026-08-16	8f621e9	minor	feat: Dashboard 3 หมวดหลัก + แก้ scope ครู (security) + ทดสอบ 20/20	PR #2
+0.3.1	2026-08-17	d6a80b8	patch	feat: ปรับปรุง Dashboard เป็น 3 หมวดหลัก แสดงข้อมูลละเอียด + review fixes	PR #3
+0.4.0	2026-08-17	649f0e0	minor	feat: นำเข้านักเรียนจาก Excel แบบ Queue (ARQ Worker) + ปิดช่องโหว่ review	PR #4
+0.5.0	2026-08-17	9dae214	minor	feat: หน้าเว็บนำเข้านักเรียนจาก Excel (Template + Queue List + Progress bar)	PR #5
+0.5.1	2026-08-17	ef8e66a	patch	fix: init_db รัน migrations ก่อนสร้าง index (แก้ backend crash-loop บน staging) + UX หน้า import	PR #6
+0.5.2	2026-08-17	fe6f827	patch	fix: import Excel ตัด .0 ของรหัสนักเรียนที่เก็บเป็น float (40000.0 → 40000)	PR #7
+0.6.0	2026-08-17	a39ce42	minor	feat: rebrand PRSC Portal → PIRIvoice (เสียงจากชาวพิริยาลัย) + SEO keywords	PR #8
+0.6.1	2026-08-18	0914ae5	patch	Update docker-compose.infra.yml	main
+0.6.2	2026-08-18	1962e68	patch	feat: ปรับ UX/UI มือถือ + รีดีไซน์โปรไฟล์แบบ FB + seed users admin/ครูสภาอัตโนมัติ	PR #9
+0.6.3	2026-08-18	04a5b42	patch	fix: หน้าโปรไฟล์ — ชื่ออยู่บนพื้นขาวอ่านง่ายเสมอ (เฉพาะ avatar ทับ cover) + การ์ดเดียว cover/ตัวตน + เอกสาร admin credentials & รีเซ็ตระบบใน readme	PR #10
+0.6.4	2026-08-18	2118127	patch	feat: สคริปต์เริ่มระบบปุ่มเดียวจบ (setup.sh) + Traefik ตัวกลาง 1 เครื่อง 1 อัน	PR #11
+0.6.5	2026-08-18	54faf45	patch	Add: sitemap.xml for google search	PR #12
+0.7.0	2026-08-18	c8aa9ee	minor	feat: เพิ่ม footer ชื่อโรงเรียนทุกหน้าในระบบ (สภานักเรียน · พิริยาลัยจังหวัดแพร่ + ที่อยู่)	main
+0.7.1	2026-08-18	33d86a5	patch	fix: หน้าโปรไฟล์ — avatar ถูกแถบไล่เงา cover วาดทับ (z-index) + จัดชั้นเมนู ⋮/overlay	main
+0.7.2	2026-08-21	8c99525	patch	Add: favicon.png	main
+0.7.3	2026-08-23	928fa8a	patch	adjust login page	main
+0.7.4	2026-08-23	a96c9f0	patch	adjust login page	main
+0.7.5	2026-08-23	e52cfee	patch	Fix: Adjust Font	main
+0.7.6	2026-08-23	016da14	patch	Add: favicon.png	main
+0.7.7	2026-08-23	4d36fa9	patch	Fix: Adjust login page	main
+1.0.0	2026-08-23	47492f0	major	Fix: Adjust login page	main
+1.1.0	2026-08-23	e6b1965	minor	Feat: เพิ่มสถานะ "ถูกปัดตก" (rejected) — ผู้ดูแลปัดตกแยกจากผู้แจ้งยกเลิก	PR #13
+1.2.0	2026-08-26	704b605	minor	Feat: ผู้แจ้งแก้ไขเรื่อง (Edit Issue) + คอมเมนต์แบบ YouTube	PR #14
+1.3.0	2026-08-26	1338520	minor	Feat: หน้าแสดงรายการเรื่อง — Pagination + ค้นหาแบบคำต่อคำ + ปุ่มกรอง/เรียงลำดับ (Phase 2)	PR #15
+1.4.0	2026-08-27	ddeb008	minor	Feat: ระดับสูงกว่า (ประธานระดับ/สภา/แอดมิน) กดรับเรื่องแทนหัวหน้าห้องได้เลย	PR #16
+1.5.0	2026-08-27	5e49e57	minor	Feat: Dashboard สภานักเรียน + กราฟ Traffic + Audit Log เก็บทุก action (Phase 3)	PR #17
+1.6.0	2026-08-29	126a6ba	minor	Feat: PIRI Boards — ระบบโหวต + พูดคุยสาธารณะ (6 Phase + E2E + Moderation)	PR #18
+1.7.0	2026-08-29	68de186	minor	Feat: แก้ไขปลายทางของเรื่อง (change_destination) — หัวหน้าห้อง/สภาปรับ normal/vote/talk	PR #19
+1.8.0	2026-08-31	743c28f	minor	Feat: ระบบแจ้งเตือน + Unread Badge + Read-Receipts (Phase 7)	PR #20
+1.9.0	2026-08-31	a5508f5	minor	Feat: P.R. Playbook — คู่มือสภานักเรียน E-book 6 เล่ม (Vertical Reader)	PR #21
+1.9.1	2026-08-31	8771bce	patch	Feat: เปลี่ยนเมนูเป็น P.R. Playbooks + ปรับ mock data 6 เล่ม	main
+1.9.2	2026-08-31	63912a4	patch	Chore: Config Git LFS and add playbook static assets	main
+1.9.3	2026-08-31	ba528e6	patch	Fix: Refresh /playbooks ขึ้น 403 (nginx) + LFS pull ก่อน build	main
+1.9.4	2026-08-31	46246f3	patch	Fix: pull_all.sh ใช้ absolute path git-lfs + ตรวจไฟล์จริงก่อน build	main
+1.9.5	2026-08-31	a636526	patch	Fix: pull_all.sh ตรวจ LFS ครบทุกไฟล์ + ลอง pull 3 รอบ	main
+1.10.0	2026-09-01	5cede70	minor	Feat: Landing Page	main
+1.11.0	2026-09-02	a57484a	minor	Feat: Landing Page v2 — redesign ตาม UX/UI feedback + Public API stats	main
+1.11.1	2026-09-02	18acfc4	patch	Fix: 4 refinements — navbar login, pyramid tier, mockup z-index, login-only page	main
+1.11.2	2026-09-02	7d4a4fd	patch	Fix: ปุ่ม login มือถือเป็นไอคอนกล่องเล็ก (sm+ ถึงเพิ่มข้อความ)	main
+1.12.0	2026-09-02	c01b0cc	minor	Fix: ปรับโทนทุกหน้าสู่แบรนด์เดียว + แก้ responsive + เคลียร์ lint debt	PR #22
+1.13.0	2026-09-02	01a3061	minor	Fix: bottom bar ไม่ทับเนื้อหา + FAB เล็กลง + โทน iOS กลมกลืนทุกหน้า (gray→slate)	PR #23
+1.13.1	2026-09-04	7636123	patch	Update playbook.ts	main
+1.13.2	2026-09-05	9126200	patch	Adjust Landing Page	main
+1.13.3	2026-09-05	64013e9	patch	Adjust Landing Page /	main
+1.13.4	2026-09-05	21b8e7e	patch	Adjust Landing Page 4	main
+1.13.5	2026-09-05	3894cd0	patch	Adjust Landing Page 4	main
+1.13.6	2026-09-05	b023602	patch	Adjust Landing Page 6	main
+1.13.7	2026-09-05	d8df28e	patch	Adjust Landing Page 7	main
+1.13.8	2026-09-05	c16553d	patch	Adjust Landing Page ค	main
+1.13.9	2026-09-05	b3ece8e	patch	Adjust Landing Page 9	main
+1.14.0	2026-09-05	90f6858	minor	refactor(frontend): unify all pages behind Editorial & Civic design system	PR #24
+1.14.1	2026-09-05	b8343da	patch	Adjust Logo	main
+1.14.2	2026-09-05	9694e54	patch	Adjust Main Layout	main
+1.14.3	2026-09-05	9f6a300	patch	Adjust Main Layout 2	main
+1.15.0	2026-09-06	5b3141b	minor	feat(role-access): ผู้ช่วยหัวหน้าระดับ + responsibilities + หน้า User Management	PR #25
+1.15.1	2026-09-06	c728ce1	patch	fix(students): แสดงสมาชิกตำแหน่งพิเศษที่ไม่ได้สังกัดห้อง (room_id NULL)	PR #26
+1.15.2	2026-09-06	dce80eb	patch	fix(students): ปลดล็อก LIMIT 500 — ผู้จัดการ school-wide เห็นสมาชิกคร…	PR #27
+1.16.0	2026-09-06	1e4ad35	minor	feat(roles): เรื่องที่รับเลือกติ๊กระดับตามพีระมิด + avatar ใช้ตัวแรกของชื่อ	PR #28
+1.16.1	2026-09-08	be3ad9a	patch	adjust landing	main
+1.17.0	2026-09-26	3bb8a10	minor	Merge branch 'feat/audit-logs-completeness'	main
+1.17.1	2026-09-26	adbeb2f	patch	fix(audit): อ่าน CF-Connecting-IP ก่อน X-Forwarded-For — เดิมได้ 10.0.0.2 ทุกแถว	main
+1.17.2	2026-09-26	3578963	patch	docs(skills): แก้บทเรียนเรื่อง IP ให้ตรงความจริง — XFF ใช้ไม่ได้ ต้องอ่าน CF-Connecting-IP	main
+1.18.0	2026-09-27	dddad14	minor	feat(announcements): จัดการประกาศ (CRUD) + สิทธิ์ MANAGE_ANNOUNCEMENTS	PR #29
+1.18.1	2026-09-27	cf9534d	patch	docs(skills): บทเรียนจากการ deploy staging (405 จาก endpoint ที่ถอด · rollback ที่ใช้ไม่ได้ · migration รันยกชุด)	PR #30
+1.19.0	2026-09-27	c83cc26	minor	feat(home): ย้ายประกาศโรงเรียนขึ้นบนสุด + เมนูลัดก่อนสรุปเรื่องของฉัน	PR #31
+1.20.0	2026-09-28	16f5474	minor	feat(announcements): สถานะ "ปลดระวาง" + Home โชว์ประกาศทั้งหมด	PR #32
+1.20.1	2026-09-28	29c2e2a	patch	fix(announcements): มือถือตัวหนังสือขึ้นบรรทัดละตัว — การ์ดประกาศถูกปุ่มบีบ	PR #33
+1.20.2	2026-09-28	a7be372	patch	docs(skills): บทเรียน flex-1 (basis 0) + shrink-0 = ข้อความบรรทัดละตัวบนจอแคบ	PR #34
+1.20.3	2026-09-28	27635ef	patch	docs(scope): เพิ่ม PWA / ตั้งค่าการแจ้งเตือน / สถิติ / ภาคเรียน + แยก "Mobile App" ออกจาก "PWA"	PR #35
+1.21.0	2026-09-28	021d51a	minor	feat(notifications): ตั้งค่าการแจ้งเตือนรายกลุ่ม (ปิด/เปิดได้ 4 กลุ่ม)	PR #36
+1.21.1	2026-09-28	3fbd578	patch	docs(skills): บทเรียนจากรอบที่ 1 (pool · เขตเวลา · nginx cache · SW precache · gate)	PR #41
+1.22.0	2026-09-28	0e172bd	minor	chore: รวมงานที่ตกค้างจาก stack (#37–#40) กลับเข้า main	PR #37-#40, PR #42
+1.22.1	2026-09-28	d9c277a	patch	docs(skills): 2 บทเรียนจาก deploy staging — CDN cache + วิธีตรวจ static asset	PR #43
+1.22.2	2026-09-28	baf162a	patch	fix: modal ถูกแถบเมนูล่างบัง · PWA ติดตั้งไม่ได้ (CDN แคช HTML) · ติดตั้งอัตโนมัติเมื่อแตะแรก · บั๊กที่พบเพิ่ม	PR #44
+1.22.3	2026-09-28	4c10423	patch	feat(pwa): ตัววินิจฉัย "ทำไมติดตั้งไม่ได้" + บทเรียนรอบ deploy ลง skills.md	PR #45
+1.22.4	2026-09-28	1a370a6	patch	fix(pwa): เดสก์ท็อปไม่ต้องชวนติดตั้งแอพ — เหลือชวนเฉพาะมือถือ	PR #46
+1.23.0	2026-09-28	afae788	minor	feat(push): A3 Web Push — แจ้งเตือนเด้งถึงมือถือแม้ปิดแอพ (transactional outbox)	PR #47
+1.23.1	2026-09-29	f80dc09	patch	fix(push): เพิ่ม Urgency header — แก้ push มาช้า/กองทีเดียว	PR #48
+1.23.2	2026-09-29	bd3f027	patch	fix(push): คิวท่วมด้วยงานที่ทำไม่ได้ ⇒ ของจริงถูกทิ้งเป็น stale — ประตูที่ trigger + ลูปส่งของตัวเอง	PR #49
+1.24.0	2026-09-29	023a09b	minor	feat(notifications): badge ในแอพขยับทันทีด้วย Postgres LISTEN/NOTIFY + SSE	PR #50
+1.24.1	2026-09-29	459c695	patch	fix(push): sender exception ทำให้แถว outbox ค้างถาวร — จับที่ตัวห่อ task ไม่ใช่ตัวส่ง	PR #51
+1.24.2	2026-09-29	fc83af6	patch	chore: เปลี่ยนชื่อ repo เป็น pirivoice + เก็บชื่อเก่า PRSC ตัวสุดท้าย	PR #52
+1.25.0	2026-09-29	f3e6aae	minor	feat(me): กิจกรรมของฉัน (C1) + บันทึกไว้ (C2) + แก้บั๊กบอร์ดที่ถูกซ่อน	PR #53
+1.26.0	2026-09-29	8774d26	minor	feat(boards): ข้อเสนอแนะ (E1) — board_type 'suggestion' + ฟอร์มสั้นจากผู้ใช้ทั่วไป	PR #54
+1.27.0	2026-09-29	13e7880	minor	feat(notifications): Deep Link (A4) — กดแล้วไปถึงเรื่อง/บอร์ดจริง + ปิดบั๊ก #32	PR #55
+1.28.0	2026-09-29	29129ac	minor	feat(push): A5 Badge API · A8 Quiet Hours · E2 ประกาศฉุกเฉิน · #44 ผูก subscription ใหม่	PR #56
+1.28.1	2026-09-29	9a88cbb	patch	fix(push): "เปิดใหม่บนเครื่องนี้" ล้มด้วย push service error — ปลายทางปฏิเสธเพราะเพิ่ง unsubscribe	PR #57
+1.28.2	2026-09-30	1f4dbf2	patch	docs(skills): 4 บทเรียนปิดรอบ #57 — churn · routing · migration grep · fake timers	PR #58
+1.29.0	2026-09-30	e6b48c9	minor	feat(events): ระบบกิจกรรม (D1) — สร้าง/เผยแพร่ · รับสมัคร + คิวสำรอง · แจ้งเตือนกลุ่ม event	PR #59
+1.29.1	2026-09-30	a6ba0ca	patch	feat(auth): จำปลายทางไว้ แล้วพาไปหลังล็อกอิน (§30)	PR #60
+1.30.0	2026-09-30	af4797c	minor	feat(events): รอบ 4 กลุ่ม D — ระบบกิจกรรม (D2 · D3 · D4 · 4.4 · 4.5 · A7)	PR #61
+1.30.1	2026-09-30	518fad8	patch	docs(skills): 8 บทเรียนปิดรอบ 4 (กลุ่ม D — ระบบกิจกรรม)	PR #62
+1.30.2	2026-09-30	6a2f050	patch	fix(tests,docs): เก็บหนี้เอกสาร 3 รายการ — conftest กลืน exception · §8 ไม่ตรงสคีมา · ghost rules	PR #63
+1.31.0	2026-09-30	105d8f3	minor	feat(events): popup ทั้งสองใบของระบบกิจกรรม → หน้าเต็มหน้า + date picker (รอบ 4)	PR #64
+1.31.1	2026-09-30	83d68ac	patch	refactor(ux): R0 — design system + app shell ใหม่	PR #65
+1.31.2	2026-09-30	dca9d9e	patch	fix(ux): R0 — หัวกลุ่ม sticky ตาย + avatar เล็กกว่า 44dp (จากตรวจ staging)	PR #66
+1.31.3	2026-10-01	7456d62	patch	refactor(ux): รอบ 1 — IA + เมนู (รวมทางเข้าซ้ำ 3→1 + เทสต์กัน deep link ตก catch-all)	PR #67
+1.31.4	2026-10-01	92fae33	patch	docs(ux): แก้ความเข้าใจผิดเรื่องชื่อหัวแถบของคู่ segment (ต่อจาก #67)	PR #68
+1.31.5	2026-10-01	2f218e5	patch	docs(skills): บทเรียนรอบ 0–1 สี่ข้อ	PR #69
+1.31.6	2026-10-01	2f0e9b0	patch	refactor(r2): หน้าแรก · หน้ารวมเรื่อง · รายละเอียดเรื่อง — "งานของวันนี้" ไม่ใช่หน้าต้อนรับ	PR #70
+1.31.7	2026-10-01	db06db4	patch	fix(issues): 2 ข้อที่เจอจากการตรวจตา + วัดจริงบน staging (รอบ 2 · คอมมิต 4/4)	PR #71
+1.31.8	2026-10-01	cc025ac	patch	docs(skills): 2 บทเรียนรอบ 2 — CSS ซ่อนไม่เอาโหนดออกจาก DOM · วัด sticky ผิดตำแหน่ง	main
+1.31.9	2026-10-01	9450976	patch	refactor(issues): ฟอร์มแจ้งเรื่องเป็นตัวช่วยกรอก 3 ขั้น (R3.1)	PR #72
+1.31.10	2026-10-01	fb75bf5	patch	fix(issues): ชื่อขั้นใน stepper ถูกตัดเป็น "รายละ..." บนจอ 360dp	PR #73
+1.31.11	2026-10-01	63b1aa1	patch	refactor(notifications): หน้าแจ้งเตือน 7 ชิป → 2 ชิป + จัดกลุ่มตามวัน (R3.2)	PR #74
+1.31.12	2026-10-01	2e25976	patch	fix(notifications): แถวไม่ย้ำวันที่ที่หัวกลุ่มบอกไปแล้ว (R3.2b)	PR #75
+1.31.13	2026-10-01	7b5defc	patch	fix(notifications): แถวในกลุ่ม "เมื่อวาน" เลิกย้ำคำเดียวกับหัวกลุ่ม	PR #76
+1.31.14	2026-10-01	06a4f95	patch	refactor(profile): แยกโปรไฟล์ออกจากตั้งค่า (รอบ 3 · คอมมิต 3/3)	PR #77
+1.31.15	2026-10-01	0a2d35c	patch	fix(profile): ชื่อในหน้าโปรไฟล์ว่างเปล่าเมื่อไม่มี first_name/last_name	PR #78
+1.31.16	2026-10-01	423b2d3	patch	docs(skills): 3 บทเรียนรอบ 3 + แก้ข้อความที่อ้างกลไกผิด	PR #79
+1.31.17	2026-10-01	ad54287	patch	refactor(boards): จัดหน้า PIRI Boards ใหม่ — ตัดหัวซ้ำ + ชิปกรอง + การ์ดบรรทัดเดียว (รอบ 4 · คอมมิต 1/2)	main
+1.32.0	2026-10-01	d2be3a9	minor	feat(boards): ฟอร์มเสนอไอเดียเป็นหน้าเต็ม + FAB หลอดไฟ (รอบ 4 · คอมมิต 2/2)	main
+1.32.1	2026-10-01	b634810	patch	docs(skills): 2 บทเรียนรอบ 4.1 — selector ที่ match ของที่ซ่อน + แดงโฟกัสชนแดง error	main
+1.32.2	2026-10-01	3778a5f	patch	refactor(events): รวม "ทั้งหมด/จัดการ" เป็นหน้าเดียว + แถวละ 1 ปุ่ม + ⋯ (รอบ 4 · คอมมิต 1/2)	main
+1.32.3	2026-10-01	aae2a06	patch	fix(comments): อักษรจีนหลุดในคอมเมนต์ NewIssue.vue	main
+1.32.4	2026-10-01	d984703	patch	docs(skills): 4 บทเรียนรอบ 4.2 (รอบ 4 · คอมมิต 2/2)	main
+1.32.5	2026-10-01	b1e0f00	patch	refactor(events): หน้ารายชื่อผู้สมัคร — สรุปตัวเลขรวมกับ chip กรอง + ปุ่มย้อนถูกปลายทาง (รอบ 4 · คอมมิต 3/5)	main
+1.32.6	2026-10-01	31a2b68	patch	refactor(events): ตัดเลข id ที่นำหน้าแถวรายชื่อออก (รอบ 4 · คอมมิต 3b/5)	main
+1.32.7	2026-10-01	37b7f1e	patch	refactor(events): หน้าสแกนเช็คอินเป็นกล้องเต็มจอ + แถบผลลัพธ์ที่จองที่ไว้ (รอบ 4 · คอมมิต 6/6)	main
+1.32.8	2026-10-01	5a84507	patch	fix(events): แถบผล "เช็คอินสำเร็จ" ล้างตัวเองจริงใน 8 วินาที (รอบ 4 · คอมมิต 6)	main
+1.32.9	2026-10-01	f265fa6	patch	docs(skills): 2 บทเรียนจาก R4.4 (ref() กับ Proxy · API คนละโดเมน)	main
+1.32.10	2026-10-01	c893333	patch	refactor(dashboard): การ์ดสถิติแตะกรองได้ + สีกราฟจาก token + ตัดหัวซ้ำ (รอบ 4 · คอมมิต 7)	main
+1.32.11	2026-10-01	8b7642e	patch	docs(skills): 3 บทเรียนจาก R4.5 (สัญญาตัวเลข · สาขาที่เข้าไม่ถึง · แผนคลาดความจริง)	main
+1.32.12	2026-10-01	e7be2ff	patch	refactor(copy): คำศัพท์ชุดเดียวทั้งแอป + รวมแผนที่ตำแหน่ง 4 ชุดเป็น 1 (รอบ 5 · คอมมิต 1)	main
+1.32.13	2026-10-01	d55fbde	patch	refactor(ui): ตัดหัวซ้ำ/ปุ่มย้อนซ้ำ 17 ไฟล์ + eyebrow อังกฤษตัวสุดท้าย (รอบ 5 · คอมมิต 2)	main
+1.32.14	2026-10-01	0fea15f	patch	refactor(a11y): โฟกัสริงกลาง + ink-3 ผ่าน AA + พื้นที่กด 44dp ทั้งแอป (รอบ 5 · คอมมิต 3)	main
+1.32.15	2026-10-01	2284735	patch	a11y(44dp): ปิดจุดกดที่ยังเล็กกว่า 44dp ชุดสุดท้าย (รอบ 5 · คอมมิต 3b)	main
+1.32.16	2026-10-01	a157948	patch	fix(layout): ซ่อมของล้นจอนอก 2 จุดที่เจอตอนตรวจตา 360dp (รอบ 5 · คอมมิต 3c)	main
+1.32.17	2026-10-01	7f2f3bb	patch	a11y(44dp): ปุ่ม action ในการ์ดคอมเมนต์ 16dp → 44dp (รอบ 5 · คอมมิต 3d)	main
+1.32.18	2026-10-01	241a414	patch	a11y(44dp): ปุ่มคอมเมนต์ให้กว้าง 44 ด้วย + ปุ่มล้างของ datepicker (รอบ 5 · คอมมิต 3e)	main
+1.32.19	2026-10-01	b012ac1	patch	a11y(คีย์บอร์ด): สวิตช์ไม่ทำโฟกัสหลุด + ชื่อaccessibleไม่ผูกสถานะ (รอบ 5 · คอมมิต 3f)	main
+1.32.20	2026-10-01	6aa2c5b	patch	build: ถอด daisyUI ออก + เพิ่มด่านกันสีแบรนด์ฮาร์ดโค้ดกลับมา (รอบ 5 · คอมมิต 4)	main
+1.32.21	2026-10-01	9e2028d	patch	refactor(เวลา): รวมวันที่/เวลา 11 ก็อปใน 9 ไฟล์เข้าที่เดียว (รอบ 5 · คอมมิต 5a)	main
+1.32.22	2026-10-01	09e0cdc	patch	refactor(สี): ย้าย "สำเร็จ" จาก emerald 7 เฉด → สเกล ok-* + ด่านกันกลับมา (รอบ 5 · คอมมิต 5b)	main
+1.32.23	2026-10-01	da364c6	patch	refactor(สถานะว่าง): ถอดเส้นประออกจาก empty/error state 15 ไฟล์ → AppEmptyState (รอบ 5 · คอมมิต 5c)	main
+1.32.24	2026-10-01	81ae7a0	patch	docs(รอบ 5): แก้เอกสารที่ตรงข้ามกับความจริง + 2 คำที่หลุดจาก glossary (รอบ 5 · คอมมิต 5d)	main
+1.32.25	2026-10-01	de4ea79	patch	test(รอบ 5): รัน e2e ครั้งแรกของการ refactor + แก้ selector ที่เน่าไป 2 จุด (รอบ 5 · คอมมิต 5e)	main
+1.33.0	2026-10-02	0e0ff61	minor	feat(หน้าแรก): เมนูลัดไประบบอื่นของโรงเรียน 2 ปลายทาง	PR #80
+1.34.0	2026-10-03	8c60b5d	minor	feat(หน้าแรก): ยุบบล็อกที่ว่างเหลือแถวเดียว — 1,125dp → 260dp	PR #81
+1.34.1	2026-10-03	c876809	patch	docs(รอบ 6): หลักฐานจาก staging จริง — ยุบครบ 3 สภาพข้อมูล	PR #82
+1.35.0	2026-10-07	8d3b5d2	minor	feat(ปีการศึกษา): เพิ่มแกน "ปีการศึกษา" + หน้าจัดการ + migration 027 (P1)	PR #83
+1.36.0	2026-10-07	088dfd4	minor	fix(ปีการศึกษา): เส้นทาง "อ่าน" 7 จุดที่พังเงียบหลังขึ้นปีใหม่ + เทสต์ล็อกไว้ (P2)	PR #84
+1.37.0	2026-10-07	bfa4d16	minor	feat(ปีการศึกษา): Excel มีคอลัมน์ "ปีการศึกษา" + สลับ unique index ให้มีมิติปี (P3)	PR #85
+1.37.1	2026-10-07	5a5c3bb	patch	fix(คิว ARQ): แยกคิว import/push — งานเคยหายครึ่งโดย API ยังตอบ 200	PR #86
+1.37.2	2026-10-07	c199922	patch	docs(คิว ARQ): health-check หายหลัง deploy ไม่ได้แปลว่า worker พัง — เป็น race	PR #87
+1.38.0	2026-10-20	cc85066	minor	feat(ปีการศึกษา): เอนจินเลื่อนชั้นทั้งโรงเรียน + หน้า «เลื่อนชั้นนักเรียน» (P4)	PR #88
+1.39.0	2026-10-20	9d63f02	minor	feat(นักเรียน): P5 — ย้ายห้อง + ประวัติการย้าย + มอบหมายเรื่องค้าง	PR #89
+2.0.0	2026-10-21	eb023dc	major	feat(ปีการศึกษา): ผูกภาคเรียนกับปี + รายงานกระทบยอด + ค้นข้ามปี (P6)	PR #90
+2.1.0	2026-10-24	9f99483	minor	ย้ายห้อง UX ใหม่ + ถอดออกจากห้อง + แก้บั๊กย้ายกลับห้องเดิม	PR #91
+2.1.1	2026-10-24	2f73c42	patch	fix(ย้ายห้อง): `moved[].id` ชี้แถวที่ยัง active เมื่อย้ายกลับห้องเดิม	PR #92
+2.1.2	2026-10-27	8993bc0	patch	docs: ชุดคู่มือระบบ PIRIvoice 4 เล่ม (ผู้ใช้ · เจ้าหน้าที่ · ผู้ดูแล · นักพัฒนา)	PR #93
+2.2.0	2026-10-27	23e4570	minor	docs(vitepress): ฝังคู่มือที่ /docs/ และลบเลขนำหน้าชื่อภาพ	PR #94
+2.2.1	2026-10-27	3773154	patch	fix(nginx): เสิร์ฟคู่มือ /docs/ ไม่ให้ตกไป SPA	PR #95
+2.2.2	2026-10-27	62def09	patch	fix(sw): ไม่ให้หน้า /docs/ ทับ app shell	PR #96
+2.3.0	2026-10-27	8708670	minor	feat(docs): ทำศูนย์ช่วยเหลือ PIRIvoice และแยกคู่มือตามบทบาท	PR #97
+2.3.1	2026-10-28	fafc650	patch	docs(help-center): ปรับหน้าตาคู่มือให้ตรงภาษาภาพ PIRIvoice	PR #98
+2.3.2	2026-10-28	160f6f1	patch	fix(docs): หน้า 404 ภาษาไทยบน staging	PR #99
+2.3.3	2026-10-28	e69545d	patch	docs(คู่มือผู้ใช้): เขียนเล่ม 1 ใหม่ 10 บท พร้อมภาพประกอบและวงปุ่ม	PR #100
+2.3.4	2026-10-28	9b978cd	patch	docs(คู่มือผู้ใช้): จัดหน้าใหม่ให้สแกนง่ายใน 3 วิ + เกลาสำนวนเป็นภาษารุ่นพี่	PR #101
+2.3.5	2026-10-28	69aff73	patch	docs(คู่มือผู้ใช้): เกลาคำ "ระบบจะ" ที่ใช้ซ้ำให้อ่านลื่นขึ้น	PR #102
+2.3.6	2026-10-28	6ffd97d	patch	docs(คู่มือ): ปรับเล่ม 2–4 ให้เป็นมาตรฐานเดียวกับเล่ม 1	PR #103
+2.3.7	2026-10-28	3924aa3	patch	docs(คู่มือ): ใส่ภาพประกอบทุกขั้นตอนในทั้ง 3 เล่ม	PR #104
+2.3.8	2026-10-28	5fdd960	patch	docs(คู่มือ): เปลี่ยนชื่อไฟล์ภาพทางลัดหน้าแรก (แก้ภาพแตกจาก cache)	PR #105
+2.4.0	2026-10-28	ecb1b39	minor	feat(เมนู): ทางเข้า "คู่มือการใช้งาน" ไปเว็บ /docs/ จากกลุ่มทั่วไป	PR #106
+2.4.1	2026-10-28	fc4bfdf	patch	docs(ภาพ): แคปเมนู "เพิ่มเติม" ใหม่ให้ครบ 6 รายการ	main
+2.4.2	2026-10-28	59dc967	patch	docs(คู่มือ): ย่อภาพหน้าจอให้เห็นทั้งภาพในจอเดียว	PR #107
+2.4.3	2026-10-28	ac47462	patch	docs(คู่มือ): ถอดศัพท์เทคนิคออกจากเล่ม 2 + ภาคผนวกทางเทคนิค + ป้าย เปลี่ยนปลายทางเรื่อง	PR #108
+2.4.4	2026-10-28	fc7d188	patch	docs(ภาพ): แคปใหม่ 2 ภาพที่ติดป้าย เปลี่ยนผู้รับ เดิม	PR #109
+2.5.0	2026-10-31	5f0c529	minor	feat(version): /api/version + แสดงเลขเวอร์ชัน + เริ่มใช้ SemVer	PR #110
+2.5.1	2026-10-31	d3fe36b	patch	Release tooling fix & v2.5.1 cut	main
+2.5.2	2026-10-31	4e40f68	patch	docs(skills): บันทึกกับดัก \`pull_all.sh\` อ่านสคริปต์เดิมระหว่างรัน	PR #111
+2.5.3	2026-10-31	2df4b87	patch	ทำให้ประวัติเชื่อถือได้: SAD, dry-run, rollback, CI	PR #112
+2.5.4	2026-10-31	20ccd57	patch	ci(version): กัน race ตอน push tag กับ main	PR #113
+2.5.5	2026-10-31	1b06865	patch	docs(changelog): บันทึกการแก้ race ของ CI ใต้ [Unreleased]	PR #114
+2.6.0	2026-11-04	339293f	minor	feat(frontend): จำค่าเก่า + รีเฟรชเงียบ (stale-while-revalidate ทุกหน้า)	PR #115
+2.7.0	2026-11-04	fb2147b	minor	feat(audit): หน้าบันทึกการใช้งานแบบมือถือ + เลื่อนหน้า keyset	PR #116
+2.7.1	2026-11-04	386337b	patch	fix(audit): ไม่โชว์ user_id ดิบเป็นบรรทัดรองในการ์ด	PR #117
+2.7.2	2026-11-04	ff70869	patch	polish(audit): รวมบรรทัด meta ของการ์ดเป็นบรรทัดเดียว	PR #118
+2.7.3	2026-11-19	d7b2776	patch	chore(repo): ชี้ remote/links ไป org piriyalai-dev/pirivoice	PR #119
+2.8.0	2026-11-25	487412d	minor	feat(media): เก็บรูปหลักฐานของเรื่องบนเซิร์ฟเวอร์ + backup/DR	PR #120
+2.9.0	2026-11-25	85db694	minor	feat(media): แกนกลางรูปภาพกลาง (media_images) — PR1/5	PR #121
+2.10.0	2026-11-25	88c30b4	minor	feat(media): รูปปกบอร์ด PIRI และรูปในคอมเมนต์	PR #122
+2.11.0	2026-11-26	354b003	minor	feat(media): รูปประกาศ — เห็นเฉพาะผู้ที่ล็อกอิน	PR #123
+2.12.0	2026-11-26	290be1c	minor	feat(media): ปกกิจกรรม — อัปเข้าเซิร์ฟเวอร์ (PR4/5)	PR #124
+2.13.0	2026-11-26	6165fab	minor	feat(media): รูปโปรไฟล์ (avatar) — PR5/5 ปิดรอบรูปภาพ	PR #125
+2.13.1	2026-11-26	518872b	patch	docs(manual): ปรับคู่มือ 12 บท + ภาพประกอบ 15 ใบให้ตรงกับระบบรูปภาพ	PR #126
+2.13.2	2026-11-26	4987340	patch	รวมรุ่นระบบรูปภาพครบทุกส่วน (PR #127)	PR #127
+2.13.3	2026-11-26	e04cfd5	patch	docs(manual): คู่มือทางการ 27 บท ฉบับเกลาส่งมอบ + linter ตรวจคำ	PR #128
+2.14.0	2026-11-26	cb7845e	minor	feat(reports): สคริปต์สร้างคู่มือ PIRIvoice เป็น .odt มาตรฐานรายงานราชการ	PR #129
+2.14.1	2026-11-27	3ef833a	patch	fix(manual): สไตล์เอกสารราชการ + ล้างกลิ่น AI ในเนื้อหา 27 บท	PR #130
+2.14.2	2026-11-27	bd8e5a2	patch	fix(manual): ระยะขอบราชการไทย + แคปภาพหน้าเว็บใหม่ 8 รูป	PR #131
+2.15.0	2026-11-27	611140e	minor	feat(screenshots): เครื่องมือแคปหน้าจอคู่มือ + แคปใหม่ชุดผู้ใช้	PR #132
+2.15.1	2026-11-27	fa9b331	patch	fix(screenshots): แคปชุดเจ้าหน้าที่ใหม่ 9 รูป + สิทธิ์บัญชี e2e	PR #133
+2.15.2	2026-11-27	ef6760a	patch	fix(screenshots): แคปชุดผู้ดูแลระบบใหม่ 5 รูป	PR #134
+2.15.3	2026-11-27	77ea66e	patch	fix(screenshots): แคปสถานะเรื่องชุดเจ้าหน้าที่ 5 รูป	PR #135
+2.15.4	2026-11-27	9213734	patch	fix(screenshots): แคป event-create + fallback การจับข้อความ	PR #136
+2.15.5	2026-11-27	d163b7c	patch	fix(screenshots): แคปชุดผู้ดูแลระบบเพิ่ม 4 รูป	PR #137
+2.15.6	2026-11-27	0a6085e	patch	fix(screenshots): แคป events/events-list/event-detail	PR #138
+2.15.7	2026-11-27	b6c07d7	patch	fix(manual): code span เป็นตัวหนา + แคปสถานะเรื่อง 4 รูป	PR #139
+2.15.8	2026-11-27	903fd58	patch	fix(screenshots): แคป student-import + click last()	PR #140
+2.15.9	2026-11-27	4ade0c9	patch	fix(screenshots): ปรับ marks ให้จับ element เล็กสุด	PR #141
+2.15.10	2026-11-27	54c1b51	patch	fix(screenshots): ปิดงาน moderation (queue + processed)	PR #142
+2.15.11	2026-11-27	dda1f0e	patch	fix(screenshots): แคป student-role-menu + issue-close	PR #143
+2.15.12	2026-11-27	ff87d56	patch	fix(screenshots): แคป event-menu	PR #144
+2.15.13	2026-11-27	e28425a	patch	feat(screenshots): js click + targets ที่เหลือ	PR #145
+2.15.14	2026-11-27	ef6f0c5	patch	fix(manual): 23.1 ป้ายช่องกรองตรงกับ UI (การกระทำ)	PR #146
+2.15.15	2026-11-27	67e7730	patch	fix(screenshots): ปิด audit-filters + selN	PR #147
+2.15.16	2026-11-27	93476fa	patch	fix(screenshots): แคปแดชบอร์ดผู้ดูแล 4 รูป	PR #148
+2.15.17	2026-11-27	f3d9af8	patch	fix(screenshots): landing-stats + issue-detail + home	PR #149
+2.15.18	2026-11-27	31b85a9	patch	fix(screenshots): playbook-reader (vol1)	PR #150
+2.15.19	2026-11-27	2e8ba93	patch	fix(screenshots): moderation-board + event-checkin-code	PR #151
+2.15.20	2026-11-27	c0bfabe	patch	docs(screenshots): HANDOFF งานคู่มือและแคปหน้าจอ	PR #152
+2.15.21	2026-11-27	390b79f	patch	fix(screenshots): แคป staff 5 รูปใหม่ให้วงกลมตรงเลขในบท	PR #153
+2.15.22	2026-11-27	a49feab	patch	fix(screenshots): แคป admin 3 รูป + ปรับบท 23/25 ให้ตรง UI จริง	PR #154
+2.15.23	2026-11-27	c895a6a	patch	fix(screenshots): แคป user 6 รูปให้วงตรงบท + เครื่องแคปกด div/กรอกฟอร์มได้	PR #155
+2.15.24	2026-11-27	6b38a83	patch	fix(screenshots): แก้หมวดเรื่องทดสอบ 38–40 แล้วแคปหน้าที่ได้รับผลกระทบใหม่	PR #156
+2.15.25	2026-11-27	475acfa	patch	fix(screenshots): แคป public 2 รูป (landing 4 จุด + login 4 จุด)	PR #157
+2.15.26	2026-11-28	48070df	patch	fix(screenshots): ตรวจภาพทุกใบเทียบบท + แคปใหม่ชุดแรก 16 รูป	PR #158
+2.16.0	2026-11-29	bdf3391	minor	feat(sso): Seamless SSO ไป Pixel Stand (IdP)	PR #159
+2.17.0	2026-11-29	eef185d	minor	feat(sso): ฝัง Pixel ใน fullscreen iframe (PWA เนียนเป็นระบบเดียว)	PR #160
+2.18.0	2026-11-29	bff509b	minor	feat: บัญชีพิเศษ + Internal User Search + เมนูลัด/Fullscreen Pixel	PR #161
+2.19.0	2026-11-29	bee7662	minor	feat(home): ดีไซน์ใหม่ "เมนูลัดของโรงเรียน"	PR #162
+2.19.1	2026-11-29	2cb7350	patch	fix(home): จัดกริดเมนูลัดชิดซ้าย + กัน FAB ทับการ์ดสุดท้าย	PR #163
+2.19.2	2026-11-29	136545a	patch	feat(home): กริดเมนูลัด 3 คอลัมน์เต็มความกว้างบนจอใหญ่	PR #164
+2.20.0	2026-11-30	2d711a6	minor	feat(ui): เครดิตท้ายหน้า "เพิ่มเติม" + footer Login ใช้ร่วมกัน	PR #165
+2.21.0	2026-11-30	ec1e9c4	minor	feat(auth): บังคับตั้งรหัสของตัวเองครั้งแรก + แอดมินรีเซ็ตรหัสให้นักเรียน	PR #166
+2.21.1	2026-11-30	02489f3	patch	feat(ui): เครดิตท้ายหน้าแบบมินิมอล + avatar อ่านป้าย/คำนำหน้าได้	PR #167
+2.21.2	2026-11-30	5482584	patch	fix(ui): ช่องทางติดต่อเป็น singto1597@gmail.com + ลิงก์เครดิตผู้พัฒนา	PR #168
+2.21.3	2026-11-30	bd41e30	patch	fix(audit): เติมป้ายภาษาไทยให้ action ของบอร์ด	PR #169
+2.21.4	2026-11-30	318ac70	patch	docs(manual): แคปรอบ 2 อีก 20 ภาพ + ปรับบท 7.1/15.1	PR #170
+2.21.5	2026-11-30	0ba637d	patch	docs(manual): แคป dashboard-activity-chart ครั้งสุดท้าย (ครบ 64/64)	PR #171
+2.21.6	2026-11-30	190b580	patch	fix(report): กำหนด tab stop ของรายการให้แน่นอน	PR #172
+2.22.0	2026-12-01	fd42084	minor	feat(import): Dry Run ก่อนนำเข้านักเรียน + เก็บตำแหน่งเดิมเมื่อช่องว่าง	PR #173
+2.22.1	2026-12-01	21d7518	patch	Dry Run ก่อนนำเข้า + บังคับเปลี่ยนรหัสครั้งแรก (pin manifest)	PR #174
+2.23.0	2026-12-02	a42f92d	minor	feat(monitor): ระบบสถานะเซิร์ฟเวอร์ — collector + หน้า /app/system (Phase 1–2)	PR #175
+2.23.1	2026-12-02	7a9526b	patch	fix(monitor): exited containers ไม่ถูกนับเป็น unhealthy + ลด log ท่วม	PR #176
+2.23.2	2026-12-02	00786ec	patch	fix(monitor): docker system df เบื้องหลัง (ใช้ ~80 วิ/รอบบน host นี้)	PR #177
+2.23.3	2026-12-02	78a224a	patch	fix(monitor): df ทุก 15 นาที + unhealthy-running = warn	PR #178
+2.23.4	2026-12-02	7592602	patch	fix(monitor): df อ่าน usage key เอกพจน์ของ Docker 29 (290GB → 47GB)	PR #179
+2.24.0	2026-12-02	a24952d	minor	feat(monitor): Phase 3–4 — APM, DB diagnostics, backup heartbeat, probes, alerts	PR #180
+2.25.0	2026-12-03	7ce4784	minor	feat(internal): roster API สำหรับ Pixel (levels/grade)	PR #181
+2.25.1	2026-12-03	c3b7014	patch	refactor(docs): แยก docs/skills.md เป็น Agent Skills 4 ชุด	PR #182
+2.25.2	2026-12-04	1e55ef4	patch	perf(monitor): bound container sample queries, add ts index, and auto-prune docker images	main
+2.26.0	2026-12-20	f0efd8d	minor	feat(boards): add Facebook-style reactions, public board view, OG share preview, and view counts	main
+2.27.0	2026-12-21	26d14f7	minor	feat(ui): Full Frontend UI Rewrite v2 (Phases 00–08)	PR #183
+2.27.1	2026-12-21	0ad071b	patch	feat(ui): move logout button to bottom of profile sheet and use download icon for PWA install	PR #184
+2.28.0	2026-12-22	527434d	minor	Add Server Status and scoped Live Logs	PR #185
+2.29.0	2026-12-23	28cdb78	minor	Stream readable PIRIvoice and Pixel activity in Live Logs	PR #186
+2.30.0	2026-12-23	fa77300	minor	feat(system): redesign Live Logs console and finish Server Status styling	PR #187
+2.31.0	2026-12-24	7ba67c6	minor	feat(activity): terminal-style Live Logs and detailed Thai actions	PR #188
+2.31.1	2026-12-26	8e37fbe	patch	docs(skills): sync shared FastAPI, Vue, testing, and Swarm references	main
+2.31.2	2026-12-26	RELEASE	patch	นับเวอร์ชันย้อนหลังละเอียดจาก Git commits ครบทั้งประวัติ + ไล่ Release รอบ ธ.ค. 2026	main
