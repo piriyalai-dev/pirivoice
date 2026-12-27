@@ -1,9 +1,9 @@
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PvAttachmentPicker from '@/v2/primitives/PvAttachmentPicker.vue'
 import PvCropStudio from '@/v2/primitives/PvCropStudio.vue'
-import PvGallery from '@/v2/primitives/PvGallery.vue'
+import PvGallery, { type GalleryPhoto } from '@/v2/primitives/PvGallery.vue'
 import { boardPhotos } from '@/v2/views/boards/boardPresentation'
 import { BOARD_TYPE_LABELS, boardTypeHeading, type BoardSummary } from '@/types/board'
 
@@ -65,19 +65,20 @@ describe('board multi-photo IG carousel & 50-pic picker', () => {
   })
 
   it('PvGallery renders horizontal track and sliding window of 7 dots for 50 photos', async () => {
-    const photos = Array.from({ length: 50 }, (_, i) => ({
-      thumb: `thumb-${i + 1}`,
-      full: `full-${i + 1}`,
-    }))
-    let current = 0
+    const photos = ref<GalleryPhoto[]>(
+      Array.from({ length: 50 }, (_, i) => ({
+        thumb: `thumb-${i + 1}`,
+        full: `full-${i + 1}`,
+      })),
+    )
+    const current = ref(0)
     const wrapper = mount({
       render() {
         return h(PvGallery, {
-          photos,
-          modelValue: current,
+          photos: photos.value,
+          modelValue: current.value,
           'onUpdate:modelValue': (idx: number) => {
-            current = idx
-            wrapper.setProps({})
+            current.value = idx
           },
         })
       },
@@ -92,8 +93,14 @@ describe('board multi-photo IG carousel & 50-pic picker', () => {
     await wrapper.find('.gallery-slide img').trigger('load')
     expect(wrapper.find('.gallery-slide img').classes()).toContain('is-loaded')
 
+    // อัปเดต focalX/focalY ด้วย URL เดิม ต้องไม่ล้างสถานะ is-loaded กลับเป็น skeleton
+    const first = photos.value[0]!
+    photos.value = [{ ...first, focalX: 80, focalY: 20 }, ...photos.value.slice(1)]
+    await nextTick()
+    expect(wrapper.find('.gallery-slide img').classes()).toContain('is-loaded')
+
     await wrapper.get('[aria-label=ภาพถัดไป]').trigger('click')
-    expect(current).toBe(1)
+    expect(current.value).toBe(1)
   })
 
   it('PvAttachmentPicker enforces maxFiles up to 50 in multiple mode', async () => {
