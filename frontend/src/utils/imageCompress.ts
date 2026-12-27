@@ -72,6 +72,15 @@ export async function compressImage(file: File, maxDimension = MAX_DIMENSION): P
   }
 
   try {
+    // รูปที่ขนาดไม่เกินเพดานและไม่ใหญ่เกิน 1.5 MB ไม่ต้องแปลงซ้ำบน canvas เพื่อกันภาพ/พิกเซลเบลอ
+    if (
+      Math.max(bitmap.width, bitmap.height) <= maxDimension &&
+      file.size <= 1_500_000 &&
+      ['image/png', 'image/webp', 'image/jpeg'].includes(file.type)
+    ) {
+      return file
+    }
+
     const target = fitWithin(bitmap.width, bitmap.height, maxDimension)
     if (!target.width || !target.height) return file
 

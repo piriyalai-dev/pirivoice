@@ -75,6 +75,8 @@ def _image_to_dict(row, viewer_id: int) -> dict:
         "thumb_url": sign_url(image_id, "thumb", viewer_id, scope=_SIGN_SCOPE),
         "width": row["width"],
         "height": row["height"],
+        "focal_x": row["focal_x"] if "focal_x" in row else 50,
+        "focal_y": row["focal_y"] if "focal_y" in row else 50,
         "bytes": row["bytes"],
         "created_at": row["created_at"],
     }
@@ -90,6 +92,7 @@ async def upload_media(
     owner_id: int,
     files: Sequence[Tuple[str, bytes]],
     requested_kind: Optional[str] = None,
+    focal_points: Optional[Sequence[Tuple[int, int]]] = None,
 ) -> dict:
     """อัปโหลดรูปให้เจ้าของหนึ่งราย (1 ชนิดต่อ owner_type, 1 รูปต่อเจ้าของ)
 
@@ -171,10 +174,17 @@ async def upload_media(
                 if used_last_hour + len(processed) > hourly:
                     raise RateLimitError(f"อัปโหลดรูปได้ไม่เกิน {hourly} รูปต่อชั่วโมง")
 
-                for item in processed:
+                for idx, item in enumerate(processed):
                     image_id = uuid.uuid4()
                     storage_path = f"media/{owner_type}/{owner_id}/{image_id}.webp"
                     thumb_path = f"media/{owner_type}/{owner_id}/{image_id}_thumb.webp"
+                    fx, fy = (
+                        focal_points[idx]
+                        if focal_points and idx < len(focal_points)
+                        else (50, 50)
+                    )
+                    fx = max(0, min(100, int(fx)))
+                    fy = max(0, min(100, int(fy)))
 
                     # ⚠️ เขียนไฟล์ก่อน INSERT — ถ้าตายกลางทางจะเหลือไฟล์กำพร้า (collect ได้)
                     #    กลับกัน (INSERT ก่อน) = แถวชี้ไฟล์ที่ไม่มี → GET 404 ตลอดกาล
@@ -187,17 +197,17 @@ async def upload_media(
                         INSERT INTO media_images (
                             id, owner_type, owner_id, kind, uploaded_by, uploader_role,
                             storage_path, thumb_path, sha256, thumb_sha256,
-                            mime, bytes, width, height
+                            mime, bytes, width, height, focal_x, focal_y
                         ) VALUES (
                             $1, $2, $3, $4, $5, $6,
                             $7, $8, $9, $10,
-                            'image/webp', $11, $12, $13
+                            'image/webp', $11, $12, $13, $14, $15
                         )
                         RETURNING *
                         """,
                         image_id, owner_type, owner_id, kind, user_id, role,
                         storage_path, thumb_path, item["sha256"], item["thumb_sha256"],
-                        item["bytes"], item["width"], item["height"],
+                        item["bytes"], item["width"], item["height"], fx, fy,
                     )
                     await AuditLogger("media_service").log(
                         conn=conn,

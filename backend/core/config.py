@@ -66,9 +66,9 @@ class Settings(BaseSettings):
     MEDIA_MAX_UPLOAD_PER_HOUR: int = 120
     # ขนาดผลลัพธ์: ย่อด้านยาวสุด 1600px, thumbnail 480px, WebP quality 80
     MEDIA_MAX_DIMENSION: int = 1600
-    MEDIA_MIN_DIMENSION: int = 64
+    MEDIA_MIN_DIMENSION: int = 36
     MEDIA_THUMB_DIMENSION: int = 480
-    MEDIA_WEBP_QUALITY: int = 88
+    MEDIA_WEBP_QUALITY: int = 92
     # Signed URL: อายุ 15 นาที และปัด exp เป็นรอบ 5 นาที เพื่อให้ URL เดิมซ้ำได้ในหน้าต่างสั้นๆ
     MEDIA_URL_SIGNING_TTL_SECONDS: int = 900
     MEDIA_URL_EXP_ROUND_SECONDS: int = 300

@@ -91,10 +91,13 @@ def _resize_longest(im: Image.Image, max_dim: int) -> Image.Image:
     return im.resize(size, Image.LANCZOS)
 
 
-def _encode_webp(im: Image.Image) -> bytes:
+def _encode_webp(im: Image.Image, *, lossless: bool = False) -> bytes:
     """บันทึกเป็น WebP โดย **ไม่ส่ง exif/icc** ⇒ metadata (รวม GPS) ถูกตัดทิ้ง"""
     buf = io.BytesIO()
-    im.save(buf, format="WEBP", quality=int(settings.MEDIA_WEBP_QUALITY), method=4)
+    if lossless:
+        im.save(buf, format="WEBP", lossless=True, method=4)
+    else:
+        im.save(buf, format="WEBP", quality=int(settings.MEDIA_WEBP_QUALITY), method=4)
     return buf.getvalue()
 
 
@@ -123,13 +126,15 @@ def _process_image_sync(raw: bytes) -> dict:
             im = _to_rgb(im)
 
             full = _resize_longest(im, int(settings.MEDIA_MAX_DIMENSION))
+            # ภาพขนาดเล็ก (เช่น pixel art / แปรอักษร) หรือ PNG ขนาดพอดี ใช้ lossless WebP เพื่อไม่ให้ขอบพิกเซลเบลอ
+            use_lossless = max(full.size) <= 640 or (fmt == "PNG" and max(full.size) <= 1024)
             thumb = full.copy()
             thumb.thumbnail(
                 (int(settings.MEDIA_THUMB_DIMENSION), int(settings.MEDIA_THUMB_DIMENSION)),
                 Image.LANCZOS,
             )
-            full_bytes = _encode_webp(full)
-            thumb_bytes = _encode_webp(thumb)
+            full_bytes = _encode_webp(full, lossless=use_lossless)
+            thumb_bytes = _encode_webp(thumb, lossless=use_lossless)
             out_w, out_h = full.size
     except ValidationError:
         raise

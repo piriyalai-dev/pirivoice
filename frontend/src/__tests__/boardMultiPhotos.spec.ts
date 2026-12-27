@@ -131,4 +131,25 @@ describe('board multi-photo IG carousel & 50-pic picker', () => {
     expect(boardTypeHeading('post')).toBe('โพสต์')
     expect(boardTypeHeading('suggestion')).toBe('ข้อเสนอแนะ')
   })
+
+  it('clamps dynamic aspect ratio between 4:5 and 16:9 and applies focalX/focalY', () => {
+    const wide = mount(PvGallery, {
+      props: {
+        modelValue: 0,
+        photos: [{ thumb: 'w.webp', full: 'w.webp', width: 165, height: 45, focalX: 25, focalY: 80 }],
+      },
+    })
+    cleanups.push(() => wide.unmount())
+    expect(wide.get('.gallery-slide').attributes('style')).toContain('aspect-ratio: 1.7778')
+    expect(wide.get('.gallery-slide img').attributes('style')).toContain('object-position: 25% 80%')
+
+    const tall = mount(PvGallery, {
+      props: {
+        modelValue: 0,
+        photos: [{ thumb: 't.webp', full: 't.webp', width: 900, height: 1600 }],
+      },
+    })
+    cleanups.push(() => tall.unmount())
+    expect(tall.get('.gallery-slide').attributes('style')).toContain('aspect-ratio: 0.8')
+  })
 })

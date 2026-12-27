@@ -7,6 +7,10 @@ import { getBoardShareUrl, shareBoard } from '@/services/board'
 export interface BoardPhoto {
   thumb: string
   full: string
+  width?: number
+  height?: number
+  focalX?: number
+  focalY?: number
 }
 
 export const boardReactions = [
@@ -39,7 +43,14 @@ export function mediaPhoto(image?: MediaImage | null): BoardPhoto | null {
   if (!image) return null
   const full = safePhotoUrl(image.url)
   if (!full) return null
-  return { full, thumb: safePhotoUrl(image.thumb_url) ?? full }
+  return {
+    full,
+    thumb: safePhotoUrl(image.thumb_url) ?? full,
+    width: image.width,
+    height: image.height,
+    focalX: image.focal_x ?? 50,
+    focalY: image.focal_y ?? 50,
+  }
 }
 
 export function boardPhotos(board: BoardSummary): BoardPhoto[] {
@@ -47,11 +58,11 @@ export function boardPhotos(board: BoardSummary): BoardPhoto[] {
     const mapped = board.cover_images
       .map((image) => mediaPhoto(image))
       .filter((photo): photo is BoardPhoto => photo !== null)
-      .map((photo) => ({ thumb: photo.full, full: photo.full }))
+      .map((photo) => ({ ...photo, thumb: photo.full }))
     if (mapped.length) return mapped
   }
   const cover = mediaPhoto(board.cover_image)
-  if (cover) return [{ thumb: cover.full, full: cover.full }]
+  if (cover) return [{ ...cover, thumb: cover.full }]
   const legacy = board.cover_image_url && safePhotoUrl(board.cover_image_url)
   return legacy ? [{ thumb: legacy, full: legacy }] : []
 }

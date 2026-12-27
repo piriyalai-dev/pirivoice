@@ -8,6 +8,7 @@
 ⚠️ endpoint เสิร์ฟไฟล์ **ห้ามอยู่หลัง `get_current_user`** — `<img src>` ส่ง header ไม่ได้
    (เหมือน `image_router` ของเรื่อง) การยืนยันตัวตน = ลายเซ็น + การตรวจสิทธิ์ซ้ำใน service
 """
+import json
 from typing import Optional
 
 import asyncpg
@@ -69,14 +70,35 @@ async def upload_media(
     owner_id: int,
     files: list[UploadFile] = File(...),
     kind: Optional[str] = Form(None),
+    focal_points: Optional[str] = Form(None),
     user_ctx: dict = Depends(get_current_user),
     pool: asyncpg.Pool = Depends(get_db_pool),
 ):
     uid = ensure_user(user_ctx)
+    parsed_focals: Optional[list[tuple[int, int]]] = None
+    if focal_points:
+        try:
+            raw_list = json.loads(focal_points)
+            if isinstance(raw_list, list):
+                parsed_focals = [
+                    (
+                        max(0, min(100, int(item.get("x", 50)))) if isinstance(item, dict) else 50,
+                        max(0, min(100, int(item.get("y", 50)))) if isinstance(item, dict) else 50,
+                    )
+                    for item in raw_list
+                ]
+        except (ValueError, TypeError):
+            parsed_focals = None
     try:
         payload = [(f.filename or "image", await read_upload_capped(f)) for f in files]
         return await media_service.upload_media(
-            pool, uid, owner_type, owner_id, payload, requested_kind=kind
+            pool,
+            uid,
+            owner_type,
+            owner_id,
+            payload,
+            requested_kind=kind,
+            focal_points=parsed_focals,
         )
     except Exception as e:  # noqa: BLE001 — แปลงเป็น HTTP ที่จุดเดียว
         raise err(e) from e

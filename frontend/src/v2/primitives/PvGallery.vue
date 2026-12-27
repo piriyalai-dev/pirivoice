@@ -2,9 +2,21 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import PvIcon from '@/v2/icons/PvIcon.vue'
 
+export interface GalleryPhoto {
+  thumb: string
+  full: string
+  width?: number
+  height?: number
+  focalX?: number
+  focalY?: number
+}
+
+const MIN_ASPECT = 4 / 5 // 0.8 (IG portrait)
+const MAX_ASPECT = 16 / 9 // ~1.778 (wide landscape cap)
+
 const props = withDefaults(
   defineProps<{
-    photos: readonly { thumb: string; full: string }[]
+    photos: readonly GalleryPhoto[]
     modelValue: number
     eager?: boolean
   }>(),
@@ -18,11 +30,28 @@ const emit = defineEmits<{
 const track = ref<HTMLElement | null>(null)
 const failed = ref(new Set<string>())
 const loaded = ref(new Set<string>())
+const pixelArts = ref(new Set<string>())
 const available = computed(() => props.photos.filter((photo) => !failed.value.has(photo.thumb)))
 const index = computed(() =>
   available.value.length ? Math.min(Math.max(0, props.modelValue), available.value.length - 1) : 0,
 )
 const photo = computed(() => available.value[index.value])
+
+// อัตราส่วนเฟรมแปรผันตามรูป: 1 รูปใช้สัดส่วนจริง (จำกัดระหว่าง 4:5 ถึง 16:9), หลายรูปใช้ค่าเฉลี่ยที่เหมาะสมกับทุกรูป
+const frameAspect = computed(() => {
+  const valid = available.value.filter(
+    (p): p is GalleryPhoto & { width: number; height: number } =>
+      typeof p.width === 'number' && p.width > 0 && typeof p.height === 'number' && p.height > 0,
+  )
+  if (!valid.length) return '4 / 5'
+  const clamp = (r: number) => Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, r))
+  if (valid.length === 1) {
+    const first = valid[0]!
+    return clamp(first.width / first.height).toFixed(4)
+  }
+  const sum = valid.reduce((acc, p) => acc + clamp(p.width / p.height), 0)
+  return (sum / valid.length).toFixed(4)
+})
 
 // หน้าต่างจุดบอกตำแหน่งแบบ Instagram (แสดงสูงสุด 7 จุด เพื่อไม่ให้ล้นจอเมื่อมี 50 รูป)
 const dotWindow = computed(() => {
@@ -57,6 +86,7 @@ watch(
   () => {
     failed.value = new Set()
     loaded.value = new Set()
+    pixelArts.value = new Set()
   },
 )
 
@@ -83,7 +113,8 @@ function slide(delta: number) {
   if (next === index.value) return
   emit('update:modelValue', next)
   const el = track.value
-  if (el && el.clientWidth && typeof el.scrollTo === 'function') {
+  if (el && el.clientWidth && typeof el.scrollTo !== 'function') return
+  if (el && el.clientWidth) {
     syncing = true
     el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' })
     setTimeout(() => {
@@ -121,7 +152,6 @@ function endSwipe(event: TouchEvent) {
   }
   const distance = point.clientX - pointerStartX
   const el = track.value
-  // Fallback for environments without native horizontal scroll-snap (e.g. jsdom)
   if (
     (!el || !el.clientWidth) &&
     Math.abs(distance) > 40 &&
@@ -133,13 +163,17 @@ function endSwipe(event: TouchEvent) {
   pointerStartX = pointerStartY = undefined
 }
 
-function zoom(target?: { thumb: string; full: string }) {
+function zoom(target?: GalleryPhoto) {
   const current = target ?? photo.value
   if (current && Date.now() - lastSwipe > 250) emit('zoom', current.full)
 }
 
-function onImgLoad(key: string) {
+function onImgLoad(key: string, event: Event) {
   loaded.value.add(key)
+  const img = event.target as HTMLImageElement | null
+  if (img && img.naturalWidth > 0 && img.naturalWidth <= 400 && img.naturalHeight <= 400) {
+    pixelArts.value.add(key)
+  }
 }
 
 async function onImgError(thumb: string, key: string) {
@@ -168,6 +202,7 @@ async function onImgError(thumb: string, key: string) {
         :key="`${item.thumb}-${i}`"
         type="button"
         class="big gallery-slide"
+        :style="{ aspectRatio: frameAspect }"
         @click="zoom(item)"
       >
         <span
@@ -178,9 +213,13 @@ async function onImgError(thumb: string, key: string) {
         <img
           :src="item.thumb"
           :alt="`รูปประกอบโพสต์ ${i + 1}`"
-          :class="{ 'is-loaded': loaded.has(`${item.thumb}-${i}`) }"
+          :class="{
+            'is-loaded': loaded.has(`${item.thumb}-${i}`),
+            'is-pixel': pixelArts.has(`${item.thumb}-${i}`),
+          }"
+          :style="{ objectPosition: `${item.focalX ?? 50}% ${item.focalY ?? 50}%` }"
           :loading="eager || i <= 1 ? 'eager' : 'lazy'"
-          @load="onImgLoad(`${item.thumb}-${i}`)"
+          @load="onImgLoad(`${item.thumb}-${i}`, $event)"
           @error="onImgError(item.thumb, `${item.thumb}-${i}`)"
         />
       </button>
@@ -260,6 +299,10 @@ async function onImgError(thumb: string, key: string) {
 }
 .gallery-slide img.is-loaded {
   opacity: 1;
+}
+.gallery-slide img.is-pixel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 .pips i {
   transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
