@@ -2,6 +2,7 @@ import { h } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PvAttachmentPicker from '@/v2/primitives/PvAttachmentPicker.vue'
+import PvCropStudio from '@/v2/primitives/PvCropStudio.vue'
 import PvGallery from '@/v2/primitives/PvGallery.vue'
 import { boardPhotos } from '@/v2/views/boards/boardPresentation'
 import { BOARD_TYPE_LABELS, boardTypeHeading, type BoardSummary } from '@/types/board'
@@ -151,5 +152,26 @@ describe('board multi-photo IG carousel & 50-pic picker', () => {
     })
     cleanups.push(() => tall.unmount())
     expect(tall.get('.gallery-slide').attributes('style')).toContain('aspect-ratio: 0.8')
+  })
+
+  it('PvCropStudio supports reset to center and reorder without range sliders', async () => {
+    const studio = mount(PvCropStudio, {
+      props: {
+        open: true,
+        activeIndex: 0,
+        photos: [
+          { thumb: 'a.webp', full: 'a.webp', width: 165, height: 45, focalX: 10, focalY: 90 },
+          { thumb: 'b.webp', full: 'b.webp', width: 800, height: 800, focalX: 50, focalY: 50 },
+        ],
+      },
+      global: { stubs: { Teleport: true } },
+    })
+    cleanups.push(() => studio.unmount())
+    expect(studio.find('input[type=range]').exists()).toBe(false)
+    await studio.get('[aria-label=เลื่อนรูปไปขวา]').trigger('click')
+    expect(studio.emitted('move')).toEqual([[1]])
+    const centerBtn = studio.findAll('button').find((b) => b.text() === 'กึ่งกลาง')
+    await centerBtn?.trigger('click')
+    expect(studio.emitted('update:focal')).toEqual([[0, { x: 50, y: 50 }]])
   })
 })
