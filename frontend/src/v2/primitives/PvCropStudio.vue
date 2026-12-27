@@ -91,14 +91,14 @@ function resetCenter() {
   <Teleport to="body">
     <div v-if="open && current" class="pv-studio-backdrop" role="dialog" aria-modal="true" aria-label="Crop Studio">
       <div class="pv-studio">
-        <header class="pv-studio-head row">
+        <div class="pv-studio-head row">
           <button type="button" class="ic" aria-label="ปิดสตูดิโอ" @click="emit('close')">
             <PvIcon name="x" />
           </button>
           <b class="grow">Crop Studio ({{ activeIndex + 1 }}/{{ photos.length }})</b>
           <button type="button" class="light pv-studio-btn" @click="resetCenter">กึ่งกลาง</button>
           <button type="button" class="primary pv-studio-btn" @click="emit('close')">เสร็จสิ้น</button>
-        </header>
+        </div>
 
         <div class="pv-studio-stage">
           <div
@@ -191,6 +191,8 @@ function resetCenter() {
   padding: 12px 14px;
   gap: 8px;
   align-items: center;
+  background: #171923;
+  color: #f8fafc;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 .pv-studio-head .ic {
