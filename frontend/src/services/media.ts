@@ -24,10 +24,12 @@ export async function uploadMedia(
   ownerId: number,
   files: File[],
   kind?: MediaKind,
+  focalPoints?: readonly { x: number; y: number }[],
 ): Promise<MediaImagesResponse> {
   const form = new FormData()
   for (const f of files) form.append('files', f)
   if (kind) form.append('kind', kind)
+  if (focalPoints?.length) form.append('focal_points', JSON.stringify(focalPoints))
 
   return (await api.post(`/api/media/${ownerType}/${ownerId}`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },

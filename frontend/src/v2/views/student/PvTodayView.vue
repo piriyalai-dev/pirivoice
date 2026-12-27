@@ -10,7 +10,9 @@ import type { PublicAnnouncement } from '@/types/announcement'
 import { voteCountLabel, type HomeSummary } from '@/types/home'
 import PvLinkRow from '@/v2/primitives/PvLinkRow.vue'
 import { announcementLink, buildTodayFeed } from './todayFeed'
+import { boardPhotos } from '@/v2/views/boards/boardPresentation'
 import { absoluteMediaUrl } from '@/utils/media'
+import PvGallery, { type GalleryPhoto } from '@/v2/primitives/PvGallery.vue'
 import PvIcon from '@/v2/icons/PvIcon.vue'
 import PvAvatar from '@/v2/icons/PvAvatar.vue'
 import PvPixelScene from '@/v2/icons/PvPixelScene.vue'
@@ -71,7 +73,6 @@ const savedSet = reactive<Record<number, boolean>>({})
 const bookmarkIds = reactive<Record<number, number>>({})
 const pickedVotes = reactive<Record<number, number>>({})
 const castVotes = reactive<Record<number, number>>({})
-let touchStartX = 0
 const historyPosition = window.history.state?.position
 const homeEntry = !isFixtureMode ? window.history.state?.piriToday : null
 let restoreHomeY = 0
@@ -293,13 +294,29 @@ if (import.meta.env.VITE_SYSTEM_LIVE_LOGS === 'true' && !isFixtureMode) {
   )
 }
 
+const boardPhotosById = computed<Record<number, GalleryPhoto[]>>(() => {
+  if (!liveFeed.value) return {}
+  const map: Record<number, GalleryPhoto[]> = {}
+  for (const b of liveFeed.value.visibleBoards) {
+    map[b.id] = boardPhotos(b)
+  }
+  return map
+})
+
+function postGallery(post: FixtureFeedPost): GalleryPhoto[] {
+  if (import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode) {
+    return post.pics.map((src) => ({ thumb: src, full: src }))
+  }
+  return boardPhotosById.value[post.id] ?? post.pics.map((src) => ({ thumb: src, full: src }))
+}
+
 const normalizedPosts = computed<FixtureFeedPost[]>(() => {
   if (import.meta.env.VITE_UI_FIXTURE === '1' && isFixtureMode) {
     return [...FIXTURE_FEED_POSTS]
   }
   if (!liveFeed.value) return []
   return liveFeed.value.visibleBoards.map((b) => {
-    const coverSrc = b.cover_image ? absoluteMediaUrl(b.cover_image.url) : b.cover_image_url
+    const photos = boardPhotos(b)
     const p = formatBangkokParts(b.created_at)
     return {
       id: b.id,
@@ -311,7 +328,7 @@ const normalizedPosts = computed<FixtureFeedPost[]>(() => {
       title: b.title,
       body: b.description,
       likes: Math.max(0, (b.reaction_count ?? 0) - (b.my_reaction ? 1 : 0)),
-      pics: coverSrc ? [coverSrc] : [],
+      pics: photos.map((photo) => photo.full),
       closedComments: false,
       commentCount: b.comment_count,
       firstReply: null,
@@ -363,22 +380,6 @@ const hasPollItems = computed(
 
 function slideIndexOf(postId: number): number {
   return slideIndices[postId] ?? 0
-}
-
-function stepSlide(post: FixtureFeedPost, delta: number) {
-  const cur = slideIndexOf(post.id)
-  slideIndices[post.id] = Math.min(post.pics.length - 1, Math.max(0, cur + delta))
-}
-
-function onTouchStart(e: TouchEvent) {
-  touchStartX = e.touches[0]?.clientX ?? 0
-}
-
-function onTouchEnd(post: FixtureFeedPost, e: TouchEvent) {
-  const endX = e.changedTouches[0]?.clientX ?? touchStartX
-  if (Math.abs(endX - touchStartX) > 40) {
-    stepSlide(post, endX < touchStartX ? 1 : -1)
-  }
 }
 
 function isLiked(postId: number): boolean {
@@ -631,54 +632,14 @@ async function sharePost(post: FixtureFeedPost) {
           </button>
         </div>
 
-        <div
-          v-if="post.pics.length > 0"
-          class="gallery"
-          :data-id="post.id"
-          @touchstart="onTouchStart($event)"
-          @touchend="onTouchEnd(post, $event)"
-        >
-          <button
-            type="button"
-            class="big"
-            @click="lightboxSrc = post.pics[slideIndexOf(post.id)] ?? null"
-          >
-            <img
-              :alt="`รูปประกอบโพสต์ ${slideIndexOf(post.id) + 1}`"
-              :src="post.pics[slideIndexOf(post.id)]"
-            />
-          </button>
-          <template v-if="post.pics.length > 1">
-            <span class="counter">{{ slideIndexOf(post.id) + 1 }} / {{ post.pics.length }}</span>
-            <button
-              v-if="slideIndexOf(post.id) > 0"
-              type="button"
-              class="ic prev"
-              aria-label="ภาพก่อนหน้า"
-              title="ภาพก่อนหน้า"
-              @click="stepSlide(post, -1)"
-            >
-              <PvIcon name="back" />
-            </button>
-            <button
-              v-if="slideIndexOf(post.id) < post.pics.length - 1"
-              type="button"
-              class="ic"
-              aria-label="ภาพถัดไป"
-              title="ภาพถัดไป"
-              @click="stepSlide(post, 1)"
-            >
-              <PvIcon name="chev" />
-            </button>
-            <div class="pips">
-              <i
-                v-for="(_, k) in post.pics"
-                :key="k"
-                :class="{ sel: k === slideIndexOf(post.id) }"
-              ></i>
-            </div>
-          </template>
-        </div>
+        <PvGallery
+          v-if="postGallery(post).length > 0"
+          :photos="postGallery(post)"
+          :model-value="slideIndexOf(post.id)"
+          :eager="isFixtureMode"
+          @update:model-value="slideIndices[post.id] = $event"
+          @zoom="lightboxSrc = $event"
+        />
 
         <div v-if="post.pics.length > 0" class="actions">
           <button

@@ -20,6 +20,8 @@ class MediaImageOut(BaseModel):
     thumb_url: str
     width: int
     height: int
+    focal_x: int = 50
+    focal_y: int = 50
     bytes: int
     created_at: datetime
 

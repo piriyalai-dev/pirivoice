@@ -408,7 +408,7 @@ describe('Phase 02-B Boards', () => {
     await flushPromises()
     expect(boards.createSuggestion).toHaveBeenCalledTimes(1)
     expect(uploadMedia).toHaveBeenCalledTimes(2)
-    expect(uploadMedia).toHaveBeenLastCalledWith('board', 92, [photo])
+    expect(uploadMedia).toHaveBeenLastCalledWith('board', 92, [photo], undefined, [{ x: 50, y: 50 }])
     expect(local.currentRoute.value.fullPath).toBe('/app/boards/92')
   })
 

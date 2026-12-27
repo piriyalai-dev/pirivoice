@@ -478,6 +478,27 @@ async def test_board_supports_up_to_50_images_and_rejects_51st(client, db_pool, 
 
 
 @pytest.mark.asyncio
+async def test_board_focal_points_persisted_and_clamped(client, db_pool, media_world):
+    """focal_points ถูกบันทึกเป็น focal_x/focal_y (0..100) และคืนใน API"""
+    import json
+    author = media_world["student"]
+    board_id = _make_suggestion(client, author)
+    res = client.post(
+        f"/api/media/board/{board_id}",
+        headers=auth(author),
+        files=[("files", ("p.png", make_image(width=165, height=45), "image/png"))],
+        data={"focal_points": json.dumps([{"x": 150, "y": 20}])},
+    )
+    assert res.status_code == 200, res.text
+    item = res.json()["items"][0]
+    assert item["focal_x"] == 100
+    assert item["focal_y"] == 20
+
+    row = await db_pool.fetchrow("SELECT focal_x, focal_y FROM media_images WHERE id = $1", item["id"])
+    assert row["focal_x"] == 100 and row["focal_y"] == 20
+
+
+@pytest.mark.asyncio
 async def test_board_comment_image_in_detail(client, media_world):
     """รูปคอมเมนต์ถูกแนบมาที่ node ของคอมเมนต์ใน detail (ไม่รั่วข้ามคอมเมนต์)"""
     author = media_world["student"]

@@ -20,6 +20,8 @@ export interface MediaImage {
   thumb_url: string
   width: number
   height: number
+  focal_x?: number
+  focal_y?: number
   bytes: number
   created_at: string
 }
