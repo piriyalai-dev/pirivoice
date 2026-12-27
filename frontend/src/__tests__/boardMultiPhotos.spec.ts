@@ -133,6 +133,23 @@ describe('board multi-photo IG carousel & 50-pic picker', () => {
     expect(wrapper.get('[role=alert]').text()).toContain('50')
   })
 
+  it('PvAttachmentPicker sorts multi-selected files in natural filename order', async () => {
+    const wrapper = mount(PvAttachmentPicker, {
+      props: { multiple: true, maxFiles: 50, files: [] },
+    })
+    cleanups.push(() => wrapper.unmount())
+    const input = wrapper.get('input[type=file]')
+    const unordered = [
+      new File(['a'], 'img_10.png', { type: 'image/png' }),
+      new File(['b'], 'img_2.png', { type: 'image/png' }),
+      new File(['c'], 'img_1.png', { type: 'image/png' }),
+    ]
+    Object.defineProperty(input.element, 'files', { value: unordered, configurable: true })
+    await input.trigger('change')
+    const emitted = wrapper.emitted('update:files')?.[0]?.[0] as File[] | undefined
+    expect(emitted?.map((f) => f.name)).toEqual(['img_1.png', 'img_2.png', 'img_10.png'])
+  })
+
   it('supports post board_type distinct from suggestion', () => {
     expect(BOARD_TYPE_LABELS.post).toBe('โพสต์')
     expect(BOARD_TYPE_LABELS.suggestion).toBe('ข้อเสนอแนะ')

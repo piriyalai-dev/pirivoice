@@ -259,6 +259,7 @@ async def init_db(pool: asyncpg.Pool):
                     height INTEGER NOT NULL,
                     focal_x SMALLINT NOT NULL DEFAULT 50,
                     focal_y SMALLINT NOT NULL DEFAULT 50,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     deleted_at TIMESTAMPTZ,
                     CONSTRAINT chk_issue_images_kind CHECK (kind IN ('report', 'progress')),
@@ -302,6 +303,7 @@ async def init_db(pool: asyncpg.Pool):
                     height INTEGER NOT NULL,
                     focal_x SMALLINT NOT NULL DEFAULT 50,
                     focal_y SMALLINT NOT NULL DEFAULT 50,
+                    sort_order INTEGER NOT NULL DEFAULT 0,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     deleted_at TIMESTAMPTZ,
                     CONSTRAINT chk_media_owner_type CHECK (

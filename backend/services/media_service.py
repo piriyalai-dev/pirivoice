@@ -174,6 +174,15 @@ async def upload_media(
                 if used_last_hour + len(processed) > hourly:
                     raise RateLimitError(f"อัปโหลดรูปได้ไม่เกิน {hourly} รูปต่อชั่วโมง")
 
+                base_order = await conn.fetchval(
+                    """
+                    SELECT COALESCE(MAX(sort_order), -1) + 1 FROM media_images
+                    WHERE owner_type = $1 AND owner_id = $2 AND kind = $3
+                      AND deleted_at IS NULL
+                    """,
+                    owner_type, owner_id, kind,
+                )
+
                 for idx, item in enumerate(processed):
                     image_id = uuid.uuid4()
                     storage_path = f"media/{owner_type}/{owner_id}/{image_id}.webp"
@@ -185,6 +194,7 @@ async def upload_media(
                     )
                     fx = max(0, min(100, int(fx)))
                     fy = max(0, min(100, int(fy)))
+                    order_num = int(base_order) + idx
 
                     # ⚠️ เขียนไฟล์ก่อน INSERT — ถ้าตายกลางทางจะเหลือไฟล์กำพร้า (collect ได้)
                     #    กลับกัน (INSERT ก่อน) = แถวชี้ไฟล์ที่ไม่มี → GET 404 ตลอดกาล
@@ -197,17 +207,17 @@ async def upload_media(
                         INSERT INTO media_images (
                             id, owner_type, owner_id, kind, uploaded_by, uploader_role,
                             storage_path, thumb_path, sha256, thumb_sha256,
-                            mime, bytes, width, height, focal_x, focal_y
+                            mime, bytes, width, height, focal_x, focal_y, sort_order
                         ) VALUES (
                             $1, $2, $3, $4, $5, $6,
                             $7, $8, $9, $10,
-                            'image/webp', $11, $12, $13, $14, $15
+                            'image/webp', $11, $12, $13, $14, $15, $16
                         )
                         RETURNING *
                         """,
                         image_id, owner_type, owner_id, kind, user_id, role,
                         storage_path, thumb_path, item["sha256"], item["thumb_sha256"],
-                        item["bytes"], item["width"], item["height"], fx, fy,
+                        item["bytes"], item["width"], item["height"], fx, fy, order_num,
                     )
                     await AuditLogger("media_service").log(
                         conn=conn,
@@ -256,7 +266,7 @@ async def list_media(
             """
             SELECT * FROM media_images
             WHERE owner_type = $1 AND owner_id = $2 AND deleted_at IS NULL
-            ORDER BY created_at, id
+            ORDER BY sort_order ASC, created_at ASC, id ASC
             """,
             owner_type, owner_id,
         )
@@ -286,7 +296,7 @@ async def signed_media_map(
         SELECT * FROM media_images
         WHERE owner_type = $1 AND owner_id = ANY($2::int[]) AND deleted_at IS NULL
           AND ($3::text IS NULL OR kind = $3)
-        ORDER BY created_at ASC, id ASC
+        ORDER BY sort_order ASC, created_at ASC, id ASC
         """,
         owner_type, ids, kind,
     )
