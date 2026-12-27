@@ -54,7 +54,7 @@ _SIGN_SCOPE = "media"
 def _limits(policy: MediaPolicy) -> dict:
     return {
         "max_per_owner": policy.max_per_owner,
-        "max_per_request": int(settings.MEDIA_MAX_UPLOAD_PER_REQUEST),
+        "max_per_request": max(int(settings.MEDIA_MAX_UPLOAD_PER_REQUEST), policy.max_per_owner),
         "size_limit_mb": int(settings.MEDIA_IMAGE_SIZE_LIMIT_MB),
     }
 
@@ -104,7 +104,7 @@ async def upload_media(
     if kind != policy.kind:
         raise ValidationError(f"แนบรูปชนิด '{kind}' กับเนื้อหาชนิดนี้ไม่ได้")
 
-    per_request = int(settings.MEDIA_MAX_UPLOAD_PER_REQUEST)
+    per_request = max(int(settings.MEDIA_MAX_UPLOAD_PER_REQUEST), policy.max_per_owner)
     if len(files) > per_request:
         raise ValidationError(f"อัปโหลดได้ครั้งละไม่เกิน {per_request} รูป")
     if len(files) > policy.max_per_owner:

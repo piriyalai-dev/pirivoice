@@ -62,6 +62,7 @@ class SuggestionCreateRequest(BaseModel):
     title: str = Field(..., min_length=3, max_length=200, description="หัวข้อข้อเสนอ")
     description: str = Field(..., min_length=1, max_length=2000, description="รายละเอียด")
     is_anonymous: bool = Field(False, description="แสดงชื่อหรือไม่ (True = ซ่อนชื่อผู้เสนอ)")
+    is_suggestion: bool = Field(True, description="True = เสนอแนะ (suggestion), False = โพสต์ทั่วไป (post)")
 
 
 # ===================== Response =====================
@@ -113,6 +114,8 @@ class BoardSummaryOut(BaseModel):
     cover_image_url: Optional[str] = None
     # 🖼️ รูปปกที่อัปเข้าเซิร์ฟเวอร์ (signed URL) — มีค่านี้ให้ใช้ก่อน legacy `cover_image_url`
     cover_image: Optional[MediaImageOut] = None
+    # 🖼️ รูปภาพทั้งหมดของโพสต์ (เรียงตามลำดับการอัปโหลด สูงสุด 50 รูป)
+    cover_images: List[MediaImageOut] = []
     source_issue_id: Optional[int] = None
     author_id: Optional[int] = None
     author_name: Optional[str] = None          # None ถ้า board anonymous (is_anonymous=True)

@@ -249,7 +249,7 @@ _POLICIES: dict[str, MediaPolicy] = {
     for p in (
         BoardPolicy(
             owner_type="board", kind="cover",
-            max_per_owner=int(settings.MEDIA_MAX_COVER_IMAGES),
+            max_per_owner=int(settings.MEDIA_MAX_BOARD_IMAGES),
         ),
         BoardCommentPolicy(
             owner_type="board_comment", kind="attachment",

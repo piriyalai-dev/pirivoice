@@ -4,7 +4,7 @@ import type { MediaImage } from './media'
 
 // 'suggestion' (E1) — ผู้ใช้เสนอไอเดียเอง ขึ้นบอร์ดทันทีโดยไม่ผ่านด่านอนุมัติของสภา
 // ⚠️ ค่าทุกตัวต้องอยู่ใน `chk_piri_boards_type` ฝั่ง DB (migration 022) ไม่งั้น INSERT จะล้ม
-export type BoardType = 'vote' | 'talk' | 'suggestion'
+export type BoardType = 'vote' | 'talk' | 'suggestion' | 'post'
 
 // รหัสความรู้สึก (semantic keys — ตรงกับ BOARD_REACTIONS ฝั่ง backend, ห้ามเก็บ emoji ใน DB)
 export type ReactionType = 'like' | 'love' | 'haha' | 'wow' | 'sad'
@@ -70,6 +70,8 @@ export interface BoardSummary {
   cover_image_url: string | null
   /** 🖼️ รูปปกที่อัปเข้า media_images — มีค่าก็ใช้ตัวนี้ก่อน `cover_image_url` */
   cover_image?: MediaImage | null
+  /** 🖼️ รูปภาพทั้งหมดของโพสต์ (เรียงตามลำดับ สูงสุด 50 รูป) */
+  cover_images?: MediaImage[]
   source_issue_id: number | null
   author_id: number | null
   author_name: string | null // null ถ้า board anonymous
@@ -118,12 +120,14 @@ export interface VoteResult {
 }
 
 export const BOARD_TYPE_LABELS: Record<BoardType, string> = {
+  post: 'โพสต์',
   vote: 'โหวต',
   talk: 'พูดคุย',
   suggestion: 'ข้อเสนอแนะ',
 }
 
 export function boardTypeIcon(t: BoardType): string {
+  if (t === 'post') return 'bi bi-postcard-fill'
   if (t === 'vote') return 'bi bi-bar-chart-fill'
   // ข้อเสนอแนะใช้เลย์เอาต์คอมเมนต์เหมือน talk แต่คนละไอคอน ให้แยกออกด้วยตาได้ในฟีด
   if (t === 'suggestion') return 'bi bi-lightbulb-fill'
@@ -135,15 +139,16 @@ export function isVotableBoard(t: BoardType): boolean {
   return t === 'vote'
 }
 
-// ป้ายหัวบอร์ดในหน้ารายละเอียด — 'บอร์ดโหวต'/'บอร์ดพูดคุย'/'ข้อเสนอแนะ'
+// ป้ายหัวบอร์ดในหน้ารายละเอียด — 'บอร์ดโหวต'/'บอร์ดพูดคุย'/'ข้อเสนอแนะ'/'โพสต์'
 // (คำว่า "บอร์ดข้อเสนอแนะ" อ่านผิดธรรมชาติไทย จึงตัด "บอร์ด" ออกเฉพาะชนิดนี้)
 export function boardTypeHeading(t: BoardType): string {
+  if (t === 'post') return 'โพสต์'
   return t === 'suggestion' ? 'ข้อเสนอแนะ' : `บอร์ด${BOARD_TYPE_LABELS[t]}`
 }
 
-// ข้อความ fallback เมื่อไม่รู้ชื่อผู้สร้าง — บอร์ดของสภาสร้างโดยสภา แต่ข้อเสนอสร้างโดยผู้ใช้ทั่วไป
+// ข้อความ fallback เมื่อไม่รู้ชื่อผู้สร้าง — บอร์ดของสภาสร้างโดยสภา แต่โพสต์/ข้อเสนอสร้างโดยผู้ใช้ทั่วไป
 export function boardAuthorFallback(t: BoardType): string {
-  return t === 'suggestion' ? 'ผู้ใช้' : 'สภานักเรียน'
+  return t === 'suggestion' || t === 'post' ? 'ผู้ใช้' : 'สภานักเรียน'
 }
 
 // ===== Report (แจ้งความไม่เหมาะสม) — ตรงกับ backend piri_board_reports =====

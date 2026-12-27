@@ -440,26 +440,41 @@ async def test_board_cover_in_feed_and_detail(client, media_world):
 
 
 @pytest.mark.asyncio
-async def test_board_cover_replacement_keeps_single_live_row(client, db_pool, media_world):
-    """เปลี่ยนปก = soft-delete ของเดิม + แถวใหม่ ใน transaction เดียว (unique index ไม่เคยเห็น 2 แถว)"""
+async def test_board_supports_up_to_50_images_and_rejects_51st(client, db_pool, media_world):
+    """บอร์ดแนบได้สูงสุด 50 รูปต่อโพสต์ — เรียงลำดับใน cover_images และปฏิเสธรูปที่ 51"""
     author = media_world["student"]
     board_id = _make_suggestion(client, author)
-    old = upload(client, author, "board", board_id, [make_image()]).json()["items"][0]
-    new = upload(client, author, "board", board_id, [make_image(color=(200, 20, 20))]).json()["items"][0]
+
+    batch1 = upload(client, author, "board", board_id, [make_image(color=(10, 20, 30)) for _ in range(25)])
+    assert batch1.status_code == 200, batch1.text
+    assert batch1.json()["limits"]["max_per_owner"] == 50
+
+    batch2 = upload(client, author, "board", board_id, [make_image(color=(40, 50, 60)) for _ in range(25)])
+    assert batch2.status_code == 200, batch2.text
+
+    # รูปที่ 51 ต้องถูกปฏิเสธด้วย 400
+    over = upload(client, author, "board", board_id, [make_image(color=(70, 80, 90))])
+    assert over.status_code == 400, over.text
 
     async with db_pool.acquire() as conn:
-        live = await conn.fetch(
-            """SELECT id, deleted_at FROM media_images
-               WHERE owner_type = 'board' AND owner_id = $1 AND kind = 'cover'""",
+        live_count = await conn.fetchval(
+            """SELECT COUNT(*) FROM media_images
+               WHERE owner_type = 'board' AND owner_id = $1 AND kind = 'cover' AND deleted_at IS NULL""",
             board_id,
         )
-    by_id = {str(r["id"]): r["deleted_at"] for r in live}
-    assert len(by_id) == 2
-    assert by_id[old["id"]] is not None
-    assert by_id[new["id"]] is None
+    assert live_count == 50
 
-    # รูปที่ถูกแทนที่แล้วเสิร์ฟไม่ได้
-    assert client.get(old["url"]).status_code == 404
+    feed = client.get("/api/boards", headers=auth(media_world["student2"]))
+    assert feed.status_code == 200, feed.text
+    row = next((b for b in feed.json()["items"] if b["id"] == board_id), None)
+    assert row is not None
+    assert len(row["cover_images"]) == 50
+    assert row["cover_image"]["id"] == row["cover_images"][0]["id"]
+
+    detail = client.get(f"/api/boards/{board_id}", headers=auth(media_world["student2"]))
+    assert detail.status_code == 200, detail.text
+    assert len(detail.json()["cover_images"]) == 50
+    assert detail.json()["cover_image"]["id"] == detail.json()["cover_images"][0]["id"]
 
 
 @pytest.mark.asyncio

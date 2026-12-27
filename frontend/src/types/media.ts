@@ -43,6 +43,8 @@ export interface MediaImagesResponse {
  * ⚠️ ค่าตรงกับ `.env.example` (`MEDIA_MAX_UPLOAD_PER_REQUEST=3`, `MEDIA_IMAGE_SIZE_LIMIT_MB=10`)
  *    และ `MediaPolicy.max_per_owner` ฝั่ง backend — **ไม่ใช่คำสัญญา** ด่านจริงอยู่ที่ server
  */
+export const BOARD_MAX_IMAGES = 50
+
 export const DEFAULT_MEDIA_LIMITS: MediaLimits = {
   max_per_owner: 1,
   max_per_request: 3,

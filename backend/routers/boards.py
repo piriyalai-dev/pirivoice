@@ -47,7 +47,7 @@ def _client_ip(request: Request) -> str | None:
 @router.get("", response_model=BoardListOut)
 async def list_public_boards(
     board_type: str | None = Query(
-        None, pattern="^(vote|talk|suggestion)$",
+        None, pattern="^(vote|talk|suggestion|post)$",
         description="กรองตามประเภท: vote/talk/suggestion",
     ),
     q: str | None = Query(None, max_length=100, description="ค้นหา: ชื่อ/รายละเอียด board"),
@@ -153,11 +153,14 @@ async def create_suggestion(
 
     created = await board_service.create_suggestion(
         pool, uid,
-        title=title, description=description, is_anonymous=req.is_anonymous,
+        title=title,
+        description=description,
+        is_anonymous=req.is_anonymous,
+        is_suggestion=req.is_suggestion,
     )
     return SuggestionCreatedOut(
         id=created["id"],
-        board_type=board_service.BOARD_TYPE_SUGGESTION,
+        board_type=created["board_type"],
         title=created["title"],
         created_at=created["created_at"],
     )

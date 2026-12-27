@@ -62,13 +62,13 @@ class Settings(BaseSettings):
     MEDIA_MAX_PROGRESS_IMAGES: int = 3
     # จำนวนไฟล์ต่อ 1 request (ผู้ใช้เลือกพร้อมกันได้สูงสุดเท่านี้)
     MEDIA_MAX_UPLOAD_PER_REQUEST: int = 3
-    # เพดานอัปโหลดต่อผู้ใช้ต่อชั่วโมง (กันสแปม/เผลออัปซ้ำ)
-    MEDIA_MAX_UPLOAD_PER_HOUR: int = 20
+    # เพดานอัปโหลดต่อผู้ใช้ต่อชั่วโมง (กันสแปม/เผลออัปซ้ำ — รองรับโพสต์ละ 50 รูป)
+    MEDIA_MAX_UPLOAD_PER_HOUR: int = 120
     # ขนาดผลลัพธ์: ย่อด้านยาวสุด 1600px, thumbnail 480px, WebP quality 80
     MEDIA_MAX_DIMENSION: int = 1600
     MEDIA_MIN_DIMENSION: int = 64
     MEDIA_THUMB_DIMENSION: int = 480
-    MEDIA_WEBP_QUALITY: int = 80
+    MEDIA_WEBP_QUALITY: int = 88
     # Signed URL: อายุ 15 นาที และปัด exp เป็นรอบ 5 นาที เพื่อให้ URL เดิมซ้ำได้ในหน้าต่างสั้นๆ
     MEDIA_URL_SIGNING_TTL_SECONDS: int = 900
     MEDIA_URL_EXP_ROUND_SECONDS: int = 300
@@ -78,10 +78,11 @@ class Settings(BaseSettings):
     MEDIA_PURGE_AFTER_DAYS: int = 30
     # ------------------------------------------------------------
     # รูปภาพกลาง (media_images) — เพดานจำนวนรูปต่อเจ้าของ แยกตามชนิดรูป
-    #   cover     = ปกบอร์ด PIRI / ภาพปกกิจกรรม
+    #   cover     = ภาพปกกิจกรรม (1 รูป) · board = รูปโพสต์บอร์ด PIRI (สูงสุด 50 รูป)
     #   attachment = รูปในคอมเมนต์บอร์ด / รูปประกาศ
     #   avatar    = รูปโปรไฟล์
     # ⚠️ ค่า = 1 ⇒ "เปลี่ยนรูป" แทนที่ของเดิมอัตโนมัติ (ดู services/media_policies.py)
+    MEDIA_MAX_BOARD_IMAGES: int = 50
     MEDIA_MAX_COVER_IMAGES: int = 1
     MEDIA_MAX_ATTACHMENT_IMAGES: int = 1
     MEDIA_MAX_AVATAR_IMAGES: int = 1
