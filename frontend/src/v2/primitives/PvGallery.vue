@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PvIcon from '@/v2/icons/PvIcon.vue'
 
 export interface GalleryPhoto {
@@ -81,12 +81,38 @@ let pointerStartX: number | undefined
 let pointerStartY: number | undefined
 let lastSwipe = 0
 
+function syncLoadedFromDom() {
+  const imgs = track.value?.querySelectorAll('img')
+  imgs?.forEach((img, i) => {
+    const item = available.value[i]
+    if (item && img.complete && img.naturalWidth > 0) {
+      const key = `${item.thumb}-${i}`
+      loaded.value.add(key)
+      if (img.naturalWidth <= 400 && img.naturalHeight <= 400) {
+        pixelArts.value.add(key)
+      }
+    }
+  })
+}
+
+onMounted(() => {
+  syncLoadedFromDom()
+})
+
 watch(
-  () => props.photos,
-  () => {
+  () => props.photos.map((p) => `${p.thumb}|${p.full}`),
+  (nextUrls, prevUrls) => {
+    if (
+      prevUrls &&
+      nextUrls.length === prevUrls.length &&
+      nextUrls.every((u, i) => u === prevUrls[i])
+    ) {
+      return
+    }
     failed.value = new Set()
     loaded.value = new Set()
     pixelArts.value = new Set()
+    void nextTick(syncLoadedFromDom)
   },
 )
 
