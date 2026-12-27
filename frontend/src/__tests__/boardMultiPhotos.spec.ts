@@ -1,0 +1,134 @@
+import { h } from 'vue'
+import { afterEach, describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+import PvAttachmentPicker from '@/v2/primitives/PvAttachmentPicker.vue'
+import PvGallery from '@/v2/primitives/PvGallery.vue'
+import { boardPhotos } from '@/v2/views/boards/boardPresentation'
+import { BOARD_TYPE_LABELS, boardTypeHeading, type BoardSummary } from '@/types/board'
+
+const cleanups: (() => void)[] = []
+afterEach(() => {
+  while (cleanups.length) cleanups.pop()?.()
+})
+
+describe('board multi-photo IG carousel & 50-pic picker', () => {
+  it('boardPhotos maps all cover_images in order and falls back to cover_image', () => {
+    const base: BoardSummary = {
+      id: 1,
+      board_type: 'suggestion',
+      title: 'Test',
+      description: 'Desc',
+      cover_image_url: null,
+      cover_image: null,
+      cover_images: [
+        {
+          id: '1',
+          owner_type: 'board',
+          owner_id: 1,
+          kind: 'cover',
+          url: '/api/media/file/1?variant=full',
+          thumb_url: '/api/media/file/1?variant=thumb',
+          width: 800,
+          height: 1000,
+          bytes: 1234,
+          created_at: '2026-12-27T00:00:00Z',
+        },
+        {
+          id: '2',
+          owner_type: 'board',
+          owner_id: 1,
+          kind: 'cover',
+          url: '/api/media/file/2?variant=full',
+          thumb_url: '/api/media/file/2?variant=thumb',
+          width: 800,
+          height: 1000,
+          bytes: 1234,
+          created_at: '2026-12-27T00:00:01Z',
+        },
+      ],
+      source_issue_id: null,
+      author_id: 1,
+      author_name: 'Student',
+      is_anonymous: false,
+      comment_count: 0,
+      view_count: 0,
+      status: 'active',
+      tags: [],
+      total_votes: 0,
+      created_at: '2026-12-27T00:00:00Z',
+    }
+    const photos = boardPhotos(base)
+    expect(photos).toHaveLength(2)
+    expect(photos[0]?.full).toContain('/api/media/file/1?variant=full')
+    expect(photos[1]?.thumb).toContain('/api/media/file/2?variant=full')
+  })
+
+  it('PvGallery renders horizontal track and sliding window of 7 dots for 50 photos', async () => {
+    const photos = Array.from({ length: 50 }, (_, i) => ({
+      thumb: `thumb-${i + 1}`,
+      full: `full-${i + 1}`,
+    }))
+    let current = 0
+    const wrapper = mount({
+      render() {
+        return h(PvGallery, {
+          photos,
+          modelValue: current,
+          'onUpdate:modelValue': (idx: number) => {
+            current = idx
+            wrapper.setProps({})
+          },
+        })
+      },
+    })
+    cleanups.push(() => wrapper.unmount())
+
+    expect(wrapper.findAll('.gallery-slide')).toHaveLength(50)
+    expect(wrapper.get('.counter').text()).toBe('1 / 50')
+    expect(wrapper.findAll('.pips i')).toHaveLength(7)
+    expect(wrapper.findAll('.gallery-skeleton').length).toBeGreaterThan(0)
+
+    await wrapper.find('.gallery-slide img').trigger('load')
+    expect(wrapper.find('.gallery-slide img').classes()).toContain('is-loaded')
+
+    await wrapper.get('[aria-label=ภาพถัดไป]').trigger('click')
+    expect(current).toBe(1)
+  })
+
+  it('PvAttachmentPicker enforces maxFiles up to 50 in multiple mode', async () => {
+    const files: File[] = Array.from(
+      { length: 49 },
+      (_, i) => new File(['img'], `p${i}.jpg`, { type: 'image/jpeg' }),
+    )
+    const wrapper = mount(PvAttachmentPicker, {
+      props: {
+        multiple: true,
+        maxFiles: 50,
+        files,
+      },
+    })
+    cleanups.push(() => wrapper.unmount())
+
+    expect(wrapper.get('.pv-picker-count').text()).toBe('49 / 50 รูป')
+
+    const input = wrapper.get('input[type=file]')
+    const extra = [
+      new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+      new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+    ]
+    Object.defineProperty(input.element, 'files', { value: extra, configurable: true })
+    await input.trigger('change')
+
+    const emitted = wrapper.emitted('update:files')
+    expect(emitted).toBeTruthy()
+    expect(emitted?.[0]?.[0]).toHaveLength(50)
+    expect(wrapper.get('[role=alert]').text()).toContain('50')
+  })
+
+  it('supports post board_type distinct from suggestion', () => {
+    expect(BOARD_TYPE_LABELS.post).toBe('โพสต์')
+    expect(BOARD_TYPE_LABELS.suggestion).toBe('ข้อเสนอแนะ')
+    expect(boardTypeHeading('post')).toBe('โพสต์')
+    expect(boardTypeHeading('suggestion')).toBe('ข้อเสนอแนะ')
+  })
+})

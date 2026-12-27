@@ -43,12 +43,14 @@ MAX_REPLY_DEPTH = 30    # จำกัดความลึกตอนสร้
 BOARD_TYPE_VOTE = "vote"
 BOARD_TYPE_TALK = "talk"
 BOARD_TYPE_SUGGESTION = "suggestion"   # E1 — ผู้ใช้เสนอไอเดียเอง ไม่ผ่านด่านสภา
+BOARD_TYPE_POST = "post"               # โพสต์ทั่วไป (ผู้ใช้เลือกได้ว่าจะเป็นโพสต์หรือเสนอแนะ)
 
 # ชนิดที่ **คอมเมนต์ได้** (ทางเขียน ⇒ whitelist / fail-closed)
 # - vote: ไม่ได้ (มีตัวเลือกแทนช่องคอมเมนต์)
 # - talk: ได้มาตั้งแต่ต้น
 # - suggestion: ได้ — เป็นหัวใจของ E1 (คนอื่นต้องคุยใต้ข้อเสนอได้)
-COMMENTABLE_BOARD_TYPES = (BOARD_TYPE_TALK, BOARD_TYPE_SUGGESTION)
+# - post: ได้ — โพสต์ทั่วไปพูดคุยได้
+COMMENTABLE_BOARD_TYPES = (BOARD_TYPE_TALK, BOARD_TYPE_SUGGESTION, BOARD_TYPE_POST)
 
 # ชนิดที่ **โหวตได้** (มี `piri_vote_choices` + partial unique บน piri_votes)
 # ⚠️ suggestion **ไม่อยู่ในนี้โดยเจตนา** — ข้อเสนอไม่ใช่การโหวต ถ้าอนาคตอยากให้กด "เห็นด้วย"
@@ -111,6 +113,7 @@ def _board_to_dict(row) -> dict:
         "cover_image_url": row["cover_image_url"],
         # รูปปกใหม่ (media_images) — เติมทีหลังใน list/detail; None = ยังไม่มี/คนดูไม่มีสิทธิ์
         "cover_image": None,
+        "cover_images": [],
         "source_issue_id": row["source_issue_id"],
         "author_id": author_id,
         "author_name": author_name,
@@ -198,8 +201,9 @@ async def list_public_boards(
     items = []
     for r in rows:
         item = _board_to_dict(r)
-        imgs = covers.get(r["id"])
+        imgs = covers.get(r["id"]) or []
         item["cover_image"] = imgs[0] if imgs else None
+        item["cover_images"] = imgs
         rx = reactions_map.get(r["id"])
         if rx:
             item["reaction_count"] = rx["reaction_count"]
@@ -258,7 +262,9 @@ async def get_board_detail(pool: asyncpg.Pool, user_id: Optional[int], board_id:
         covers = await media_service.signed_media_map(
             conn, "board", [board_id], viewer_id, kind="cover"
         )
-        detail["cover_image"] = (covers.get(board_id) or [None])[0]
+        imgs = covers.get(board_id) or []
+        detail["cover_image"] = imgs[0] if imgs else None
+        detail["cover_images"] = imgs
         detail["cover_editable"] = bool(
             user_id and (user_id == row["author_id"] or await _has_council_authority(conn, user_id))
         )
@@ -424,6 +430,7 @@ async def create_suggestion(
     title: str,
     description: str,
     is_anonymous: bool = False,
+    is_suggestion: bool = True,
 ) -> dict:
     """
     สร้าง board ชนิด 'suggestion' จากผู้ใช้ทั่วไป — **คนละทางกับ `approve_to_public()`**
@@ -451,6 +458,7 @@ async def create_suggestion(
     — ไม่ใช่ `datetime.now()` ที่ router ประกอบเอง (ค่าที่ประทับตราคือ `CURRENT_TIMESTAMP`
     ของ DB ⇒ สองค่านี้อาจต่างกันได้ และ client จะเห็นเวลาที่ไม่ตรงกับที่ list แสดง)
     """
+    target_type = BOARD_TYPE_SUGGESTION if is_suggestion else BOARD_TYPE_POST
     async with pool.acquire() as conn:
         async with conn.transaction():
             row = await conn.fetchrow(
@@ -462,7 +470,7 @@ async def create_suggestion(
                 VALUES (NULL, $1, $2, $3, NULL, $4, $5, NULL, NULL, 'active', TRUE, '[]'::jsonb)
                 RETURNING id, title, created_at
                 """,
-                BOARD_TYPE_SUGGESTION, title, description, user_id, is_anonymous
+                target_type, title, description, user_id, is_anonymous
             )
             board_id = row["id"]
 
@@ -477,14 +485,19 @@ async def create_suggestion(
                 entity_type="piri_board", entity_id=board_id,
                 old_values=None,
                 new_values={
-                    "board_type": BOARD_TYPE_SUGGESTION,
+                    "board_type": target_type,
                     "title": title,
                     "is_anonymous": is_anonymous,
                     "status": "active",
                     "source_issue_id": None,
                 },
             )
-            return {"id": board_id, "title": row["title"], "created_at": row["created_at"]}
+            return {
+                "id": board_id,
+                "title": row["title"],
+                "created_at": row["created_at"],
+                "board_type": target_type,
+            }
 
 
 # ============================================================

@@ -1587,7 +1587,8 @@ html[data-ui='v2'] .gallery {
 html[data-ui='v2'] .gallery .big {
   display: block;
   width: 100%;
-  aspect-ratio: 1.98;
+  aspect-ratio: 4 / 5;
+  max-height: 540px;
   overflow: hidden;
 }
 
@@ -1596,7 +1597,7 @@ html[data-ui='v2'] .gallery img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 53%;
+  object-position: 50% 50%;
 }
 
 html[data-ui='v2'] .gallery .counter {
@@ -1604,12 +1605,15 @@ html[data-ui='v2'] .gallery .counter {
   top: 12px;
   right: 14px;
   font-size: 12px;
-  border-radius: 99px;
+  font-weight: 600;
+  border-radius: 999px;
   line-height: 2.1;
   padding: 0 10px;
-  background: #151422ae;
+  background: rgba(18, 18, 18, 0.72);
+  backdrop-filter: blur(4px);
   color: white;
   pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
 
 html[data-ui='v2'] .gallery .ic {
@@ -2365,7 +2369,8 @@ html[data-ui='v2'] .sr {
     margin: 0 -15px;
   }
   html[data-ui='v2'] .gallery .big {
-    aspect-ratio: 1.48;
+    aspect-ratio: 4 / 5;
+    max-height: 480px;
   }
   html[data-ui='v2'] .post .act svg {
     width: 23px;

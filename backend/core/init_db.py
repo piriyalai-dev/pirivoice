@@ -347,7 +347,7 @@ async def init_db(pool: asyncpg.Pool):
                     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
                     deleted_at TIMESTAMP WITH TIME ZONE,
-                    CONSTRAINT chk_piri_boards_type CHECK (board_type IN ('talk', 'vote', 'suggestion')),
+                    CONSTRAINT chk_piri_boards_type CHECK (board_type IN ('talk', 'vote', 'suggestion', 'post')),
                     CONSTRAINT chk_piri_boards_status CHECK (status IN ('active', 'closed', 'hidden'))
                 );
                 """)
@@ -1178,7 +1178,7 @@ async def init_db(pool: asyncpg.Pool):
                     ON media_images(storage_path);
                 CREATE UNIQUE INDEX IF NOT EXISTS uq_media_single_cover
                     ON media_images(owner_type, owner_id)
-                    WHERE deleted_at IS NULL AND kind IN ('cover','avatar');
+                    WHERE deleted_at IS NULL AND kind IN ('cover','avatar') AND owner_type <> 'board';
                 -- PIRI Boards (Phase 1: ตารางสาธารณะ) — feed ตาม status/เวลา + ค้นหา board จาก issue ต้นทาง
                 -- 📌 E1 ('suggestion') **ไม่เพิ่ม index** โดยเจตนา: ตัวกรองทุกเส้นทางนำด้วย
                 --    `status = 'active'` เสมอ ⇒ `idx_piri_boards_status_created` ใช้ได้อยู่แล้ว

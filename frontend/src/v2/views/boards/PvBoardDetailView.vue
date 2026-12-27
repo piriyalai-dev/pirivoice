@@ -12,6 +12,7 @@ import {
   hideBoard,
 } from '@/services/board'
 import { deleteMedia, uploadMedia } from '@/services/media'
+import { BOARD_MAX_IMAGES } from '@/types/media'
 import { compressImages } from '@/utils/imageCompress'
 import {
   REPORT_REASONS,
@@ -98,8 +99,12 @@ const reportReason = ref<ReportReason | ''>('')
 const actionError = ref('')
 const acting = ref(false)
 const coverEditing = ref(false)
-const coverFile = ref<File | null>(null)
+const coverFiles = ref<File[]>([])
 const coverPending = ref(false)
+const remainingCoverSlots = computed(() => {
+  const count = board.value?.cover_images?.length ?? (board.value?.cover_image ? 1 : 0)
+  return Math.max(0, BOARD_MAX_IMAGES - count)
+})
 let request = 0
 const reasons = REPORT_REASONS.map((value) => ({ value, label: REPORT_REASON_LABELS[value] }))
 const modalTitle = computed(() => {
@@ -178,7 +183,7 @@ watch(
     zoom.value = null
     action.value = null
     coverEditing.value = false
-    coverFile.value = null
+    coverFiles.value = []
     const savedSlide = window.history.state?.piriBoardSlide
     slide.value = Number.isSafeInteger(savedSlide) ? Math.max(0, savedSlide) : 0
     void load()
@@ -294,9 +299,17 @@ async function confirmAction() {
     } else if (job.type === 'hide-board' && canModerate.value && reason) {
       await hideBoard(item.id, reason)
       if (id.value === item.id) void router.replace({ name: 'boards' })
-    } else if (job.type === 'remove-cover' && item.cover_editable && item.cover_image) {
-      await deleteMedia('board', item.id, item.cover_image.id)
-      item.cover_image = null
+    } else if (job.type === 'remove-cover' && item.cover_editable) {
+      const target = item.cover_images?.[slide.value] ?? item.cover_image
+      if (!target) return
+      await deleteMedia('board', item.id, target.id)
+      if (item.cover_images?.length) {
+        item.cover_images = item.cover_images.filter((img) => img.id !== target.id)
+        item.cover_image = item.cover_images[0] ?? null
+        slide.value = Math.min(slide.value, Math.max(0, item.cover_images.length - 1))
+      } else {
+        item.cover_image = null
+      }
     } else return
     if (id.value === item.id) action.value = null
   } catch (err) {
@@ -308,18 +321,25 @@ async function confirmAction() {
 
 async function saveCover() {
   const item = board.value
-  if (!authenticated.value || !item?.cover_editable || !coverFile.value || coverPending.value)
+  if (!authenticated.value || !item?.cover_editable || !coverFiles.value.length || coverPending.value)
     return
   coverPending.value = true
   try {
-    const result = await uploadMedia('board', item.id, await compressImages([coverFile.value]))
-    item.cover_image = result.items[0] ?? null
+    const uploaded = [...(item.cover_images ?? (item.cover_image ? [item.cover_image] : []))]
+    while (coverFiles.value.length > 0) {
+      const batch = coverFiles.value.slice(0, 10)
+      const result = await uploadMedia('board', item.id, await compressImages(batch))
+      uploaded.push(...result.items)
+      coverFiles.value = coverFiles.value.slice(batch.length)
+    }
+    item.cover_images = uploaded
+    item.cover_image = uploaded[0] ?? null
     if (id.value === item.id) {
-      coverFile.value = null
+      coverFiles.value = []
       coverEditing.value = false
     }
   } catch (err) {
-    showToast(errorMessage(err, 'บันทึกรูปปกไม่สำเร็จ'))
+    showToast(errorMessage(err, 'บันทึกรูปไม่สำเร็จ'))
   } finally {
     coverPending.value = false
   }
@@ -400,32 +420,38 @@ function close() {
       </PvBoardCard>
       <div v-if="authenticated && board.cover_editable" class="row pv-cover-tools">
         <button
+          v-if="remainingCoverSlots > 0 || coverEditing"
           type="button"
           class="light"
           :disabled="coverPending"
           @click="coverEditing = !coverEditing"
         >
-          {{ coverEditing ? 'ยกเลิก' : board.cover_image ? 'เปลี่ยนรูปปก' : 'เพิ่มรูปปก' }}
+          {{ coverEditing ? 'ยกเลิก' : 'เพิ่มรูปภาพ' }}
         </button>
         <template v-if="coverEditing">
-          <PvAttachmentPicker v-model="coverFile" :disabled="coverPending" />
+          <PvAttachmentPicker
+            v-model:files="coverFiles"
+            multiple
+            :max-files="remainingCoverSlots"
+            :disabled="coverPending"
+          />
           <button
             type="button"
             class="primary"
-            :disabled="!coverFile || coverPending"
+            :disabled="!coverFiles.length || coverPending"
             @click="saveCover"
           >
-            บันทึกรูปปก
+            บันทึกรูป
           </button>
         </template>
         <button
-          v-if="board.cover_image && !coverEditing"
+          v-if="(board.cover_images?.length || board.cover_image) && !coverEditing"
           type="button"
           class="light"
           :disabled="coverPending"
           @click="openAction({ type: 'remove-cover' })"
         >
-          ลบรูปปก
+          {{ (board.cover_images?.length ?? 0) > 1 ? 'ลบรูปนี้' : 'ลบรูปปก' }}
         </button>
       </div>
       <section v-if="!isVote" :class="{ paper: isPublic }">

@@ -43,8 +43,15 @@ export function mediaPhoto(image?: MediaImage | null): BoardPhoto | null {
 }
 
 export function boardPhotos(board: BoardSummary): BoardPhoto[] {
+  if (board.cover_images?.length) {
+    const mapped = board.cover_images
+      .map((image) => mediaPhoto(image))
+      .filter((photo): photo is BoardPhoto => photo !== null)
+      .map((photo) => ({ thumb: photo.full, full: photo.full }))
+    if (mapped.length) return mapped
+  }
   const cover = mediaPhoto(board.cover_image)
-  if (cover) return [cover]
+  if (cover) return [{ thumb: cover.full, full: cover.full }]
   const legacy = board.cover_image_url && safePhotoUrl(board.cover_image_url)
   return legacy ? [{ thumb: legacy, full: legacy }] : []
 }

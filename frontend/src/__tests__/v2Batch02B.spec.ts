@@ -397,11 +397,12 @@ describe('Phase 02-B Boards', () => {
     await view.get('form').trigger('submit')
     await view.get('form').trigger('submit')
     await flushPromises()
-    expect(view.text()).toContain('เผยแพร่ข้อเสนอแล้ว แต่แนบรูปไม่สำเร็จ')
+    expect(view.text()).toContain('เผยแพร่โพสต์แล้ว แต่แนบรูปไม่สำเร็จ')
     expect(boards.createSuggestion).toHaveBeenCalledExactlyOnceWith({
       title: 'ขอที่นั่ง',
       description: 'เพิ่มม้านั่ง',
       is_anonymous: false,
+      is_suggestion: false,
     })
     await view.get('.foot .primary').trigger('click')
     await flushPromises()

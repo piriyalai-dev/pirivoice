@@ -11,7 +11,7 @@
 //    และใช้ `imageOrientation: 'from-image'` เพื่อให้รูปที่ถ่ายเอียงถูกหมุนก่อนวาด
 
 export const MAX_DIMENSION = 1600
-export const WEBP_QUALITY = 0.8
+export const WEBP_QUALITY = 0.9
 
 /** ส่วนขยาย/ชนิดที่ถือว่าเป็น HEIC — บางเบราว์เซอร์รายงาน `type` เป็นค่าว่าง */
 const HEIC_RE = /\.(hei[cf])$/i

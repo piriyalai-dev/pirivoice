@@ -384,7 +384,20 @@ async def test_board_type_check_constraint_accepts_three_values(sugg_world, clie
             WHERE table_name = 'piri_boards' AND column_name = 'board_type'
             """
         )
-    assert maxlen == 20, f"ต้องเป็น VARCHAR(20) ไม่ใช่ {maxlen} — 'suggestion' ยาว 10 พอดีเพดานเดิม"
+    assert maxlen == 20
+
+
+@pytest.mark.asyncio
+async def test_migration_043_idempotent_and_accepts_post(sugg_world, db_pool):
+    """migration 043: รันซ้ำได้และเปิดรับ board_type='post'"""
+    sugg_world
+    mig = importlib.import_module("migrations.043_board_type_post")
+    async with db_pool.acquire() as conn:
+        await mig.upgrade(conn)
+        await mig.upgrade(conn)
+        await conn.execute(
+            "INSERT INTO piri_boards (board_type, title, description) VALUES ('post','โพสต์ทดสอบ','รายละเอียด')"
+        ), f"ต้องเป็น VARCHAR(20) ไม่ใช่ {maxlen} — 'suggestion' ยาว 10 พอดีเพดานเดิม"
 
 
 @pytest.mark.asyncio
@@ -417,6 +430,29 @@ async def test_hide_board_still_works_on_suggestion(sugg_world, client, db_pool)
 
 
 # ===================== 5) migration 022 =====================
+@pytest.mark.asyncio
+async def test_create_general_post_when_is_suggestion_false(sugg_world, client, db_pool):
+    """ส่ง is_suggestion=False → สร้าง board_type='post' กรองได้และคอมเมนต์ได้"""
+    res = _suggest(client, sugg_world, extra={"is_suggestion": False})
+    assert res.status_code == 201, res.text
+    body = res.json()
+    assert body["board_type"] == "post"
+
+    row = await _board_row(db_pool, body["id"])
+    assert row is not None and row["board_type"] == "post"
+
+    feed = client.get("/api/boards?board_type=post", headers=_auth(sugg_world))
+    assert feed.status_code == 200, feed.text
+    assert any(item["id"] == body["id"] for item in feed.json()["items"])
+
+    c = client.post(
+        f"/api/boards/{body['id']}/comments",
+        json={"body": "คอมเมนต์ใต้โพสต์ทั่วไป"},
+        headers=_auth(sugg_world),
+    )
+    assert c.status_code == 200, c.text
+
+
 # ⚠️ ต้องอยู่ท้ายไฟล์: มัน DROP CONSTRAINT/ALTER คอลัมน์จริง แล้วสร้างคืน
 
 @pytest.mark.asyncio
@@ -462,3 +498,16 @@ async def test_migration_022_idempotent_and_accepts_suggestion(sugg_world, db_po
             """
         )
     assert maxlen == 20
+
+
+@pytest.mark.asyncio
+async def test_migration_043_idempotent_and_accepts_post(sugg_world, db_pool):
+    """migration 043: รันซ้ำได้และเปิดรับ board_type='post'"""
+    sugg_world
+    mig = importlib.import_module("migrations.043_board_type_post")
+    async with db_pool.acquire() as conn:
+        await mig.upgrade(conn)
+        await mig.upgrade(conn)
+        await conn.execute(
+            "INSERT INTO piri_boards (board_type, title, description) VALUES ('post','โพสต์ทดสอบ','รายละเอียด')"
+        )

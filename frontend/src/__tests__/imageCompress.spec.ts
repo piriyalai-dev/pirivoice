@@ -31,7 +31,7 @@ describe('fitWithin', () => {
 
   it('ค่าเริ่มต้นสอดคล้องกับค่าที่ประกาศ', () => {
     expect(MAX_DIMENSION).toBe(1600)
-    expect(WEBP_QUALITY).toBe(0.8)
+    expect(WEBP_QUALITY).toBe(0.9)
   })
 })
 

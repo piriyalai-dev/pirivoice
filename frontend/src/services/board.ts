@@ -44,6 +44,7 @@ export interface SuggestionPayload {
   title: string
   description: string
   is_anonymous?: boolean
+  is_suggestion?: boolean
 }
 
 // ผลที่ได้ — **ไม่ใช่ BoardDetail** โดยเจตนา: backend ไม่คืนรายละเอียดเต็มเพราะ
@@ -56,12 +57,11 @@ export interface SuggestionCreated {
 }
 
 export async function createSuggestion(payload: SuggestionPayload): Promise<SuggestionCreated> {
-  // ⚠️ ส่งแค่ 3 ฟิลด์นี้ — `board_type`/`user_id` ถูกตัดทิ้งฝั่ง backend อยู่แล้ว
-  //    (endpoint สร้างได้ชนิดเดียว และเจ้าของคือผู้ถือ token)
   return (await api.post('/api/boards/suggestions', {
     title: payload.title,
     description: payload.description,
     is_anonymous: payload.is_anonymous ?? false,
+    ...(payload.is_suggestion !== undefined ? { is_suggestion: payload.is_suggestion } : {}),
   })) as SuggestionCreated
 }
 

@@ -24,7 +24,7 @@ const { showToast } = usePvToast()
 const bookmarks = useBoardBookmarks()
 const fixture = import.meta.env.VITE_UI_FIXTURE === '1'
 const fixtureBoardPosts = import.meta.env.VITE_UI_FIXTURE === '1' ? getFixtureBoardPosts() : []
-const filters = ['', 'vote', 'talk', 'suggestion'] as const
+const filters = ['', 'post', 'vote', 'talk', 'suggestion'] as const
 const labels = computed(() =>
   import.meta.env.VITE_UI_FIXTURE === '1'
     ? ['ทั้งหมด', 'ถามเพื่อน', 'ชวนคุย', 'ไอเดีย']
