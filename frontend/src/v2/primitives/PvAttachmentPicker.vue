@@ -101,6 +101,12 @@ function select(event: Event) {
     return
   }
 
+  if (selected.length > 1) {
+    selected.sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+    )
+  }
+
   const valid: File[] = []
   let invalidType = false
   let invalidSize = false

@@ -499,6 +499,21 @@ async def test_board_focal_points_persisted_and_clamped(client, db_pool, media_w
 
 
 @pytest.mark.asyncio
+async def test_board_multi_upload_preserves_exact_order(client, media_world):
+    """อัปโหลดหลายรูปใน transaction เดียวต้องเรียงตามลำดับที่ส่งมา (ไม่สลับตาม random UUID)"""
+    author = media_world["student"]
+    board_id = _make_suggestion(client, author)
+    res = upload(client, author, "board", board_id, [make_image(color=(i * 20, 10, 10)) for i in range(6)])
+    assert res.status_code == 200, res.text
+    uploaded_ids = [it["id"] for it in res.json()["items"]]
+
+    detail = client.get(f"/api/boards/{board_id}", headers=auth(author))
+    assert detail.status_code == 200, detail.text
+    returned_ids = [it["id"] for it in detail.json()["cover_images"]]
+    assert returned_ids == uploaded_ids
+
+
+@pytest.mark.asyncio
 async def test_board_comment_image_in_detail(client, media_world):
     """รูปคอมเมนต์ถูกแนบมาที่ node ของคอมเมนต์ใน detail (ไม่รั่วข้ามคอมเมนต์)"""
     author = media_world["student"]

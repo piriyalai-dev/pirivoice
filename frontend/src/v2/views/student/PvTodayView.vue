@@ -68,6 +68,7 @@ const shareSheetPost = ref<{ title: string; url: string } | null>(null)
 const selectedAnnouncement = ref<FixtureAnnouncement | null>(null)
 
 const slideIndices = reactive<Record<number, number>>({})
+const shareCounts = reactive<Record<number, number>>({})
 const likedMap = reactive<Record<number, boolean>>({})
 const savedSet = reactive<Record<number, boolean>>({})
 const bookmarkIds = reactive<Record<number, number>>({})
@@ -382,6 +383,11 @@ function slideIndexOf(postId: number): number {
   return slideIndices[postId] ?? 0
 }
 
+function displayShares(postId: number): number | string {
+  if (shareCounts[postId] !== undefined) return shareCounts[postId] || ''
+  const board = liveFeed.value?.visibleBoards.find((b) => b.id === postId)
+  return board?.share_count || ''
+}
 function isLiked(postId: number): boolean {
   return Boolean(likedMap[postId])
 }
@@ -471,10 +477,27 @@ function openPixel() {
 }
 
 async function sharePost(post: FixtureFeedPost) {
-  const url = isFixtureMode ? '' : getBoardShareUrl(post.id)
-  shareSheetPost.value = { title: post.title, url }
-  if (!isFixtureMode) {
-    void shareBoard(post.id).catch(() => {})
+  if (isFixtureMode) {
+    shareSheetPost.value = { title: post.title, url: '' }
+    return
+  }
+  const url = getBoardShareUrl(post.id)
+  try {
+    if (typeof navigator.share === 'function') {
+      await navigator.share({ title: post.title, url })
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(url)
+      showToast('คัดลอกลิงก์แล้ว')
+    } else {
+      shareSheetPost.value = { title: post.title, url }
+    }
+    const result = await shareBoard(post.id)
+    shareCounts[post.id] = result.share_count
+  } catch (err) {
+    if (typeof err === 'object' && err !== null && 'name' in err && err.name === 'AbortError') {
+      return
+    }
+    shareSheetPost.value = { title: post.title, url }
   }
 }
 </script>
@@ -661,7 +684,7 @@ async function sharePost(post: FixtureFeedPost) {
             <PvIcon name="chat" />{{ post.commentCount || '' }}
           </button>
           <button type="button" class="act" aria-label="แชร์" @click="sharePost(post)">
-            <PvIcon name="send" />
+            <PvIcon name="send" />{{ displayShares(post.id) }}
           </button>
           <button
             type="button"
@@ -767,7 +790,7 @@ async function sharePost(post: FixtureFeedPost) {
             <PvIcon name="chat" />{{ post.commentCount || '' }}
           </button>
           <button type="button" class="act" aria-label="แชร์" @click="sharePost(post)">
-            <PvIcon name="send" />
+            <PvIcon name="send" />{{ displayShares(post.id) }}
           </button>
           <button
             type="button"
