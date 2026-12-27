@@ -9,6 +9,7 @@ import { compressImages } from '@/utils/imageCompress'
 import PvAvatar from '@/v2/icons/PvAvatar.vue'
 import PvIcon from '@/v2/icons/PvIcon.vue'
 import PvAttachmentPicker from '@/v2/primitives/PvAttachmentPicker.vue'
+import PvCropStudio from '@/v2/primitives/PvCropStudio.vue'
 import PvField from '@/v2/primitives/PvField.vue'
 import PvGallery, { type GalleryPhoto } from '@/v2/primitives/PvGallery.vue'
 import PvLightbox from '@/v2/primitives/PvLightbox.vue'
@@ -65,25 +66,15 @@ const photoPreviews = computed<GalleryPhoto[]>(() => {
   return list
 })
 const previewSlide = ref(0)
-const currentFile = computed(() => photos.value[previewSlide.value] ?? null)
-const currentFocal = computed(() => {
-  void previewRevision.value
-  const f = currentFile.value
-  return (f && focalMap.get(f)) || { x: 50, y: 50 }
-})
+const studioOpen = ref(false)
 
-function setFocal(axis: 'x' | 'y', value: number) {
-  const f = currentFile.value
+function updateFocalAt(index: number, focal: { x: number; y: number }) {
+  const f = photos.value[index]
   if (!f) return
-  const prev = focalMap.get(f) ?? { x: 50, y: 50 }
-  focalMap.set(f, { ...prev, [axis]: Math.max(0, Math.min(100, Math.round(value))) })
-  previewRevision.value++
-}
-
-function resetFocal() {
-  const f = currentFile.value
-  if (!f) return
-  focalMap.set(f, { x: 50, y: 50 })
+  focalMap.set(f, {
+    x: Math.max(0, Math.min(100, Math.round(focal.x))),
+    y: Math.max(0, Math.min(100, Math.round(focal.y))),
+  })
   previewRevision.value++
 }
 
@@ -351,53 +342,10 @@ onBeforeUnmount(() => {
           eager
           @zoom="zoom = $event"
         />
-        <div v-if="photoPreviews.length" class="pv-frame-editor">
-          <div class="row pv-frame-head">
-            <small>จัดตำแหน่งภาพที่แสดง ({{ previewSlide + 1 }}/{{ photoPreviews.length }})</small>
-            <div class="row pv-frame-order">
-              <button
-                v-if="photoPreviews.length > 1"
-                type="button"
-                class="light pv-mini-btn"
-                :disabled="previewSlide === 0"
-                aria-label="เลื่อนรูปไปซ้าย"
-                @click="movePhoto(-1)"
-              >
-                ◀ ซ้าย
-              </button>
-              <button
-                v-if="photoPreviews.length > 1"
-                type="button"
-                class="light pv-mini-btn"
-                :disabled="previewSlide >= photoPreviews.length - 1"
-                aria-label="เลื่อนรูปไปขวา"
-                @click="movePhoto(1)"
-              >
-                ขวา ▶
-              </button>
-              <button type="button" class="light pv-mini-btn" @click="resetFocal">กึ่งกลาง</button>
-            </div>
-          </div>
-          <label class="pv-focal-row">
-            <span>ซ้าย–ขวา</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              :value="currentFocal.x"
-              @input="setFocal('x', Number(($event.target as HTMLInputElement).value))"
-            />
-          </label>
-          <label class="pv-focal-row">
-            <span>บน–ล่าง</span>
-            <input
-              type="range"
-              min="0"
-              max="100"
-              :value="currentFocal.y"
-              @input="setFocal('y', Number(($event.target as HTMLInputElement).value))"
-            />
-          </label>
+        <div v-if="photoPreviews.length" class="pv-studio-trigger row">
+          <button type="button" class="light" @click="studioOpen = true">
+            <PvIcon name="photo" />จัดตำแหน่ง / เรียงรูปใน Crop Studio
+          </button>
         </div>
         <h2 class="title space">{{ title.trim() }}</h2>
         <p class="detailtext">{{ description.trim() }}</p>
@@ -441,6 +389,15 @@ onBeforeUnmount(() => {
       <div class="foot row"><button type="submit" class="primary grow">ดูตัวอย่าง</button></div>
     </form>
   </section>
+  <PvCropStudio
+    :open="studioOpen"
+    :photos="photoPreviews"
+    :active-index="previewSlide"
+    @close="studioOpen = false"
+    @update:active-index="previewSlide = $event"
+    @update:focal="updateFocalAt"
+    @move="movePhoto"
+  />
   <PvLightbox :src="zoom" @close="zoom = null" />
   <PvSheet
     :model-value="confirmLeave"
@@ -515,42 +472,11 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   transition: width 0.25s ease;
 }
-.pv-frame-editor {
+.pv-studio-trigger {
   margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--pv-bg-soft, #f8fafc);
-  border: 1px solid var(--pv-line, #e5e7eb);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
-.pv-frame-head {
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.pv-frame-order {
-  gap: 6px;
-}
-.pv-mini-btn {
-  padding: 4px 10px;
-  font-size: 12px;
-  min-height: 28px;
-}
-.pv-focal-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--pv-muted, #6b7280);
-}
-.pv-focal-row span {
-  min-width: 60px;
-}
-.pv-focal-row input[type='range'] {
-  flex: 1;
-  accent-color: var(--pv-accent, #b91c1c);
+.pv-studio-trigger button {
+  width: 100%;
+  justify-content: center;
 }
 </style>
